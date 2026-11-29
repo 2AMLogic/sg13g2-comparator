@@ -1,14 +1,14 @@
 # Work plan
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-11-27T00:38:08Z (snapshot; compare against live labels)_
-## Operator Attention: Merge-Risk-Hold Pileup
+## PR holds requiring operator attention
 
-Judge-approved PRs with an active hold (`loom:blocked` or `loom:operator`).
+All four PRs have Judge approval (`loom:pr`) and an active hold (`loom:blocked`).
 
-- **#166**: spec: draft DR-0004 input common-mode range row (evidence-gated, unratified)
-- **#490**: spec: draft DR-0033 input-pair kickback adoption record (unratified, held for operator)
-- **#570**: docs: draft DR-0034 Row 2 noise design-direction record (unratified)
+- **#166** — Ratifying DR-0004’s input common-mode range requires qualified measurements on the final geometry, fresh independent EE and market approvals, and an operator decision.
+- **#490** — The proposed DR-0033 input-pair change remains on ratification hold.
+- **#570** — The proposed DR-0034 Row 2 noise design direction remains on ratification hold.
+- **#572** — Champion placed the Loom resync on a merge-risk hold because it changes the merge safeguards.
 
 ## Very Important
 
@@ -24,7 +24,7 @@ _None._
 
 ## Ready
 
-Human-approved issues (`loom:issue`) ready for implementation — excluding held (`loom:blocked`/`loom:operator`/`loom:frozen`), `loom:building`, and issues closed by an open `loom:pr` PR (listed under Approved).
+Human-approved issues ready for implementation (`loom:issue`).
 
 _None._
 
@@ -44,11 +44,12 @@ PRs waiting on Judge (`loom:review-requested`).
 
 ## Approved (Awaiting Merge)
 
-PRs that passed Judge review (`loom:pr`).
+All four approved PRs below remain on hold pending the actions listed above.
 
 - **#166**: spec: draft DR-0004 input common-mode range row (evidence-gated, unratified)
 - **#490**: spec: draft DR-0033 input-pair kickback adoption record (unratified, held for operator)
 - **#570**: docs: draft DR-0034 Row 2 noise design-direction record (unratified)
+- **#572**: chore: resync installed Loom surfaces
 
 ## Proposed
 
@@ -73,13 +74,13 @@ _None._
 
 | Bucket | Count |
 |------|-------|
-| Operator merge-risk holds | 3 |
+| Approved PRs under hold | 4 |
 | Very important | 0 |
 | Important | 1 |
 | Ready (`loom:issue`) | 0 |
 | In Progress (`loom:building`) | 3 |
 | PRs awaiting review | 1 |
-| Approved PRs awaiting merge | 3 |
+| Approved PRs awaiting merge | 4 |
 | Curated | 6 |
 | Architect / Hermit proposals | 0 |
 | Active epics | 1 |
