@@ -10,6 +10,7 @@ Merged pull requests and closed issues from the preceding 30 days, recorded by G
 
 ### 2026-11-30
 
+- **Issue #480** (closed): Row 2 noise, Phase 3: drafting-only decision record for the design direction (follows #477 and Phase 2)
 - **PR #570**: docs: draft DR-0034 Row 2 noise design-direction record (unratified)
 - **PR #572**: chore: resync installed Loom surfaces
 
