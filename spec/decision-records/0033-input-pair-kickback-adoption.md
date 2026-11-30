@@ -118,8 +118,8 @@ DR-0002 bounds.
 | Row (DR-0002 bound, unchanged) | Baseline, 12 µm pair | Candidate, 8 µm pair (`full_w8_l034`) |
 |---|---|---|
 | 4a Q_kick, Target ≤ 25 fC/side | **FAIL** — 23.58 … 31.46 fC, binding `ff_125c_1.32v` (31.46); **39/45 corners over** (envelope 6 pass / 39 fail / 0 error) | **PASS** — 15.65 … 21.2 fC, same binding corner (21.2); **45/45 under** (envelope 45 pass / 0 fail / 0 error). Margin 3.8 fC at the binding corner. Stretch ≤ 8 fC still FAIL both. |
-| 1 offset 3σ, Target ≤ 15 mV (MC N = 60/point, shipped mismatch models) | PASS — 6.913 … 12.09 mV, binding `ff_125c_1.08v` | **PASS but thinner** — 8.955 … 13.93 mV, binding moves to `tt_125c_1.08v`; **45/45 points valid**, 1.07 mV under the Target. Stretch ≤ 8 mV FAIL both. |
-| 2 noise, Target ≤ 1 mV rms grid mean (probit, N = 80/rung) | FAIL — grid mean 1.289 mV rms (same injected 36.27 nV/√Hz density, `vn_na=5.735e-3`, `vn_ts=2e-11`) | **FAIL, slightly worse** — grid mean 1.338 mV rms at the same injected 36.27 nV/√Hz density (`vn_na=5.735e-3`, `vn_ts=2e-11` in both committed bodies; worst point `ff_125c_1.08v`, 1.764). The grade's shared-draw caveat (1669/3600 samples repeat a raw draw at another grid point) applies as documented. |
+| 1 offset 3σ, Target ≤ 15 mV (MC N = 60/point, shipped mismatch models) | PASS — 6.913 … 12.09 mV, binding `ff_125c_1.08v` | **PASS but thinner** — 8.955 … 13.93 mV, binding moves to `tt_125c_1.08v`; **45/45 points valid**, 1.07 mV under the Target. Stretch ≤ 8 mV FAIL both. **Not statistically resolved at this N** — see "Row 1 caveat" below. |
+| 2 noise, Target ≤ 1 mV rms grid mean (probit, N = 80/rung) | FAIL — grid mean 1.289 mV rms (same injected 36.27 nV/√Hz density, `vn_na=5.735e-3`, `vn_ts=2e-11`) | **FAIL, slightly worse** — grid mean 1.338 mV rms at the same injected 36.27 nV/√Hz density (`vn_na=5.735e-3`, `vn_ts=2e-11` in both committed bodies; worst point `ff_125c_1.08v`, 1.764). The grade's shared-draw caveat (1669/3600 samples repeat a raw draw at another grid point) applies as documented. **The 1.338 figure understates the 8 µm pair's cost**: the injected density is the 12 µm front end's, not the 8 µm pair's own; the committed recalibration gives **1.555 mV rms** — see "Row 2 caveat" below. |
 | 3a / 3b / 3c decision time, τ, 0.1 mV overdrive | PASS | PASS — 0.8664 ns / 168.7 ps / 1.705 ns worst (`ss_125c_1.32v`, `ss_-40c_1.08v`, `ss_-40c_1.08v`); all 45/45 valid |
 | 4b residue, Target ≤ 100 µV | PASS | PASS — worst 10.29 µV (`ss_-40c_1.20v`), 45/45 valid |
 | 4c input excursion (reporting only, unbounded) | 87.66 … 143.3 mV | 62.74 … 96.03 mV (improved) |
@@ -156,12 +156,14 @@ no Row 1/2 verdict; no number above rests on them.
   `sim__corner__failed_count = 39` Row 4a blocker. Item 5 still grades
   `unmet` while Row 2 fails, and item 8 stays blocked on Row 2 — adopting
   does not unblock T1 by itself.
-- Row 1 margin thins from 2.91 mV to **1.07 mV** under the 15 mV Target, and
-  Row 2's grid mean worsens 1.289 → 1.338 mV rms against the unchanged
-  1.0 mV Target. Both are grid means measured with the same injected
-  36.27 nV/√Hz density, so the change does not reflect the resized pair's
-  own front-end noise density, which #477 investigates. Both bounds stay as
-  ratified.
+- Row 1 margin thins from 2.91 mV to **1.07 mV** under the 15 mV Target
+  (not statistically resolved; see "Row 1 caveat"), and Row 2's bench grid
+  mean worsens 1.289 → 1.338 mV rms against the unchanged 1.0 mV Target.
+  The 1.338 figure is **not** the cost of the resized pair: both grids use
+  the same injected 36.27 nV/√Hz density, which is the 12 µm front end's.
+  Recalibrated with the 8 µm front end's own measured density, the grid mean
+  is **1.555 mV rms** (+20.6 % over the committed 1.289; "Row 2 caveat").
+  Both bounds stay as ratified.
 - The GDS hash changes. #61's extracted evidence is tied to the current
   layout hash: its remaining extracted PVT and Monte-Carlo grids are
   superseded and must re-run on the adopted layout (earlier records stay
@@ -188,9 +190,69 @@ no Row 1/2 verdict; no number above rests on them.
 - The Row 2 workstream (#477, very-important and open, then #479, #480) may
   deliver a direction that changes the input pair anyway, or re-opens the
   topology — the bias/latch finalists measured on the 8 µm base remain
-  available if it instead confirms this sizing.
+  available if it instead confirms this sizing. On the committed
+  recalibration the best of them (`ib10_sw20lat6`) projects 1.112 mV rms
+  against `w8_l034`'s 1.555 mV, though it is Row 1 INCOMPLETE (above).
 
 A decision to defer keeps #481 parked.
+
+## Caveats the operator should weigh
+
+**Row 1 caveat — the PASS is not resolved at N = 60.** The 1.07 mV margin is
+smaller than the row's own ratified σ precision for this bench (±9.1 % at
+N = 60, i.e. about ±1.27 mV on the 13.93 mV binding value, stated in the
+cited `grading.json` `statistical_basis`), and the maximum over 45 points
+biases the worst-point estimate upward. The grade's reported-not-graded
+`klt_sigma_window` statistic at the binding point `tt_125c_1.08v` already
+crosses the Target: window high **15.0896 mV**, status `fail`, margin
+−0.0896 mV (`full_w8_l034/grading.json`). "PASS but thinner" therefore
+cannot be told apart from a marginal FAIL at this sample size, and must not
+be read as comfortable headroom. The sample-size evidence that would
+resolve it — a `klt yield` report with CP interval, sample-size verdict and
+negative control — exists for the 12 µm pair
+([`20261010-n200`](../../sim/klt-yield/campaigns/20261010-n200/index.md))
+and **does not exist for the 8 µm pair**; it is #481's N = 200 deliverable.
+Adopting therefore commits to a pair whose Row 1 pass is unconfirmed, and
+#481's N = 200 result may show Row 1 failing.
+
+**Row 2 caveat — the cost is understated by the bench.** The Row 2 bench
+injects an external `trnoise()` source (`vn_na=5.735e-3`, `vn_ts=2e-11`,
+36.27 nV/√Hz, white, mismatch off), which is the 12 µm front end's measured
+input-referred density; device noise is not simulated, and the
+reduced-model pair `XM1A`/`XM2A` in the bench bodies stays 12 µm. The 8 µm
+override therefore changes only the latch's decision bandwidth in that
+bench, not the injected density. Measured on the 8 µm front end
+([`pvt-batch.md`](../../sim/comparator-preamp-noise/reports/20261120-issue477/pvt-batch.md),
+"Nominal recalibration"), the input-referred density at TT is
+**42.16 nV/√Hz vs 36.27** (+16.2 %; gain falls 1.639 → 1.434 V/V), and the
+nominally recalibrated grid mean is **1.555 mV rms vs 1.289 committed**
+(+20.6 %), not the 1.338 the bench reports (+3.8 %). The recalibration is a
+TT-density projection held constant across the 45 decision bandwidths — a
+characterization, not a compliance figure — and the per-candidate PVT
+re-measurement remains open in #477. Direction and rough size are
+consistent with the PVT densities in the same report (16–17 % higher at each
+of the four measured points). Row 2 fails either way; the operator's
+adopt-vs-wait trade should use 1.555 mV.
+
+**Scope caveat — a second input-pair copy.** `design/comparator.spice`
+carries the pair twice: `XM1`/`XM2` (the whole-latch `comparator` /
+`comparator_dut` path that all graded Row 1, 2 and 4a benches instantiate)
+and `XM1A`/`XM2A` in the loop-broken `comparator_dut_analog` sub-model,
+which stays `w=12u`. The candidate override touched only `XM1`/`XM2`, so no
+graded number here depends on the sub-model, but adopting must resize both
+or the netlist would carry two input-pair sizes. #481's netlist
+regeneration owns the sub-model, and its Row 2 density characterization
+must be re-run on the regenerated sub-model.
+
+**Sibling precedent.** The same lever was considered and rejected on a
+different PDK: sky130-comparator's
+[DR-003](https://github.com/2AMLogic/sky130-comparator/blob/main/spec/decision-records/DR-003-kickback-slew-limited-clock.md)
+measured "input-pair shrink (`W_in` 10 → 5 µm): kickback tracks ≈ ∝ W" —
+the same law found here (Q_kick ratio 0.674 measured vs 8/12 = 0.667) — and
+declined it because closing its 29× gap needed `W_in` ≈ 0.35 µm, where the
+offset row's Pelgrom basis (σ ∝ 1/√(W·L)) collapses first. Here the required
+reduction is only 1.26× so the departure is defensible, but the offset
+margin that DR-003 says collapses is exactly what thins to 1.07 mV above.
 
 ## What this record does not do
 
