@@ -6,6 +6,13 @@ Merged pull requests and closed issues from the preceding 30 days, recorded by G
 
 - [2026-09](work_log/WORK_LOG_2026-09.md)
 
+## Entries
+
+### 2026-11-30
+
+- **PR #570**: docs: draft DR-0034 Row 2 noise design-direction record (unratified)
+- **PR #572**: chore: resync installed Loom surfaces
+
 ### 2026-11-26
 
 - **Issue #479** (closed): Row 2 noise, Phase 2: publish the combined comparison against the 8 µm input-pair baseline
