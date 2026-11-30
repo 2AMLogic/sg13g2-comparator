@@ -9,6 +9,10 @@
     python3 sim/run_kickback_cm_band.py probe-run     --series ID --condition C --arm A
     python3 sim/run_kickback_cm_band.py probe-compare --series ID
 
+    python3 sim/run_kickback_cm_band.py sf-build   --series ID [--root DIR]
+    python3 sim/run_kickback_cm_band.py sf-run     --series ID --arm {obs,init} [--root DIR] [--klt KLT]
+    python3 sim/run_kickback_cm_band.py sf-compare --series ID [--root DIR]
+
 Conditions: vcm-m050 (dut_vcm - 50 mV), vcm-nom (dut_vcm; reproduction gate),
 vcm-p050 (dut_vcm + 50 mV). Each is ONE deterministic 45-point `klt sim`
 request (backend: batch, so the grid runs on the batch fleet) under
@@ -32,6 +36,15 @@ to rewrite the frozen #405 series in place with a non-#405 arm set
 append-only through `kltsim.artifacts.publish` (`--check` is the read-only
 twin; `--report-dir` redirects into a new, citing namespace).
 
+The `sf-*` subcommands are the issue #578 recheck of the nominal kickback
+stimulus at the one SF / -40 C / 1.20 V / 0.60 V point (two single-corner
+batch arms on the #165 body: `obs` byte-identical with observables, `init`
+with a declared bench-only initialization phase; qualification rules stated
+before grading). `--root` stages the series under another root, e.g.
+git-ignored `sim/.work/...` for the stored-evidence workflow (sim/README.md
+"Stored evidence"); the default is sim/comparator-kickback-cm-band/campaigns/.
+See sim/kltsim/kickback_init_probe.py.
+
 See sim/kltsim/kickback_cmband.py and sim/comparator-kickback-cm-band/README.md.
 Run from the repository root.
 """
@@ -49,6 +62,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from kltsim import cli as kcli  # noqa: E402
 from kltsim import kickback_cmband as kb  # noqa: E402
+from kltsim import kickback_init_probe as kip  # noqa: E402
 
 #: The frozen issue #405 probe series: default arm set, and the one series
 #: probe-compare may rewrite with its own comparison files (AC: byte-unchanged).
@@ -248,6 +262,77 @@ def cmd_probe_compare(args) -> int:
     return 1 if res["problems"] else 0
 
 
+# --------------------------------------------------------------------------- #
+# issue #578: nominal kickback stimulus rechecked at SF / -40 C / 1.20 V
+# --------------------------------------------------------------------------- #
+
+
+def _sf_series(args) -> Path:
+    """The series directory: under ``--root`` when given (a staged root such
+    as git-ignored ``sim/.work/<scratch>`` for the stored-evidence workflow),
+    else the campaigns directory."""
+    root = getattr(args, "root", None)
+    return (Path(root) / args.series) if root else kb.SERIES_DIR / args.series
+
+
+def cmd_sf_build(args) -> int:
+    """Both arms of the single condition as one append-only batch: a conflict
+    on any file writes nothing. The ``obs`` body must be the #165 body."""
+    series = _sf_series(args)
+    out_dir = series / kip.CONDITION.name
+    planned: list[tuple[Path, bytes]] = []
+    try:
+        for arm in kip.ARMS:
+            files = kip.input_bytes(arm)
+            kip.check_reference_body(files, arm)
+            planned.extend((out_dir / n, data) for n, data in files.items())
+    except kb.KickbackCmBandError as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    return kcli.commit_build("sf-build", planned, evidence="probe evidence")
+
+
+def cmd_sf_run(args) -> int:
+    """Submit one arm on the batch fleet (`--backend batch`, with the capacity
+    wait both in the request and on the command line). A failed submit is
+    reported, never run locally."""
+    cond = kip.CONDITION
+    out_dir = _sf_series(args) / cond.name
+    tag = kip.arm_tag(args.arm)
+    request = out_dir / f"{tag}.request.json"
+    if not request.is_file():
+        print(f"no request at {request}; run `sf-build` first", file=sys.stderr)
+        return 1
+    _retire_unrun_submit(out_dir, tag)
+    if (out_dir / f"{tag}.envelope.json").exists():
+        print(f"{tag}: envelope present -- append-only, not resubmitted", file=sys.stderr)
+        return 0 if args.skip_existing else 1
+    if _graded_attempts(out_dir, tag, unrun_ok=True):
+        print(f"{tag}: attempts.jsonl records a graded run but no envelope; refusing to "
+              "resubmit (investigate)", file=sys.stderr)
+        return 1
+    extra = {"condition": kb.condition_metadata(cond), "kind": "probe", "probe_arm": args.arm,
+             "issue": kip.ISSUE, "point": dict(kip.POINT)}
+    return kcli._submit_with_retry(request, out_dir, tag, args, extra, backend="batch")
+
+
+def cmd_sf_compare(args) -> int:
+    series = _sf_series(args)
+    res = kip.compare(series)
+    md = kip.render_markdown(res)
+    rc = kcli.publish_report_pair("sf-compare", args, series, "comparison", res, md, "series")
+    if rc or getattr(args, "check", False):
+        return rc
+    for p in res["problems"]:
+        print("problem:", p, file=sys.stderr)
+    for arm, a in res["arms"].items():
+        q = a["qualification"]
+        note = (f"residue {q['residue_uv']} uV vs <= {q['residue_target_uv']} uV: "
+                f"{q['residue_verdict']}" if q["qualified"] else "; ".join(q["failed"]))
+        print(f"{arm}: {'qualified' if q['qualified'] else 'UNQUALIFIED'} -- {note}")
+    return 1 if res["problems"] else 0
+
+
 def main(argv: list[str] | None = None) -> int:
     default_klt = shutil.which("klt") or "klt"
     names = [c.name for c in kb.CONDITIONS]
@@ -306,6 +391,35 @@ def main(argv: list[str] | None = None) -> int:
                     help="arm set to compare (default: by series, see --help)")
     kcli.add_report_pair_args(pc, "comparison", "series")
     pc.set_defaults(func=cmd_probe_compare)
+
+    sb = sub.add_parser("sf-build", help="issue #578: both arms of the SF cold-corner "
+                        "stimulus recheck (single point, single condition)")
+    sb.add_argument("--series", required=True)
+    sb.add_argument("--root", type=Path, default=None,
+                    help="stage the series under this root instead of "
+                         "sim/comparator-kickback-cm-band/campaigns/ (e.g. git-ignored "
+                         "sim/.work/<scratch> for the stored-evidence workflow)")
+    sb.set_defaults(func=cmd_sf_build)
+
+    sr = sub.add_parser("sf-run", help="issue #578: submit one arm to the batch fleet")
+    sr.add_argument("--series", required=True)
+    sr.add_argument("--arm", required=True, choices=list(kip.ARMS))
+    sr.add_argument("--root", type=Path, default=None, help="as sf-build --root")
+    sr.add_argument("--skip-existing", action="store_true")
+    sr.add_argument("--klt", default=default_klt)
+    sr.add_argument("--retry-refused", type=int, default=0)
+    sr.add_argument("--retry-wait", type=int, default=120)
+    sr.add_argument("--capacity-wait-s", type=int, default=kip.CAPACITY_WAIT_S,
+                    help="passed to klt sim as --wait-for-capacity (the request also carries "
+                         "batch.capacity_wait_s)")
+    sr.set_defaults(func=cmd_sf_run, force=False)
+
+    sc = sub.add_parser("sf-compare", help="issue #578: offline comparison of the series "
+                        "against the #165 nominal result at the same point")
+    sc.add_argument("--series", required=True)
+    sc.add_argument("--root", type=Path, default=None, help="as sf-build --root")
+    kcli.add_report_pair_args(sc, "comparison", "series")
+    sc.set_defaults(func=cmd_sf_compare)
 
     args = ap.parse_args(argv)
     return args.func(args)
