@@ -1,13 +1,14 @@
 # Work plan
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-11-24T23:27:50Z (snapshot; compare against live labels)_
-## Operator Attention: Merge-Risk-Hold Pileup
+## PR holds requiring operator attention
 
-Judge-approved PRs with an active hold (`loom:blocked` or `loom:operator`).
+All four PRs have Judge approval (`loom:pr`) and an active hold (`loom:blocked`).
 
-- **#166**: spec: draft DR-0004 input common-mode range row (evidence-gated, unratified)
-- **#490**: spec: draft DR-0033 input-pair kickback adoption record (unratified, held for operator)
+- **#166** — Ratifying DR-0004’s input common-mode range requires qualified measurements on the final geometry, fresh independent EE and market approvals, and an operator decision.
+- **#490** — The proposed DR-0033 input-pair change remains on ratification hold.
+- **#570** — The proposed DR-0034 Row 2 noise design direction remains on ratification hold.
+- **#572** — Champion placed the Loom resync on a merge-risk hold because it changes the merge safeguards.
 
 ## Very Important
 
@@ -23,7 +24,7 @@ _None._
 
 ## Ready
 
-Human-approved issues (`loom:issue`) ready for implementation — excluding held (`loom:blocked`/`loom:operator`/`loom:frozen`), `loom:building`, and issues closed by an open `loom:pr` PR (listed under Approved).
+Human-approved issues ready for implementation (`loom:issue`).
 
 _None._
 
@@ -32,20 +33,23 @@ _None._
 Issues currently being built (`loom:building`).
 
 - **#476**: Draft the decision record on adopting the 8 µm input pair for Row 4a kickback
-- **#497**: Measure the integration-node capacitance tradeoff between Row 2 noise and Row 3c delay
+- **#480**: Row 2 noise, Phase 3: drafting-only decision record for the design direction (follows #477 and Phase 2)
+- **#552**: Measure strobe-qualified kickback residue at the two DR-0004 cold edge corners
 
 ## PRs Awaiting Review
 
 PRs waiting on Judge (`loom:review-requested`).
 
-- **#504**: sim: integration-node capacitance study, negative result (issue #497)
+- **#554**: sim: measure strobe-qualified kickback residue at the DR-0004 cold edges *(held)*
 
 ## Approved (Awaiting Merge)
 
-PRs that passed Judge review (`loom:pr`).
+All four approved PRs below remain on hold pending the actions listed above.
 
-- **#166**: spec: draft DR-0004 input common-mode range row (evidence-gated, unratified) — closes #160
+- **#166**: spec: draft DR-0004 input common-mode range row (evidence-gated, unratified)
 - **#490**: spec: draft DR-0033 input-pair kickback adoption record (unratified, held for operator)
+- **#570**: docs: draft DR-0034 Row 2 noise design-direction record (unratified)
+- **#572**: chore: resync installed Loom surfaces
 
 ## Proposed
 
@@ -55,7 +59,8 @@ Issues carrying `loom:curated`.
 - **#160**: Draft decision record: input common-mode range row for the ratified spec *(curated)*
 - **#470**: Merge queue: add the merge_group trigger and adapt the PR-metadata gates *(curated)* *(held)*
 - **#476**: Draft the decision record on adopting the 8 µm input pair for Row 4a kickback *(curated)*
-- **#497**: Measure the integration-node capacitance tradeoff between Row 2 noise and Row 3c delay *(curated)*
+- **#552**: Measure strobe-qualified kickback residue at the two DR-0004 cold edge corners *(curated)*
+- **#556**: Collect and publish the four corrected cold-edge fleet results for PR #554 *(curated)* *(held)*
 
 ## Proposed (Architect / Hermit)
 
@@ -69,14 +74,14 @@ _None._
 
 | Bucket | Count |
 |------|-------|
-| Operator merge-risk holds | 2 |
+| Approved PRs under hold | 4 |
 | Very important | 0 |
 | Important | 1 |
 | Ready (`loom:issue`) | 0 |
-| In Progress (`loom:building`) | 2 |
+| In Progress (`loom:building`) | 3 |
 | PRs awaiting review | 1 |
-| Approved PRs awaiting merge | 2 |
-| Curated | 5 |
+| Approved PRs awaiting merge | 4 |
+| Curated | 6 |
 | Architect / Hermit proposals | 0 |
 | Active epics | 1 |
 <!-- guide:plan-body:end -->
