@@ -1,10 +1,11 @@
 # 0004: Input common-mode range row (candidate, evidence-gated)
 
 - **Status**: proposed. Only nominal common mode (0.60 V) is ratified.
-  Each band edge still lacks a valid Row 4b residue measurement at one cold
-  corner. This PR stays open until the evidence gate below is met and both
-  independent keys review the ratifying revision.
-- **Date**: 2026-10-10 (revised 2026-11-25)
+  Both edges still need offset statistics and a qualified cold-corner residue
+  measurement. One nominal residue observation also needs a stimulus check.
+  This PR stays open for those results, independent reviews and the operator’s
+  ratification decision.
+- **Date**: 2026-10-10 (revised 2026-11-30)
 - **Decided by**: Builder agent, issue
   [#160](https://github.com/2AMLogic/sg13g2-comparator/issues/160), drafting
   only.
@@ -120,23 +121,22 @@ three quantities together. [Paired offset comparison](../../sim/comparator-offse
 
 ## Evidence by row at the band edges
 
-For this draft, **Supported** means every one of the 45 PVT corners has
-a valid measurement within the stated bound at that sampled CM. For offset,
-each corner contributes a complete 60-draw population. The grading rule
-below identifies the source of each population. Status here describes
-evidence for the proposal. Ratification still applies only at nominal CM.
+At the band edges, **Supported** means the measurements meet the row’s
+evidence criteria at all 45 PVT corners. Row 1 also requires the per-edge
+yield and offset-margin checks below. The nominal column identifies the
+historical ratification basis separately from later comparisons.
 
 | Row (bound) | `vcm-m050` (0.55 V) | nominal (0.60 V) | `vcm-p050` (0.65 V) |
 |---|---|---|---|
-| **1. Offset ≤ 15 mV 3σ** (klt trail) | **Supported for the draft gate, from two records**: parent campaign 43/45 valid, 6.892 … 11.427 mV, all 43 inside 15 mV; `tt_-40c_1.32v` and `sf_-40c_1.20v` REJECTED (one ngspice "timestep too small" abort each). The separately labelled #89 supplement ([`20261105-58805e2fa-maxstep20p-r2.md`](../../sim/comparator-offset-cm-band/campaigns/20261105-58805e2fa-maxstep20p-r2.md), [`…-r2-resume.md`](../../sim/comparator-offset-cm-band/campaigns/20261105-58805e2fa-maxstep20p-r2-resume.md)) re-runs those two points at `tran 100p 990n 0 20p`: 60/60 valid, 3σ 7.137 mV and 8.690 mV, max \|Δvos\| against the parent 0.00078 mV. See “Grading the two low-CM offset reruns” | **Supported**: harness record [`20260917-060858-ea40b57`](../../sim/comparator-offset-transient-mc/records/20260917-060858-ea40b57.md), 7.456 … 10.537 mV, 45/45. klt trail `vcm-nom` 6.913 … 12.093 mV, 45/45, bit-identical to [`20261009-d73a9ac`](../../sim/klt-corner-verification/campaigns/20261009-d73a9ac/grading.md) | **Supported**: 45/45 valid, 6.913 … 12.872 mV, all inside 15 mV ([`comparison.md`](../../sim/comparator-offset-cm-band/campaigns/20261009-5185f52/comparison.md)). The #89 supplement's `vcm-p050` populations are also 60/60 (3σ 7.123 mV, 9.148 mV) |
+| **1. Whole-latch offset ≤ 15 mV (3σ)** | **Insufficient evidence.** The #79 parent has 43/45 valid N = 60 populations (6.892 … 11.427 mV). The TT/−40 °C/1.32 V and SF/−40 °C/1.20 V rejections stand. The #89 reruns await regrading. The per-edge yield and margin checks are open. | **Ratified.** The [whole-latch harness](../../sim/comparator-offset-transient-mc/records/20260917-060858-ea40b57.md) gave 7.456 … 10.537 mV at 45/45. The separate N = 60 klt comparison gave 6.913 … 12.093 mV at 45/45 and reproduced the [nominal klt reference](../../sim/klt-corner-verification/campaigns/20261009-d73a9ac/grading.md). | **Insufficient evidence.** The [#79 parent](../../sim/comparator-offset-cm-band/campaigns/20261009-5185f52/comparison.md) has 45/45 valid N = 60 populations (6.913 … 12.872 mV). The per-edge yield and margin checks are open. |
 | **3a. Decision time ≤ 1.5 ns at 50 mV** (τ and 0.1 mV values reported separately as characterization) | **Supported**: 45/45, 0.640 … 0.9106 ns, 0 Target fails; τ ≤ 168.1 ps, 0.1 mV ≤ 1.736 ns ([`20261011-94b6bc5b4`](../../sim/comparator-decision-cm-band/campaigns/20261011-94b6bc5b4/comparison.md), #164, PR #208) | **Supported**: harness [`20260916-113309-180cca7`](../../sim/comparator-regeneration/records/20260916-113309-180cca7.md), 0.596 … 0.850 ns; klt `20261009-d73a9ac` row 3a, 0.5965 … 0.8502 ns, 45/45. Reproduced bit-identically by #164 (945 values, 0 mismatches) | **Supported**: 45/45, 0.5604 … 0.803 ns, 0 Target fails; τ ≤ 166.7 ps, 0.1 mV ≤ 1.617 ns (same campaign) |
-| **4b. Residue ≤ 100 µV** | **INCOMPLETE, not supported**: 44/45 valid, 1.728 … 15.887 µV. `ss/1.200V/-40C` REJECTED: validity gate `dout_float_big_end` = 6.81e-9 V/V, needs ≥ 0.9 (the floating-input branch ended at the wrong rail) ([`20261011-165`](../../sim/comparator-kickback-cm-band/campaigns/20261011-165/comparison.md), #165, PR #212) | **Supported**: harness [`20260916-022249-36773c7`](../../sim/comparator-kickback/records/20260916-022249-36773c7.md), 1.70 … 15.40 µV; klt `20261009-d73a9ac` row 4b, 2.034 … 15.63 µV, 45/45. Reproduced 1215/1215 exactly by #165 | **INCOMPLETE, not supported**: 44/45 valid, 2.458 … 15.232 µV. `ss/1.080V/-40C` REJECTED: `dout_float_small_end` = 6.18e-9 V/V, same gate |
+| **4b. Residue ≤ 100 µV** | **INCOMPLETE, not supported**: 44/45 valid, 1.728 … 15.887 µV. `ss/1.200V/-40C` REJECTED: validity gate `dout_float_big_end` = 6.81e-9 V/V, needs ≥ 0.9 (the floating-input branch ended at the wrong rail) ([`20261011-165`](../../sim/comparator-kickback-cm-band/campaigns/20261011-165/comparison.md), #165, PR #212) | **Ratified at nominal CM.** The harness [`20260916-022249-36773c7`](../../sim/comparator-kickback/records/20260916-022249-36773c7.md) reported 1.70 … 15.40 µV. The klt reference and #165 agree on all 1215 values (2.034 … 15.63 µV, 45/45 endpoint passes). The SF/−40 °C/1.20 V stimulus needs qualification before using that nominal comparison for the proposed row. | **INCOMPLETE, not supported**: 44/45 valid, 2.458 … 15.232 µV. `ss/1.080V/-40C` REJECTED: `dout_float_small_end` = 6.18e-9 V/V, same gate |
 | *(2. Noise, not in the row)* | no record | NOT MET (Row 2) | no record |
 | *(4a. Q_kick, not in the row)* | 29.376 fC max, 26/44 valid points over 25 fC | NOT MET: 31.462 fC max, 39/45 over 25 fC (DR-0003) | 33.570 fC max, 44/44 valid points over 25 fC |
 
-**Four of six edge cells have supporting measurements** under the proposed
-offset grading rule. Row 4b remains incomplete at both edges (44/45 each).
-Only the nominal column has all three rows ratified.
+**Two of six edge cells meet the proposed gate.** Both are Row 3a decision
+time. Row 1 needs statistical evidence at each edge. Each Row 4b edge has
+44/45 valid parent measurements. Only 0.60 V is ratified.
 
 ### Observations carried with the table
 
@@ -154,61 +154,45 @@ Only the nominal column has all three rows ratified.
 
 ### Which offset trail is graded
 
-The row grades the **klt trail** at all three conditions. It is the only trail
-that has the nominal and both edges, produced by the same bench (#62 via #79),
-so the three columns are comparable. The harness nominal record is listed
-beside it for the ratified-statistic continuity, but it is not mixed into the
-edge comparison. The reported klt/harness ratio of 1.136 (#82) was
-measured at nominal CM. The klt nominal is 45/45 inside 15 mV, so the
-choice changes no verdict.
+The draft compares the **klt trail** at all three settings because #79 used
+the same bench and seed schedule at each. The nominal klt maximum is
+12.093 mV. The historical nominal verdict rests on the whole-latch harness
+maximum of 10.537 mV. The reported klt/harness ratio of 1.136 (#82) was
+measured at nominal CM.
 
 ### Grading the two low-CM offset reruns
 
-For the proposed gate, use the #79 parent population at each of its valid
-corners. At 0.55 V use the #89 supplement's entire population for each of the
-two rejected corners only. The parent lost draw mc12 at TT/−40 °C/1.32 V and
-mc23 at SF/−40 °C/1.20 V. At a uniform 20 ps maximum step, the supplement
-completed all 60 matched draws at each corner, giving 3σ of 7.137 mV and
-8.690 mV respectively. Both are below 15 mV.
+At 0.55 V the #79 parent lost draw mc12 at TT/−40 °C/1.32 V and mc23 at
+SF/−40 °C/1.20 V. The proposed #89 grading rule would use an entire
+matched-seed, 60-draw population at each of those two corners, retaining
+each valid parent population elsewhere. The parent remains 43/45, and the
+cause of its two aborts remains open.
 
-The bench, mismatch seeds (base 20260916), 3 mV quantization step and
-variance correction are the same. The maximum absolute change across 1,978
-paired valid draws was 0.00078 mV. This supports using the two complete
-reruns for those individual corners. No draw is pooled or substituted within
-a population. The parent remains 43/45 at low CM. The cause of its two
-aborts remains open. The EE key must review this grading rule on the
-ratifying revision. [Completed #89 supplement](../../sim/comparator-offset-cm-band/campaigns/20261105-58805e2fa-maxstep20p-r2-resume.md)
+The [initial #89 report](../../sim/comparator-offset-cm-band/campaigns/20261105-58805e2fa-maxstep20p-r2.md)
+and [completed report](../../sim/comparator-offset-cm-band/campaigns/20261105-58805e2fa-maxstep20p-r2-resume.md)
+predate the draw-identity fixes in #555. At a uniform 20 ps maximum step,
+the completed report gave 7.137 and 8.690 mV at the two low-edge corners
+and a maximum change of 0.00078 mV over 1,978 paired draws across the
+series. Those figures describe the historical report only.
 
-**The graded statistic was produced by a superseded `cmband.py`.** Both
-supplement reports above were generated by `run_offset_cm_band.py
-supplement-report` from the `sim/kltsim/cmband.py` on this branch. `main`
-has since changed that module's identity pairing (`31b0fa7f9`, `8ca7b0f20`,
-`52ce20bbe`, issue #555): pairs now require an unambiguous sample index and a
-seed that occurs once in each population, repeated seeds and clipped offsets
-are excluded from the deltas, and a corrupt envelope is reported as
-unreadable. The EE key reads those changes as covering the
-short-population case the two parent corners are in. The 7.137 and 8.690 mV values and the 0.00078 mV
-maximum change over 1,978 paired draws are therefore **not graded evidence on
-this revision**. They stand as a description of what the committed envelopes
-showed under the old pairing logic. The grading rule is unchanged. Before the
-gate can close, the supplement report must be regenerated from the committed
-envelopes with the `cmband.py` on `main` at the ratifying revision, and the
-statistic, the paired-draw count and the maximum change restated from that
-regeneration. This record does not do that; the regeneration adds evidence
-under `sim/` and belongs with the campaign that owns it.
+This branch already includes the pairing fixes (`31b0fa7f9`, `8ca7b0f20`)
+and corrupt-envelope handling (`52ce20bbe`). Merging the code did not
+regenerate either report. To use #89, regenerate the report from the
+archived envelopes with the current grader, pin its revision, and report
+the two 3σ estimates, accepted pair counts and maximum paired change.
+The EE key must assess the regenerated evidence and whole-population rule.
 
 ### Offset evidence basis at the band edges
 
-The band offset populations are weaker than the nominal Row 1 evidence they
-would extend (EE key, `design-evidence-tiers.md` item 6; this block is
-`analog`, so item 6 has no `not_applicable` route):
-
-| | Nominal Row 1 | Band conditions (0.55 / 0.65 V) |
+| Population | Draws per corner | What it establishes |
 |---|---|---|
-| Draws per corner | N = 200 | N = 60 |
-| Report | `klt yield`, `sample_size.verdict = sufficient`, over-limit control detected 45/45 | none: `sim/klt-yield/campaigns/` holds only `20261010-d73a9ac` and `20261010-n200`, both at nominal CM |
-| Statistic | `klt yield` | hand-computed `3·sqrt(pop_var − step²/12)`; the campaign states ±9.1 % per-point sigma precision |
-| Negative control, same-seed repeat, clipped draws | present | present; 0 clipped draws at all three conditions |
+| [Ratified nominal whole-latch harness](../../sim/comparator-offset-transient-mc/records/20260917-060858-ea40b57.md) | N = 60, seed 20260916, σ precision ±9.1 % | The corrected 3σ estimate met 15 mV at all 45 corners. The N = 200 front-end-only bench (±5 %) in the README measured the reduced input stage. |
+| [Supplemental nominal whole-latch klt campaign](../../sim/klt-yield/campaigns/20261010-n200/index.md) | N = 200 at 45/45 | Worst corrected 3σ was 11.411 mV. The `klt yield` report separately found sufficient sample size and detected the over-limit control at 45/45. Its interval estimates the fraction of individual draws within ±15 mV. |
+| #79 band-edge whole-latch klt populations | N = 60, σ precision ±9.1 % | Same sample count and precision as the historical whole-latch row. The campaign reports corrected 3σ estimates, repeat and negative controls, and zero clipped draws. Neither edge has a `klt yield` report. |
+
+The proposed N ≥ 200 gate for statistical evidence (item 6) raises the requirement
+above the historical nominal ratification. The supplemental nominal
+campaign provides a model for the per-edge yield reports.
 
 The binding margin is thin. The largest band value is 12.872 mV at
 `ff_125c_1.08v`, +50 mV, against 15 mV. With the campaign's ±9.1 % per-point
@@ -223,20 +207,21 @@ times nominal), so the two edges do not bound the interior.
 Added to the evidence gate, for each edge proposed for ratification:
 
 1. A `klt yield` report at that common mode over all 45 corners with N ≥ 200
-   draws per corner, `sample_size.verdict = sufficient`, and an over-limit
-   control detected at every corner, in the form nominal Row 1 cites.
-2. The 3σ upper confidence bound at the binding corner, from that report,
-   below 15 mV. A point estimate inside 15 mV with a 1σ that is more than half
-   the remaining margin does not close the gate.
-3. The regenerated supplement report described above for the two reruns, or a
-   `klt yield` population at those two corners that makes the reruns
-   unnecessary.
+   usable draws per corner, `sample_size.verdict = sufficient`, and an
+   over-limit control detected at every corner.
+2. An upper confidence bound below 15 mV for the quantization-corrected 3σ
+   offset at the binding corner. Report the confidence level and interval
+   method alongside the per-corner statistics. The per-draw yield interval
+   in item 1 measures another quantity.
+3. If the low edge relies on #89, a regenerated supplement report and EE
+   acceptance of its grading rule. Independently qualified new populations
+   at those two corners can supply the low-edge measurements instead.
 
 `gf180-comparator` applies the same ±50 mV convention and keeps its wider
 window as "Supplemental, unscored" with verdict Unknown pending full 45-point
 coverage. Holding here is consistent with that precedent.
 
-### Why the two Row 4b measurements are still missing
+### Why the two Row 4b edge measurements are still missing
 
 The #405 probe reproduced #165's wrong rail at both rejected points. A 20 ps
 maximum step preserved both failures. The bench programs 1 mV and 100 mV on
@@ -266,6 +251,22 @@ signal-dependent differential residue against 100 µV with the original
 load. The two corner measurements and their nominal controls are tracked
 in [#552](https://github.com/2AMLogic/sg13g2-comparator/issues/552).
 
+### Nominal Row 4b stimulus at SF/−40 °C/1.20 V
+
+At 0.60 V CM, the #165 envelope records 29 ns differentials of 0.552087 mV
+and 55.2081 mV on the programmed 1 mV and 100 mV branches. The small branch’s
+input common mode was 0.335 V (`bc0` = −0.26512 V relative to 0.60 V).
+The simulator logged a dynamic gmin stepping failure. All three 55 ns gates read 1 V/V, and the
+reported residue was 6.606 µV. At the same corner the two edge results were
+13.915 and 13.918 µV. The 29 ns readings flag a stimulus discrepancy. The
+historical endpoint pass and its exact replay do not establish the inputs
+or a transition at the strobe. [Nominal #165 envelope](../../sim/comparator-kickback-cm-band/campaigns/20261011-165/vcm-nom/kickback.envelope.json)
+
+Before relying on this nominal comparison to extend Row 4b, qualify the SF
+point with the original load, both programmed differentials at 30 ns, a
+transition from the opposite state on each output, and all three 55 ns gates.
+The two #552 controls are at SS. The historical nominal ratification stands.
+
 ## Sources and replay limits
 
 The #79 offset, #164 decision-time and #165 kickback decks all apply
@@ -286,12 +287,15 @@ Exact replay of those dependencies therefore remains unverified.
 
 | Issue | Measurement | State |
 |---|---|---|
-| [#89](https://github.com/2AMLogic/sg13g2-comparator/issues/89) | Row 1 at `vcm-m050` | Landed as a labelled supplement: 6/6 populations 60/60 (PRs #402, #403); the parent stays 43/45. Artifact-vs-weakness open |
+| [#89](https://github.com/2AMLogic/sg13g2-comparator/issues/89) | Row 1 at `vcm-m050` | The historical report recorded 6/6 rerun populations of 60/60 across the three settings (PRs #402, #403). The low-edge parent stays 43/45 |
+| [#577](https://github.com/2AMLogic/sg13g2-comparator/issues/577) | Replay the #89 supplement with the current grader | Requested from the archived parent and supplement envelopes if relying on the two low-edge reruns. |
+| [#577](https://github.com/2AMLogic/sg13g2-comparator/issues/577) | Request N ≥ 200 whole-latch `klt sim` draws per corner at each edge | Requested for all 45 corners per edge, with yield reports, controls and an upper bound on corrected 3σ offset. |
 | [#164](https://github.com/2AMLogic/sg13g2-comparator/issues/164) | Row 3a at both edges | Landed (PR #208): 45/45 at both edges, nominal reproduced bit-identically |
 | [#165](https://github.com/2AMLogic/sg13g2-comparator/issues/165) | Row 4b at both edges | Landed (PR #212): 44/45 at each edge, one validity-gate reject per edge, nominal reproduced exactly |
 | [#405](https://github.com/2AMLogic/sg13g2-comparator/issues/405) | Reproduction of the two Row 4b rejects | Both reproduced, including with a 20 ps maximum step. |
 | [#415](https://github.com/2AMLogic/sg13g2-comparator/issues/415) | Initial-state controls | Solver-state artifacts identified. A post-strobe decision was demonstrated at the two nominal controls only. |
-| [#552](https://github.com/2AMLogic/sg13g2-comparator/issues/552) | Valid Row 4b edge measurements | Requested at the two SS/−40 °C corners listed above, with the original load. |
+| [#552](https://github.com/2AMLogic/sg13g2-comparator/issues/552) | Valid Row 4b edge measurements | Requested at the two SS/−40 °C corners listed above, with the original load. Corrected fleet results are pending in [#556](https://github.com/2AMLogic/sg13g2-comparator/issues/556). |
+| [#578](https://github.com/2AMLogic/sg13g2-comparator/issues/578) | Request a strobe-qualified nominal `klt sim` residue measurement at SF/−40 °C/1.20 V | Open. Check the 0.60 V stimulus discrepancy before relying on the nominal replay. |
 
 No noise campaign is listed, because Row 2 is not part of the candidate row.
 
@@ -305,10 +309,10 @@ cannot establish these limits for the new latch. [Adoption issue #476](https://g
 Keep the ratified specification at 0.60 V and hold this PR open (Option B).
 Before adding a sampled edge, every bound in the candidate row must have
 valid evidence at all 45 PVT corners for the geometry to be ratified. This
-requires the missing Row 4b measurement at that edge, the item-6 offset
-evidence and margin criteria in "Offset evidence basis at the band edges",
-and EE acceptance of the stated offset grading rule on a statistic
-regenerated with the current `cmband.py`. If only one edge qualifies, propose that sampled
+requires the missing Row 4b edge measurement and the SF nominal stimulus
+check, plus the offset yield and margin evidence for that edge. If the low
+edge relies on #89, it also requires the regenerated report and EE acceptance
+of its grading rule. If only one edge qualifies, propose that sampled
 setting alongside nominal. If neither qualifies, retain nominal only.
 
 Even if both edges qualify, 0.55, 0.60 and 0.65 V are three operating points.
@@ -355,17 +359,12 @@ common-mode range is ratified continues to apply.
   missing strobe-qualified residue measurements (#552), and specified how
   the two complete #89 offset reruns would be graded. Limited the scope to
   sampled common modes and the 50 mV timing bound requested by #160.
-- **2026-11-30**: revised after the EE key's request-changes at
-  `f7ecba5`. Per finding: the offset-grading statistic came from a
-  `cmband.py` that `main` has since fixed (#555); it is now stated as not
-  graded evidence on this revision, and its regeneration is a gate
-  condition. The band offset populations (N = 60, no `klt yield` report)
-  are weaker than nominal Row 1 under item 6, and the +50 mV binding margin
-  is about 1.8σ; an N ≥ 200 `klt yield` report and a confidence-bound
-  criterion are added to the gate. No bound, table row or `sim/` result
-  changed. The EE key's remaining rows were not readable in the posted
-  review (the comment is truncated on the forge) and are not claimed
-  addressed.
+- **2026-11-30**: Withdrew the pre-#555 supplement figures from grading
+  and added the N ≥ 200 edge yield and confidence-bound criteria. Following
+  review of `b6a0777`, corrected the two edge offset cells, distinguished
+  the N = 60 nominal ratification from the supplemental N = 200 campaign,
+  and recorded the SF nominal residue anomaly. #577 and #578 track the
+  outstanding offset work and the SF stimulus check.
 
 ## Alternatives considered
 
@@ -394,7 +393,8 @@ common-mode range is ratified continues to apply.
   nominal.
 - It does not modify any `sim/` result; `sim/` is append-only.
 - The revision uses committed measurements. Issue #552 requests the two
-  outstanding edge measurements.
+  outstanding edge residue measurements. #577 tracks the offset evidence and
+  #578 tracks the nominal SF stimulus check.
 
 ## Spec lines affected
 
