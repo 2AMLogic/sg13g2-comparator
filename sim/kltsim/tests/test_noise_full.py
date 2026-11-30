@@ -126,7 +126,9 @@ import gzip
 import hashlib
 import json
 import tempfile
+import zlib
 from pathlib import Path
+from unittest import mock
 
 from kltsim import build as build_mod
 from kltsim import grade as grade_mod
@@ -158,6 +160,20 @@ def _write_config(root: Path, bench_name: str, *, gz: bool = False) -> None:
         inv = {"tag": tag, "envelope_sha256": _sha(raw),
                "request_sha256": _sha((root / f"{tag}.request.json").read_bytes())}
         (root / f"{tag}.invocation.json").write_text(json.dumps(inv), encoding="utf-8")
+
+
+def _corrupt_deflate(path: Path) -> None:
+    """Keep the gzip header but overwrite the start of the deflate body with an
+    invalid block type, so ``gzip.decompress`` raises a bare ``zlib.error``."""
+    data = bytearray(path.read_bytes())
+    data[10:14] = b"\xff\xff\xff\xff"
+    try:
+        gzip.decompress(bytes(data))
+    except zlib.error:
+        pass
+    else:
+        raise AssertionError("fixture no longer raises zlib.error")
+    path.write_bytes(bytes(data))
 
 
 class ProvenanceValidationTest(unittest.TestCase):
@@ -203,6 +219,22 @@ class ProvenanceValidationTest(unittest.TestCase):
                 self.setUp()
                 _write_config(self.root, name)
                 self.assertEqual(self.validate(name)[2], [])
+
+    def test_corrupt_deflate_body_is_rejected_not_raised(self):
+        _write_config(self.root, self.bench, gz=True)
+        _corrupt_deflate(self.root / f"{self.bench}.mos_tt.envelope.json.gz")
+        self.assertRejected(f"{self.bench}.mos_tt: envelope ")
+        _, _, problems, _ = self.validate()
+        self.assertTrue(any("cannot be read" in p for p in problems), problems)
+
+    def test_bad_magic_and_truncated_gzip_still_rejected(self):
+        full = gzip.compress(b'{"a": 1}' * 200, mtime=0)
+        for label, blob in (("bad magic", b"not a gzip stream"), ("truncated", full[:20])):
+            with self.subTest(label):
+                self.setUp()
+                _write_config(self.root, self.bench, gz=True)
+                (self.root / f"{self.bench}.mos_tt.envelope.json.gz").write_bytes(blob)
+                self.assertRejected("cannot be read")
 
     def test_missing_body(self):
         _write_config(self.root, self.bench)
@@ -361,6 +393,105 @@ class RejectedConfigurationNeverCompleteTest(unittest.TestCase):
         md = nf.render_markdown(result)
         self.assertIn("REJECTED by provenance validation", md)
         self.assertIn("body is missing", md)
+
+
+# --------------------------------------------------------------------------- #
+# issue #560: optional configurations are discovered by file presence only
+# --------------------------------------------------------------------------- #
+
+class OptionalDiscoveryTest(unittest.TestCase):
+    REQUIRED = ("fe", "int", "both")
+    CONTROL = "tn_full_zero"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.dut = grade_mod.load_dut_reference()
+
+    def setUp(self):
+        self._tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self._tmp.cleanup)
+        self.root = Path(self._tmp.name)
+        for name in nf.CONFIGS.values():
+            _write_config(self.root, name)
+
+    def test_absent_optional_control_is_omitted(self):
+        result = nf.analyse(self.root, self.dut)
+        self.assertEqual(list(result["configs"]), list(self.REQUIRED))
+        for cfg in self.REQUIRED:
+            self.assertEqual(result["provenance"][cfg]["status"], "validated")
+
+    def test_presence_accepts_plain_or_gzip_envelope(self):
+        for gz in (False, True):
+            with self.subTest(gz=gz), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                self.assertFalse(nf._present(root, self.CONTROL))
+                _write_config(root, self.CONTROL, gz=gz)
+                self.assertTrue(nf._present(root, self.CONTROL))
+
+    def test_malformed_gzip_control_is_included_as_rejected(self):
+        baseline = nf.analyse(self.root, self.dut)
+        _write_config(self.root, self.CONTROL, gz=True)
+        (self.root / f"{self.CONTROL}.mos_tt.envelope.json.gz").write_bytes(b"not a gzip stream")
+        result = nf.analyse(self.root, self.dut)
+        zero = result["configs"]["zero"]
+        self.assertTrue(zero["rejected"])
+        self.assertFalse(zero["complete"])
+        self.assertEqual(zero["points_valid"], 0)
+        self.assertEqual(result["provenance"]["zero"]["status"], "rejected")
+        self.assertTrue(any(r.startswith(f"{self.CONTROL}.mos_tt: envelope ")
+                             and "cannot be read" in r for r in zero["rejection_reasons"]),
+                        zero["rejection_reasons"])
+        for cfg in self.REQUIRED:
+            self.assertEqual(result["provenance"][cfg], baseline["provenance"][cfg])
+            self.assertEqual(result["configs"][cfg], baseline["configs"][cfg])
+            self.assertEqual([p[cfg] for p in result["points"]],
+                             [p[cfg] for p in baseline["points"]])
+        for key in ("as_measured", "split_grid", "timestep"):
+            self.assertEqual(result.get(key), baseline.get(key))
+        md = nf.render_markdown(result)
+        self.assertIn("`zero` REJECTED by provenance validation", md)
+
+    def test_corrupt_deflate_control_is_included_as_rejected(self):
+        _write_config(self.root, self.CONTROL, gz=True)
+        _corrupt_deflate(self.root / f"{self.CONTROL}.mos_tt.envelope.json.gz")
+        result = nf.analyse(self.root, self.dut)
+        zero = result["configs"]["zero"]
+        self.assertTrue(zero["rejected"])
+        self.assertTrue(any("cannot be read" in r for r in zero["rejection_reasons"]),
+                        zero["rejection_reasons"])
+
+    def test_corrupt_deflate_required_config_is_rejected(self):
+        for plain in self.root.glob("tn_full_both.*.envelope.json"):
+            plain.unlink()  # the fixture's plain copy would otherwise win
+        _write_config(self.root, "tn_full_both", gz=True)
+        _corrupt_deflate(self.root / "tn_full_both.mos_tt.envelope.json.gz")
+        _, _, problems, prov = nf.validate_config(self.root, "tn_full_both", self.dut)
+        self.assertEqual(prov["status"], "rejected")
+        self.assertTrue(any("cannot be read" in p for p in problems), problems)
+
+    def test_discovery_reads_no_envelope_bytes(self):
+        _write_config(self.root, self.CONTROL, gz=True)
+        no_read = mock.patch.object(Path, "read_bytes", side_effect=AssertionError("envelope read"))
+        no_gunzip = mock.patch.object(gzip, "decompress",
+                                       side_effect=AssertionError("envelope decompressed"))
+        for bench, expected in ((self.CONTROL, True), ("tn_full_int_x4", False)):
+            with self.subTest(bench=bench), no_read, no_gunzip:
+                self.assertEqual(nf._present(self.root, bench), expected)
+
+    def test_validator_makes_the_only_envelope_reads(self):
+        _write_config(self.root, self.CONTROL, gz=True)
+        read: list[str] = []
+        orig = nf.read_envelope_bytes
+
+        def counting(path):
+            read.append(path.name)
+            return orig(path)
+
+        with mock.patch.object(nf, "read_envelope_bytes", counting):
+            nf.analyse(self.root, self.dut)
+        self.assertEqual(sorted(read), sorted(f"{bench}.{sec}.envelope.json"
+                                             for bench in (*nf.CONFIGS.values(), self.CONTROL)
+                                             for sec in nf.PROCESSES))
 
 
 # --------------------------------------------------------------------------- #
@@ -585,6 +716,51 @@ class TimestepSmokeValidationTest(unittest.TestCase):
         self.rewrite(smoke, "5p", invocation=lambda i: i.update(tag="timestep-10p"))
         self.assertRejectedRung(self.run_ts(smoke), "5p", "invocation names tag")
 
+    def test_invocation_digest_fields(self):
+        # The digest loop is shared with the campaign loader's check_chain
+        # (issue #558): pin the smoke side's diagnostics and rejection.
+        for field, bad, text in (
+                ("request_sha256", None, "request_sha256 is missing or not"),
+                ("request_sha256", "nothex", "request_sha256 is missing or not"),
+                ("request_sha256", "0" * 64, "request_sha256 mismatch"),
+                ("envelope_sha256", None, "envelope_sha256 is missing or not"),
+                ("envelope_sha256", "A" * 64, "envelope_sha256 is missing or not"),
+                ("envelope_sha256", "0" * 64, "envelope_sha256 mismatch")):
+            with self.subTest(field=field, bad=bad):
+                self.setUp()
+                smoke = self.smoke()
+                self.rewrite(smoke, "10p", invocation=lambda i: i.update({field: bad}))
+                self.assertRejectedRung(self.run_ts(smoke), "10p", text)
+
+    def test_invocation_digests_recorded_when_valid(self):
+        smoke = self.smoke()
+        ts = self.run_ts(smoke)
+        prov = ts["steps"]["10p"]["provenance"]
+        self.assertEqual(prov["invocation_request_sha256"], prov["request_sha256"])
+        self.assertEqual(prov["invocation_envelope_sha256"], prov["envelope_sha256"])
+
+    def test_envelope_digest_accepted_when_envelope_unavailable(self):
+        # A well-formed saved digest is accepted without comparison when the
+        # actual bytes are unavailable: no digest diagnostic is emitted
+        # (issue #558: preserve this behavior).
+        smoke = self.smoke()
+        (smoke / "timestep-10p.envelope.json").unlink()
+        ts = self.run_ts(smoke)
+        rung = ts["steps"]["10p"]
+        self.assertEqual(rung["status"], "rejected")
+        self.assertTrue(any("is missing" in p for p in rung["problems"]), rung["problems"])
+        self.assertFalse(any("sha256 is missing or not" in p or "sha256 mismatch" in p
+                             for p in rung["problems"]), rung["problems"])
+
+    def test_null_tag_and_exit_code_are_smoke_only_problems(self):
+        # Campaign check_chain accepts a null tag and never reads exit_code;
+        # the smoke chain rejects both (issue #558's asymmetry fixture).
+        smoke = self.smoke()
+        self.rewrite(smoke, "10p", invocation=lambda i: i.update(tag=None, exit_code=1))
+        ts = self.run_ts(smoke)
+        self.assertRejectedRung(ts, "10p", "invocation names tag")
+        self.assertRejectedRung(ts, "10p", "exit_code is 1, not 0")
+
     def test_input_hash_and_body_mismatch(self):
         smoke = self.smoke()
         self.rewrite(smoke, "10p", envelope=lambda e: e["provenance"]["input"].update(
@@ -667,6 +843,15 @@ class TimestepSmokeValidationTest(unittest.TestCase):
         ts = self.run_ts(smoke)
         self.assertEqual(ts["steps"]["10p"]["n"], 10)
         self.assertIn("N", ts["withheld"]["10p"])
+
+    def test_corrupt_deflate_smoke_envelope_is_a_rejected_rung(self):
+        smoke = self.smoke()
+        ep = smoke / "timestep-10p.envelope.json"
+        ep.with_name(ep.name + ".gz").write_bytes(gzip.compress(ep.read_bytes(), mtime=0))
+        ep.unlink()
+        _corrupt_deflate(ep.with_name(ep.name + ".gz"))
+        ts = self.run_ts(smoke)
+        self.assertRejectedRung(ts, "10p", "envelope cannot be read")
 
     def test_missing_rung_and_absent_smoke_are_explicit(self):
         smoke = self.smoke({"20p": (15, 5, 10), "10p": (17, 4, 9)})

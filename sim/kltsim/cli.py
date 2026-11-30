@@ -168,6 +168,14 @@ def cmd_build(args) -> int:
             return 2
     overrides = _parse_overrides(args.dut_param)
     geometry = build_mod.parse_geometry(getattr(args, "geometry", None)) or None
+    candidate = None
+    if getattr(args, "candidate", None):
+        try:
+            cand_name, cand_path, _ = build_mod.load_candidate(args.candidate)
+        except build_mod.BuildError as exc:
+            print(f"build: {exc}", file=sys.stderr)
+            return 2
+        candidate = (cand_name, cand_path)
     # Compose EVERY selected bench's inputs before writing anything, then
     # commit them append-only: a conflict in any bench changes no file.
     planned: list[tuple[Path, bytes]] = []
@@ -175,12 +183,23 @@ def cmd_build(args) -> int:
         bench = benches_mod.offset_mc_with_n(offset_n) if name == "offset_mc" else ALL_BENCHES[name]
         if args.bias_probes and name == "regeneration":
             bench = benches_mod.regeneration_with_bias_probes(bench)
-        planned += build_mod.plan_bench_inputs(
+        if getattr(args, "screen", False) and bench.split_by_process:
+            # issue #497: a process-split bench's screen parts stay split --
+            # one six-point part per screening process section, so the parts
+            # tile the 18-point grid exactly once (a request-only rewrite of
+            # the five full-grid parts duplicated every point five times).
+            planned += sizesweep_mod.plan_screen_inputs(
+                bench, out_dir, param_overrides=overrides or None,
+                geometry_overrides=geometry, candidate=candidate)[2]
+            continue
+        files = build_mod.plan_bench_inputs(
             bench, out_dir, target="batch", param_overrides=overrides or None,
-            geometry_overrides=geometry)[2]
-    if getattr(args, "screen", False):
-        planned = [(path, sizesweep_mod.screen_request(data) if path.name.endswith(".request.json") else data)
-                   for path, data in planned]
+            geometry_overrides=geometry, candidate=candidate)[2]
+        if getattr(args, "screen", False):
+            files = [(path, sizesweep_mod.screen_request(data)
+                      if path.name.endswith(".request.json") else data)
+                     for path, data in files]
+        planned += files
     return commit_build("build", planned)
 
 
@@ -538,18 +557,55 @@ def _submit(request_path: Path, out_dir: Path, tag: str, args,
     return 0
 
 
+def _run_parts(bench, out_dir: Path, requested: list[str] | None) -> list[str]:
+    """Preflight the selected requests before the first batch submission."""
+    tags = build_mod.part_tags(bench)
+    if bench.split_by_process:
+        screen_tags = sizesweep_mod.screen_part_tags(bench)
+        modes = set()
+        for tag in tags:
+            path = out_dir / f"{tag}.request.json"
+            if not path.is_file():
+                continue
+            try:
+                request = json.loads(path.read_bytes())
+            except ValueError as exc:
+                raise ValueError(f"{path}: invalid request JSON") from exc
+            corners = request.get("corners") if isinstance(request, dict) else None
+            if tag in screen_tags and corners == sizesweep_mod.screen_corners_for(bench, tag):
+                modes.add("screen")
+            elif corners == grade_mod._expected_request(bench, tag)["corners"]:
+                modes.add("full")
+            else:
+                raise ValueError(f"{path}: unexpected grid for {tag}")
+        if len(modes) > 1:
+            raise ValueError(f"{bench.name}: mixed screen and full-grid requests")
+        if modes == {"screen"}:
+            tags = screen_tags
+
+    if requested:
+        unavailable = set(requested).difference(tags)
+        if unavailable:
+            raise ValueError("unavailable request part(s): " + ", ".join(sorted(unavailable)))
+        tags = [tag for tag in tags if tag in requested]
+    for tag in tags:
+        path = out_dir / f"{tag}.request.json"
+        if not path.is_file():
+            raise ValueError(f"no request at {path}; run `build` first")
+    return tags
+
+
 def cmd_run(args) -> int:
     out_dir = _campaign_dir(args.campaign)
     bench = ALL_BENCHES[args.bench]
-    tags = build_mod.part_tags(bench)
-    if args.part:
-        tags = [tag for tag in tags if tag in args.part]
+    try:
+        tags = _run_parts(bench, out_dir, args.part)
+    except (ValueError, OSError) as exc:
+        print(f"run: {exc}", file=sys.stderr)
+        return 1
     rc = 0
     for tag in tags:
         request_path = out_dir / f"{tag}.request.json"
-        if not request_path.is_file():
-            print(f"no request at {request_path}; run `build` first", file=sys.stderr)
-            return 1
         if (out_dir / f"{tag}.envelope.json").exists() and args.skip_existing:
             print(f"{tag}: envelope present, skipped", file=sys.stderr)
             continue
@@ -655,6 +711,42 @@ def resolve_report_dir(args, source: Path, md: str, result: dict, kind: str,
     return report_dir, md
 
 
+def publish_report_pair(label: str, args, source: Path, stem: str, result: dict,
+                        md: str, kind: str, *, cite: bool = True,
+                        json_kw: dict | None = None) -> int:
+    """Publish the append-only ``stem.{json,md}`` derived-report pair through
+    the shared artifacts contract (issue #546): in place by default, into a
+    NEW citing namespace via ``--report-dir``, or read-only via ``--check``
+    (read defensively, so a minimal ``argparse.Namespace`` works). The JSON
+    member is strict (issue #250): a non-finite float is null, never a
+    NaN/Infinity token; ``json_kw`` overrides the ``indent=2`` default
+    (``noise-full`` passes its compact ``separators``)."""
+    report_dir, md = resolve_report_dir(args, source, md, result, kind, cite=cite)
+    hint = SERIES_NAMESPACE_HINT if kind == "series" else _NAMESPACE_HINT
+    return artifacts_mod.publish(
+        label,
+        [(report_dir / f"{stem}.json",
+          (grade_mod.dumps_strict(result, **(json_kw or {"indent": 2})) + "\n").encode("utf-8")),
+         (report_dir / f"{stem}.md", md.encode("utf-8"))],
+        check_only=getattr(args, "check", False), namespace_hint=hint,
+        require_dir=report_dir)
+
+
+def add_report_pair_args(parser, stem: str, kind: str, cite: bool = True) -> None:
+    """The shared ``--report-dir`` / ``--check`` flags of a derived-report
+    subcommand (issue #546): ``stem`` names the ``stem.{json,md}`` pair and
+    ``kind`` the cited source directory (``campaign`` or ``series``); ``cite``
+    is False for a writer that publishes without a provenance line (``noise-full``,
+    issue #423), so its help does not claim a citation."""
+    parser.add_argument(
+        "--report-dir",
+        help=f"write {stem}.{{json,md}} here instead of the {kind} directory (new "
+             f"directory; {f'cites the {kind}; ' if cite else ''}different existing files "
+             "are never overwritten)")
+    parser.add_argument("--check", action="store_true",
+                        help="read-only: exit 1 if the reports are missing, stale or unsafe")
+
+
 def cmd_grade(args) -> int:
     out_dir = _campaign_dir(args.campaign)
     offset_n = getattr(args, "offset_n", None)
@@ -664,15 +756,25 @@ def cmd_grade(args) -> int:
         except ValueError as exc:
             print(f"grade: {exc}", file=sys.stderr)
             return 2
-    result = declared_n_mod.grade_campaign(out_dir, offset_n)
-    md = grade_mod.render_markdown(result)
-    report_dir, md = resolve_report_dir(args, out_dir, md, result, "campaign")
-    rc = artifacts_mod.publish(
-        "grade",
-        [(report_dir / "grading.json", (grade_mod.dumps_strict(result, indent=2) + "\n").encode("utf-8")),
-         (report_dir / "grading.md", md.encode("utf-8"))],
-        check_only=getattr(args, "check", False), namespace_hint=_NAMESPACE_HINT,
-        require_dir=report_dir)
+    candidate = getattr(args, "candidate", None)
+    if candidate is not None:
+        if offset_n is not None:
+            print("grade: --offset-n cannot be combined with --candidate (the candidate "
+                  "study is graded at the committed grid; a declared N would be ignored)",
+                  file=sys.stderr)
+            return 2
+        try:
+            build_mod.load_candidate(candidate)
+        except build_mod.BuildError as exc:
+            print(f"grade: {exc}", file=sys.stderr)
+            return 2
+        # a named setting's benches must declare exactly that candidate
+        # (issue #497); the candidate study is not a declared-N campaign
+        result = grade_mod.grade_campaign(out_dir, candidate=candidate)
+    else:
+        result = declared_n_mod.grade_campaign(out_dir, offset_n)
+    rc = publish_report_pair("grade", args, out_dir, "grading", result,
+                             grade_mod.render_markdown(result), "campaign")
     if rc == 0 and not getattr(args, "check", False):
         print(grade_mod.render_summary(result))
     return rc
@@ -699,18 +801,13 @@ def cmd_noise_full(args) -> int:
     result["campaign"] = out_dir.name
     text = noise_full_mod.render_markdown(result)
     # Issue #423: noise_full deliberately publishes without the citation branch
-    # (`cite=False`) — the committed redirected noise_full report carries no
-    # provenance line, so adding one now would change a regeneration result.
-    # That is an evidence question for the sim/README.md decision-record route,
-    # not a refactor; keep the output byte-identical.
-    report_dir, _ = resolve_report_dir(args, out_dir, text, result, "campaign",
-                                       cite=False)
-    targets = {report_dir / "noise_full.json": json.dumps(result, separators=(",", ":")) + "\n",
-               report_dir / "noise_full.md": text}
-    rc = artifacts_mod.publish(
-        "noise-full", [(p, d.encode("utf-8")) for p, d in targets.items()],
-        check_only=getattr(args, "check", False), namespace_hint=_NAMESPACE_HINT,
-        require_dir=report_dir)
+    # (`cite=False`) and with its compact separators — the committed redirected
+    # noise_full report carries no provenance line, so adding one now would
+    # change a regeneration result. That is an evidence question for the
+    # sim/README.md decision-record route, not a refactor; keep the output
+    # byte-identical.
+    rc = publish_report_pair("noise-full", args, out_dir, "noise_full", result, text,
+                             "campaign", cite=False, json_kw={"separators": (",", ":")})
     if rc == 0 and not getattr(args, "check", False):
         print(text)
     return rc
@@ -723,13 +820,8 @@ def cmd_ibsweep(args) -> int:
     out_dir = _campaign_dir(args.campaign)
     result = ibsweep_mod.sweep(out_dir)
     md = ibsweep_mod.render_markdown(result)
-    report_dir, md = resolve_report_dir(args, out_dir, md, result, "campaign")
-    rc = artifacts_mod.publish(
-        "ibsweep",
-        [(report_dir / "ibsweep.json", (grade_mod.dumps_strict(result, indent=2) + "\n").encode("utf-8")),
-         (report_dir / "ibsweep.md", md.encode("utf-8"))],
-        check_only=args.check, namespace_hint=_NAMESPACE_HINT, require_dir=report_dir)
-    if rc == 0 and not args.check:
+    rc = publish_report_pair("ibsweep", args, out_dir, "ibsweep", result, md, "campaign")
+    if rc == 0 and not getattr(args, "check", False):
         print(md)
     return rc if rc else (0 if result["points"] else 1)
 
@@ -741,6 +833,22 @@ def cmd_sizesweep(args) -> int:
         print(f"sizesweep: {exc}", file=sys.stderr)
         return 1
     print((CAMPAIGNS_DIR / args.campaign / f"{args.report_name}.md").read_text(encoding="utf-8"))
+    return 0 if result["screen"] or result["full"] else 1
+
+
+def cmd_capacitance(args) -> int:
+    """The issue #497 integration-node capacitance study report: archived
+    control + candidate screens (+ full finalists), append-only beside the
+    campaign like ``sizesweep``."""
+    try:
+        result = sizesweep_mod.cap_run(args.campaign, CAMPAIGNS_DIR, args.report_name)
+    except FileExistsError as exc:
+        print(f"capacitance: {exc}", file=sys.stderr)
+        return 1
+    print((CAMPAIGNS_DIR / args.campaign / f"{args.report_name}.md").read_text(encoding="utf-8"))
+    if (any(row["decision"]["decision"] == "incomplete" for row in result["screen"])
+            or any(row["candidate_status"] == "rejected" for row in result["full"])):
+        return 1
     return 0 if result["screen"] or result["full"] else 1
 
 
@@ -782,8 +890,14 @@ def main(argv: list[str] | None = None) -> int:
                    help="override a sim/dut.json param in the emitted body only (issue #80 sweep)")
     b.add_argument("--geometry", action="append", metavar="INST.FIELD=VALUE",
                    help="override a MOS w/l in the inlined DUT body only (issue #92 sizing study)")
+    b.add_argument("--candidate", metavar="NAME",
+                   help="inline this named structural candidate netlist (issue #497 "
+                        "integration-capacitance study) as the DUT instead of the "
+                        "schematic; geometry overrides still apply on top")
     b.add_argument("--screen", action="store_true",
-                   help="reduced screening grid (tt/ff/ss x 1.08/1.32 V x -40/27/125 C), issue #92")
+                   help="reduced screening grid (tt/ff/ss x 1.08/1.32 V x -40/27/125 C), issue #92; "
+                        "a process-split bench keeps its split (one 6-point part per "
+                        "process, issue #497)")
     b.add_argument("--bias-probes", action="store_true",
                    help="append the mirror/headroom probes to the regeneration bench")
     b.add_argument("--offset-n", type=int, metavar="N",
@@ -850,11 +964,7 @@ def main(argv: list[str] | None = None) -> int:
 
     ib = sub.add_parser("ibsweep", help="tabulate a dut_ib sweep campaign (issue #80)")
     ib.add_argument("--campaign", required=True)
-    ib.add_argument("--report-dir", help="write ibsweep.{json,md} here instead of the campaign "
-                    "directory (new directory; cites the campaign; different existing files are "
-                    "never overwritten)")
-    ib.add_argument("--check", action="store_true",
-                    help="read-only: exit 1 if the reports are missing, stale or unsafe")
+    add_report_pair_args(ib, "ibsweep", "campaign")
     ib.set_defaults(func=cmd_ibsweep)
 
     sz = sub.add_parser("sizesweep", help="tabulate an input-pair sizing study (issue #92)")
@@ -862,6 +972,13 @@ def main(argv: list[str] | None = None) -> int:
     sz.add_argument("--report-name", default="sizesweep",
                     help="output stem; an existing different report is never overwritten")
     sz.set_defaults(func=cmd_sizesweep)
+
+    cap = sub.add_parser("capacitance",
+                         help="tabulate the integration-node capacitance study (issue #497)")
+    cap.add_argument("--campaign", required=True)
+    cap.add_argument("--report-name", default="capacitance",
+                     help="output stem; an existing different report is never overwritten")
+    cap.set_defaults(func=cmd_capacitance)
 
     lwb = sub.add_parser("loadwidth-build",
                          help="write the issue #498 PMOS load-width screen inputs (scr_* dirs)")
@@ -885,11 +1002,10 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("--offset-n", type=int, metavar="N",
                    help="declared offset_mc draws per PVT point of a non-historical campaign "
                         "(issue #167); the saved requests must carry exactly this N")
-    g.add_argument("--report-dir", help="write grading.{json,md} here instead of the campaign "
-                   "directory (new directory; cites the campaign; existing different files "
-                   "are never overwritten)")
-    g.add_argument("--check", action="store_true",
-                   help="read-only: exit 1 if the reports are missing, stale or unsafe")
+    g.add_argument("--candidate", metavar="NAME",
+                   help="the named issue #497 candidate setting this campaign holds; every "
+                        "bench body must declare exactly it (structural DUT binding)")
+    add_report_pair_args(g, "grading", "campaign")
     g.set_defaults(func=cmd_grade)
 
     e = sub.add_parser("estimate", help="issue #167: estimate a larger offset campaign's committed "
@@ -901,10 +1017,7 @@ def main(argv: list[str] | None = None) -> int:
 
     nf = sub.add_parser("noise-full", help="issue #81: analyse the tn_full_* configurations of a campaign")
     nf.add_argument("--campaign", required=True)
-    nf.add_argument("--report-dir", help="write noise_full.{json,md} here (new directory; "
-                    "existing different files are never overwritten); default: the campaign directory")
-    nf.add_argument("--check", action="store_true",
-                    help="read-only: exit 1 if the reports are missing, stale or unsafe")
+    add_report_pair_args(nf, "noise_full", "campaign", cite=False)
     nf.set_defaults(func=cmd_noise_full)
 
     args = ap.parse_args(argv)
