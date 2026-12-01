@@ -10,6 +10,7 @@ Merged pull requests and closed issues from the preceding 30 days, recorded by G
 
 ### 2026-12-01
 
+- **PR #575**: chore(loom): resync installed Loom to v0.20.59
 - **Issue #584** (closed): Refresh the #166 DR-0004 evidence permalinks to the merged SHA
 - **Issue #581** (closed): Consolidate the three --report-name study-report pair writers and CLI wrappers
 - **PR #582**: refactor(sim): consolidate study-report pair writers and CLI wrappers
