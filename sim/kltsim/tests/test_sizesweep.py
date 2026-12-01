@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
+import io
 import json
 import tempfile
 import unittest
@@ -507,6 +509,106 @@ class ScreeningReductionTests(unittest.TestCase):
         sizesweep.run("c1", self.root)
         self.assertTrue((camp / "sizesweep.json").is_file())
         self.assertEqual((camp / "sizesweep.md").stat().st_mtime_ns, md_before)
+
+
+class StudyReportPairTests(unittest.TestCase):
+    """Issue #581: ``commit_study_report`` is the one append-only
+    ``<report_name>.{json,md}`` pair writer behind ``run``, ``cap_run`` and
+    ``loadwidth.run``; its JSON member is strict and its conflict message
+    keeps the ``--report-name`` hint."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+
+    def test_json_member_is_strict_and_matches_the_legacy_serialisation(self):
+        camp = self.root / "c"
+        camp.mkdir()
+        result = {"campaign": "c", "value": float("nan"), "nested": [1.5, float("inf"), None]}
+        sizesweep.commit_study_report(camp, "study", result, "# md\n")
+        want = json.dumps(grade.json_safe(result), indent=2, allow_nan=False) + "\n"
+        self.assertEqual((camp / "study.json").read_text(encoding="utf-8"), want)
+        self.assertEqual((camp / "study.md").read_text(encoding="utf-8"), "# md\n")
+        self.assertIn('"value": null', want)
+        self.assertNotIn("NaN", want)
+
+    def test_identical_rerun_preserves_the_pair_then_a_differing_member_refuses(self):
+        camp = self.root / "c"
+        camp.mkdir()
+        result = {"campaign": "c"}
+        sizesweep.commit_study_report(camp, "study", result, "# md\n")
+        before = {n: (camp / n).stat().st_mtime_ns for n in ("study.json", "study.md")}
+        sizesweep.commit_study_report(camp, "study", result, "# md\n")
+        after = {n: (camp / n).stat().st_mtime_ns for n in before}
+        self.assertEqual(before, after)
+        with self.assertRaises(FileExistsError) as cm:
+            sizesweep.commit_study_report(camp, "study", result, "# changed\n")
+        self.assertIn("--report-name", str(cm.exception))
+        self.assertEqual((camp / "study.md").read_text(encoding="utf-8"), "# md\n")
+
+
+class StudyReportCliTests(unittest.TestCase):
+    """Issue #581: the ``--report-name`` study-report commands share one CLI
+    path, so a missing or non-directory ``--campaign`` and a conflicting
+    report each exit 1 with a message on stderr, never a traceback."""
+
+    COMMANDS = (("sizesweep", "sizesweep"), ("capacitance", "capacitance"))
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+
+    def invoke(self, command, campaign):
+        err = io.StringIO()
+        with mock.patch.object(cli, "CAMPAIGNS_DIR", self.root), \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+            code = cli.main([command, "--campaign", campaign])
+        return code, err.getvalue()
+
+    def test_missing_campaign_exits_1_without_traceback(self):
+        for command, _ in self.COMMANDS:
+            with self.subTest(command=command):
+                code, err = self.invoke(command, "nope")
+                self.assertEqual(code, 1)
+                self.assertTrue(err.startswith(f"{command}: "), err)
+                self.assertNotIn("Traceback", err)
+
+    def test_regular_file_as_campaign_exits_1_without_traceback(self):
+        (self.root / "afile").write_text("not a directory", encoding="utf-8")
+        for command, _ in self.COMMANDS:
+            with self.subTest(command=command):
+                code, err = self.invoke(command, "afile")
+                self.assertEqual(code, 1)
+                self.assertTrue(err.startswith(f"{command}: "), err)
+                self.assertNotIn("Traceback", err)
+
+    def test_conflicting_report_exits_1_and_writes_nothing(self):
+        for command, stem in self.COMMANDS:
+            with self.subTest(command=command):
+                camp = self.root / command
+                camp.mkdir()
+                if command == "sizesweep":
+                    write_candidate(camp)
+                (camp / f"{stem}.md").write_text("historical", encoding="utf-8")
+                code, err = self.invoke(command, command)
+                self.assertEqual(code, 1)
+                self.assertIn("--report-name", err)
+                self.assertIn("append-only", err)
+                self.assertEqual((camp / f"{stem}.md").read_text(encoding="utf-8"), "historical")
+                self.assertFalse((camp / f"{stem}.json").exists())
+
+    def test_absolute_campaign_path_still_resolves(self):
+        (self.root / "abs").mkdir()
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(cli, "CAMPAIGNS_DIR", self.root / "elsewhere"), \
+                contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+            code = cli.main(["capacitance", "--campaign", str(self.root / "abs")])
+        self.assertEqual((code, err.getvalue()), (1, ""))
+        written = (self.root / "abs" / "capacitance.md").read_text(encoding="utf-8")
+        self.assertEqual(out.getvalue(), written + "\n")
+        self.assertTrue((self.root / "abs" / "capacitance.json").is_file())
 
 
 class FullGridRegressionTests(unittest.TestCase):

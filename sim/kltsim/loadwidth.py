@@ -44,7 +44,6 @@ import os
 import re
 from pathlib import Path
 
-from . import artifacts as artifacts_mod
 from . import build as build_mod
 from . import grade as grade_mod
 from . import sizesweep as sizesweep_mod
@@ -476,17 +475,8 @@ def run(campaign: str, campaigns_dir: Path, report_name: str = "loadwidth",
               "screen_status": "COMPLETE" if complete else grade_mod.INCOMPLETE,
               "candidates": candidates, "advanced": _select(candidates, densities) if complete else [],
               "full_grades": full_grades}
-    js = json.dumps(grade_mod.json_safe(result), indent=2, allow_nan=False) + "\n"
-    jpath, mpath = cdir / f"{report_name}.json", cdir / f"{report_name}.md"
-    md = render_markdown(result, cdir, mpath.parent)
-    try:
-        artifacts_mod.commit([(jpath, js.encode("utf-8")), (mpath, md.encode("utf-8"))],
-                             differs="already exists with different content")
-    except artifacts_mod.ArtifactConflict as exc:
-        raise FileExistsError(
-            "; ".join(exc.conflicts) + "; evidence is append-only. "
-            "Write the revised report under a fresh name (--report-name).") from exc
-    return result
+    md = render_markdown(result, cdir, (cdir / f"{report_name}.md").parent)
+    return sizesweep_mod.commit_study_report(cdir, report_name, result, md)
 
 
 def _fmt(x, d=4):
