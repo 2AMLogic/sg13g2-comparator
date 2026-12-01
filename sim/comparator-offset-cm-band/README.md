@@ -181,3 +181,55 @@ series is stored under the `-resume` run id; its manifest is
   the data does not distinguish it from a real low-CM/cold weakness.
 
 The parent's 43/45 result is unchanged; nothing is merged into it.
+
+### #89 supplement replayed with the current grader (#577)
+
+`campaigns/20261201-577-58805e2fa-r2-replay/supplement-report.{json,md}` is
+the report above regenerated from the archived bytes with the grader as of
+`sim/kltsim/cmband.py` at `52ce20bbe3e8` (the module's last change, 2026-11-26:
+the #555 draw-identity, repeated-seed, clipped-offset and corrupt-gzip rules),
+on `main` `69848a45d`. The two historical reports are byte-unchanged.
+
+Method: both manifests were verified against the store
+(`python3 scripts/check_artifact_manifests.py verify <manifest>`: 24/24 and
+28/28 objects re-hash to their entries). The completed snapshot
+(`...-r2-resume.manifest.json`, which already includes the resumed
+`vcm-p050` populations) was restored under the original series id with
+`klt artifact get`, and every stored `.envelope.json.gz` was decompressed and
+hashed against its invocation record's `envelope_sha256`: 6/6 match (jobs
+`klt-sim-3765b3514f8c`, `-682be9800ba9`, `-a79732b817d0`, `-5ee96fb5c08f`,
+`-ec11984c8b84`, `-f29292075418`). Then:
+
+```
+python3 sim/run_offset_cm_band.py supplement-report --series 20261105-58805e2fa-maxstep20p-r2 \
+  --parent 20261009-5185f52 --report-dir sim/comparator-offset-cm-band/campaigns/20261201-577-58805e2fa-r2-replay
+python3 sim/run_offset_cm_band.py supplement-report --series 20261105-58805e2fa-maxstep20p-r2 \
+  --parent 20261009-5185f52 --report-dir sim/comparator-offset-cm-band/campaigns/20261201-577-58805e2fa-r2-replay --check
+```
+
+Result, and the difference from the historical report: **none**. The
+regenerated report carries the same figures the 2026-11-25 reports did:
+
+| quantity | replay (current grader) | historical |
+|---|---|---|
+| low-edge 3sigma, `tt_-40c_1.32v` (`vcm-m050`) | 7.137 mV, 60/60 valid | 7.137 mV |
+| low-edge 3sigma, `sf_-40c_1.20v` (`vcm-m050`) | 8.690 mV, 60/60 valid | 8.690 mV |
+| retained points (11 per condition x 3) | 33, 60/60 valid each, 0 clipped, 0 untrusted | 33 |
+| sample indices compared / seeds matched | 1,980 / 1,980, 0 seed mismatches, 0 pairings rejected | -- |
+| usable pairs (both draws valid) | 1,978 | 1,978 |
+| pairs excluded, by reason | 2: parent measurement errored (`mc12` at TT/-40 C/1.32 V, `mc23` at SF/-40 C/1.20 V, both `vcm-m050`; a matched seed with an aborted measurement contributes no offset delta). 0 repeated seeds, 0 clipped offsets | 2 |
+| bit-identical pairs | 54 | 54 |
+| max abs paired change | 0.00078 mV (`vcm-m050 sf_-40c_1.08v`) | 0.00078 mV |
+
+The #555 rules are enforced on this series and found nothing additional to
+exclude: the archived draws carry 60 distinct seeds per population and no
+clipped offset, so the identity fixes change no number here. The parent's
+two rejections stand (43/45) and the cause of its two aborts remains open.
+
+**Disposition for DR-0004.** The replay establishes the two low-edge rerun
+estimates with the current grader, so #89 can be relied on for them. The
+separate N = 200 whole-latch populations at 0.55 V (below,
+`campaigns/20261201-577-vcm-m050-n200.md`) qualify that edge independently
+of #89: once they are complete at 45/45, the low-edge Row 1 cell no longer
+needs the #89 reruns, which are kept as corroboration. The parent's 43/45
+and the historical nominal N = 60 ratification stay identifiable.
