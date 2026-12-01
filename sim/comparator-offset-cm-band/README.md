@@ -226,13 +226,12 @@ exclude: the archived draws carry 60 distinct seeds per population and no
 clipped offset, so the identity fixes change no number here. The parent's
 two rejections stand (43/45) and the cause of its two aborts remains open.
 
-**Disposition for DR-0004.** The replay establishes the two low-edge rerun
-estimates with the current grader, so #89 can be relied on for them. The
-separate N = 200 whole-latch populations at 0.55 V (below,
-`campaigns/20261201-577-vcm-m050-n200.md`) qualify that edge independently
-of #89: once they are complete at 45/45, the low-edge Row 1 cell no longer
-needs the #89 reruns, which are kept as corroboration. The parent's 43/45
-and the historical nominal N = 60 ratification stay identifiable.
+**Disposition for DR-0004.** At 0.55 V, the #89 reruns remain the only
+complete populations at `tt_-40c_1.32v` and `sf_-40c_1.20v`. The replay
+confirms their 60/60 estimates of 7.137 and 8.690 mV, respectively. The
+N = 200 campaign retained just 199 usable draws at each of those corners.
+Superseding #89 for the low-edge decision requires complete whole-population
+reruns there and 200 usable draws at all 45 corners.
 
 ### DR-0004 band edges at N = 200 (#577)
 

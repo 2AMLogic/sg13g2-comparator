@@ -52,15 +52,18 @@ import concurrent.futures
 import json
 import math
 import os
+import re
 import statistics
-import subprocess
 import sys
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
+from . import artifacts
 from . import build as build_mod
 from . import cmband
 from . import declared_n
+from . import grade
 from . import yield_reports
 
 ISSUE = 577
@@ -218,19 +221,97 @@ def plan_smoke_inputs(cond: cmband.Condition, out_dir: Path) -> list[tuple[Path,
              (json.dumps(request, indent=2) + "\n").encode("utf-8"))]
 
 
+def _check_inputs(out_dir: Path, cond: cmband.Condition, tags: list[str]) -> None:
+    """Compare the staged SPICE (including its embedded DUT) and selected requests
+    to the bytes the edge builder would submit for this condition."""
+    if tags == [SMOKE_TAG]:
+        files = plan_smoke_inputs(cond, out_dir)
+    else:
+        selected = {f"{tag}.request.json" for tag in tags}
+        files = [(p, data) for p, data in plan_edge_inputs(cond, out_dir)
+                 if p.name.endswith(".body.spice") or p.name in selected]
+    problems = artifacts.check(files)
+    if problems:
+        raise EdgeError(f"{cond.name}: staged inputs differ from edge-build: {problems[0]}")
+
+
+def _read_pair(out_dir: Path, tag: str, cond: cmband.Condition,
+               envelope: Path, invocation: Path) -> dict:
+    """Bind the simulated body and the invocation to the verified edge inputs."""
+    for path in (envelope, invocation):
+        if path.is_symlink() or not path.is_file():
+            raise EdgeError(f"missing or unsafe evidence file: {path}")
+    request = out_dir / f"{tag}.request.json"
+    raw = envelope.read_bytes()
+    try:
+        env = json.loads(raw)
+        inv = json.loads(invocation.read_bytes())
+        if not isinstance(env, dict) or not isinstance(inv, dict):
+            raise ValueError("expected JSON objects")
+        recorded_body = env["provenance"]["input"]["content_hash"]
+    except (ValueError, KeyError, TypeError) as exc:
+        raise EdgeError(f"{tag}: invalid evidence pair: {exc}") from exc
+    request_bytes = request.read_bytes()
+    body = out_dir / json.loads(request_bytes)["netlist"]
+    body_sha = build_mod.sha256_file(body)
+    environment = env.get("environment", {})
+    if (recorded_body != "sha256:" + body_sha or not isinstance(environment, dict)
+            or environment.get("netlist_sha256", body_sha) != body_sha):
+        raise EdgeError(f"{envelope.name}: simulated netlist differs from {body.name}")
+    expected = {"tag": tag, **edge_extra(cond)}
+    if any(inv.get(k) != value for k, value in expected.items()):
+        raise EdgeError(f"{invocation.name}: invocation does not identify {tag} at {cond.name}")
+    problems = []
+    grade.check_invocation_digests(tag, inv, {"request_sha256": build_mod.sha256_bytes(request_bytes)},
+                                   build_mod.sha256_bytes(raw), problems)
+    if problems:
+        raise EdgeError(problems[0])
+    return env
+
+
+def _pair(out_dir: Path, tag: str, suffix: str = "") -> tuple[Path, Path]:
+    return (out_dir / f"{tag}.envelope{suffix}.json", out_dir / f"{tag}.invocation{suffix}.json")
+
+
+def _check_campaign(out_dir: Path, cond: cmband.Condition, tags: list[str]) -> None:
+    _check_inputs(out_dir, cond, tags)
+    for tag in tags:
+        _read_pair(out_dir, tag, cond, *_pair(out_dir, tag))
+
+
+@contextmanager
+def _claim_part(request: Path):
+    """Serialize submission and resume of this part without changing staged files."""
+    import fcntl  # advisory lock on the fleet submission host
+
+    with request.open("rb") as handle:
+        try:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError as exc:
+            raise EdgeError(f"{request.name}: another submission is in progress") from exc
+        yield
+
+
 def run_smoke(out_dir: Path, cond: cmband.Condition, args) -> int:
     """Submit the staged preflight to the batch fleet (append-only)."""
     from . import cli as kcli
 
+    staged = [tag for tag in part_tags() if (out_dir / f"{tag}.request.json").exists()]
+    if staged or (out_dir / "offset_mc.body.spice").exists():
+        _check_inputs(out_dir, cond, staged)
     smoke_dir = out_dir / "smoke"
-    if (smoke_dir / f"{SMOKE_TAG}.envelope.json").exists():
-        print(f"{SMOKE_TAG}: envelope present -- append-only, not resubmitted", file=sys.stderr)
+    pair = _pair(smoke_dir, SMOKE_TAG)
+    if any(os.path.lexists(p) for p in pair):
+        _check_campaign(smoke_dir, cond, [SMOKE_TAG])
+        print(f"{SMOKE_TAG}: verified existing envelope", file=sys.stderr)
         return 0
     code = kcli.commit_build("edge-smoke", lambda: plan_smoke_inputs(cond, smoke_dir),
                              evidence="campaign evidence")
     if code:
         return code
-    return kcli_submit(smoke_dir / f"{SMOKE_TAG}.request.json", smoke_dir, SMOKE_TAG, args, cond)
+    request = smoke_dir / f"{SMOKE_TAG}.request.json"
+    with _claim_part(request):
+        return kcli_submit(request, smoke_dir, SMOKE_TAG, args, cond)
 
 
 def staged_campaign(root: Path | None, campaign_id: str) -> Path:
@@ -265,7 +346,8 @@ def submit_part(request: Path, out_dir: Path, tag: str, args, cond: cmband.Condi
     ``CAPACITY_RETRIES`` times -- any other failure is reported, never run
     locally and never retried."""
     for attempt in range(CAPACITY_RETRIES + 1):
-        code = kcli_submit(request, out_dir, tag, args, cond)
+        with _claim_part(request):
+            code = kcli_submit(request, out_dir, tag, args, cond)
         if code == 0:
             return 0
         if attempt < CAPACITY_RETRIES and _refused_for_capacity(out_dir, tag):
@@ -280,6 +362,12 @@ def submit_part(request: Path, out_dir: Path, tag: str, args, cond: cmband.Condi
 def kcli_submit(request: Path, out_dir: Path, tag: str, args, cond: cmband.Condition) -> int:
     from . import cli as kcli
 
+    # Recheck inside the part lock in case another run interrupted or completed
+    # after this run preflighted its selected parts.
+    if any(os.path.lexists(p) for p in _pair(out_dir, tag)):
+        raise EdgeError(f"{tag}: evidence already exists")
+    if any(out_dir.glob(f"{tag}.*.interrupted-*.json")):
+        raise EdgeError(f"{tag}: interrupted evidence exists; use --resume-job")
     return kcli._submit(request, out_dir, tag, args, extra=edge_extra(cond), backend="batch")
 
 
@@ -296,6 +384,25 @@ def wholly_interrupted(envelope: dict) -> bool:
         for c in corners)
 
 
+def _archive_pair(live: tuple[Path, Path], archive: tuple[Path, Path]) -> None:
+    """Reserve both archive names exclusively before removing either original."""
+    linked = []
+    removed = []
+    try:
+        for src, dst in zip(live, archive):
+            os.link(src, dst)
+            linked.append(dst)
+        for src, dst in zip(live, archive):
+            src.unlink()
+            removed.append((src, dst))
+    except OSError:
+        for src, dst in removed:
+            os.link(dst, src)
+        for dst in linked:
+            dst.unlink()
+        raise
+
+
 def resume_part(request: Path, out_dir: Path, tag: str, args, cond: cmband.Condition,
                 job_id: str) -> int:
     """Recover a part whose fleet job was Spot-reclaimed.
@@ -305,73 +412,32 @@ def resume_part(request: Path, out_dir: Path, tag: str, args, cond: cmband.Condi
     then the SAME request is re-run into the same ``-o`` with ``--resume``
     (klt's own recovery, named in the diagnostic) and its envelope recorded
     with the resumed job id. Nothing is re-run for any other failure."""
-    failed = out_dir / f"{tag}.envelope.json"
-    if failed.exists():
+    from . import cli as kcli
+
+    if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]*", job_id):
+        raise EdgeError("invalid interrupted job ID")
+    live = _pair(out_dir, tag)
+    archive = _pair(out_dir, tag, f".interrupted-{job_id}")
+    with _claim_part(request):
+        have_live = any(os.path.lexists(p) for p in live)
+        if have_live and any(os.path.lexists(p) for p in archive):
+            raise EdgeError(f"refusing to resume {tag}: archive destination already exists")
+        env = _read_pair(out_dir, tag, cond, *(live if have_live else archive))
+        remote = env.get("environment", {}).get("remote")
+        if (not isinstance(remote, dict) or remote.get("job_id") != job_id
+                or not wholly_interrupted(env)):
+            raise EdgeError(f"{tag}: expected a wholly interrupted envelope for job {job_id}")
+        if have_live:
+            _archive_pair(live, archive)
         try:
-            env = json.loads(failed.read_bytes())
-        except ValueError:
-            env = None
-        if not env or not wholly_interrupted(env):
-            raise EdgeError(f"refusing to resume {tag}: its existing envelope is not a wholly "
-                            f"interrupted job (append-only evidence)")
-        for src in (failed, out_dir / f"{tag}.invocation.json"):
-            kept = src.with_name(src.name.replace(".json", f".interrupted-{job_id}.json"))
-            if kept.exists():
-                raise EdgeError(f"refusing to resume {tag}: {kept.name} exists")
-            if src.exists():
-                src.rename(kept)
-    klt = args.klt
-    artifacts = kcli_rel(out_dir / "artifacts" / tag)
-    rel_request = kcli_rel(request.resolve())
-    cmd = [klt, "sim", str(rel_request), "--format", "json", "-o", str(artifacts),
-           "--backend", "batch", "--resume", "--wait-for-capacity", str(int(args.capacity_wait_s))]
-    started = _utc_now()
-    print("$ " + " ".join(cmd), file=sys.stderr)
-    proc = subprocess.run(cmd, capture_output=True, text=True, check=False, cwd=build_mod.REPO_ROOT)
-    finished = _utc_now()
-    invocation = {
-        "tag": tag, "command": ["klt", *cmd[1:]], "cwd": ".",
-        "klt_version": _klt_version(klt),
-        "env": {k: os.environ.get(k) for k in ("KLT_SIM_BACKEND",)},
-        "request_sha256": build_mod.sha256_file(request),
-        "started_utc": started, "finished_utc": finished, "exit_code": proc.returncode,
-        "stderr_tail": proc.stderr[-4000:],
-        "envelope_sha256": build_mod.sha256_bytes(proc.stdout.encode("utf-8")),
-        "resumed_from_job": job_id,
-    }
-    invocation.update(edge_extra(cond))
-    with (out_dir / "attempts.jsonl").open("a", encoding="utf-8") as handle:
-        handle.write(json.dumps(invocation, sort_keys=True) + "\n")
-    if proc.stderr.strip():
-        print(proc.stderr.strip()[-2000:], file=sys.stderr)
-    if proc.returncode not in (0, 3, 4) or not proc.stdout.strip():
-        print(f"klt sim exit {proc.returncode}: no envelope written (attempt logged)", file=sys.stderr)
-        return 1
-    failed.write_text(proc.stdout, encoding="utf-8")
-    (out_dir / f"{tag}.invocation.json").write_text(json.dumps(invocation, indent=2) + "\n",
-                                                    encoding="utf-8")
-    print(f"klt sim exit {proc.returncode} -> {failed}", file=sys.stderr)
-    return 0
-
-
-def _utc_now() -> str:
-    import datetime
-
-    return datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds")
-
-
-def _klt_version(klt: str) -> str:
-    out = subprocess.run([klt, "--version"], capture_output=True, text=True, check=False)
-    return (out.stdout or out.stderr).strip()
-
-
-def kcli_rel(path: Path) -> Path:
-    """Repo-relative form of ``path`` (as ``klt sim`` records it); a path
-    outside the repo (tests use temporary campaign dirs) is kept absolute."""
-    try:
-        return path.relative_to(build_mod.REPO_ROOT)
-    except ValueError:
-        return path
+            return kcli._submit(request, out_dir, tag, args, backend="batch",
+                                extra={**edge_extra(cond), "resumed_from_job": job_id}, resume=True)
+        except BaseException:
+            # Only this submit could have created either live file under the lock.
+            # Keep the verified archive as the retry source if a write failed.
+            for path in live:
+                path.unlink(missing_ok=True)
+            raise
 
 
 def run_edge(out_dir: Path, cond: cmband.Condition, args, *, parallel: int = 5,
@@ -389,26 +455,30 @@ def run_edge(out_dir: Path, cond: cmband.Condition, args, *, parallel: int = 5,
         if unknown:
             raise EdgeError(f"unknown part(s): {', '.join(sorted(unknown))}")
         selected = [t for t in selected if t in wanted]
+    _check_inputs(out_dir, cond, selected)
+    smoke_dir = out_dir / "smoke"
+    if any(os.path.lexists(p) for p in _pair(smoke_dir, SMOKE_TAG)):
+        _check_campaign(smoke_dir, cond, [SMOKE_TAG])
     if resume_job is not None:
         if len(selected) != 1:
             raise EdgeError("--resume-job recovers exactly one --part")
         tag = selected[0]
         request = out_dir / f"{tag}.request.json"
-        if not request.is_file():
-            raise EdgeError(f"no request at {request}; run `edge-build` first")
         return resume_part(request, out_dir, tag, args, cond, resume_job)
     todo = []
     for tag in selected:
-        if (out_dir / f"{tag}.envelope.json").exists():
+        pair = _pair(out_dir, tag)
+        if any(os.path.lexists(p) for p in pair):
             if not skip_existing:
                 raise EdgeError(f"{tag}.envelope.json exists -- campaign evidence is "
                                 "append-only; resume with --skip-existing or use a new "
                                 "--campaign id")
-            print(f"{tag}: envelope present, skipped", flush=True)
+            _read_pair(out_dir, tag, cond, *pair)
+            print(f"{tag}: verified existing envelope, skipped", flush=True)
             continue
         request = out_dir / f"{tag}.request.json"
-        if not request.is_file():
-            raise EdgeError(f"no request at {request}; run `edge-build` first")
+        if any(out_dir.glob(f"{tag}.*.interrupted-*.json")):
+            raise EdgeError(f"{tag}: interrupted evidence exists; use --resume-job")
         todo.append((tag, request))
     if not todo:
         return 0
@@ -426,14 +496,12 @@ def run_edge(out_dir: Path, cond: cmband.Condition, args, *, parallel: int = 5,
 # --------------------------------------------------------------------------- #
 
 
-def grade_edge(out_dir: Path) -> dict:
+def grade_edge(out_dir: Path, cond: cmband.Condition) -> dict:
     """The declared-N grader on the staged campaign (its chain checks, DUT,
     probes, validity gates and malformed/duplicate measurement rules). Fails
     closed: every part's envelope must be present and the grader's chain and
     DUT checks must be clean, else nothing is reported."""
-    missing = [t for t in part_tags() if not (out_dir / f"{t}.envelope.json").is_file()]
-    if missing:
-        raise EdgeError(f"staged campaign has no envelope for {', '.join(missing)}")
+    _check_campaign(out_dir, cond, part_tags())
     result = declared_n.grade_campaign(out_dir, EDGE_N)
     bench = result["benches"].get("offset_mc") or {}
     problems = list(bench.get("dut_problems") or []) + list(bench.get("chain_problems") or [])
@@ -451,12 +519,22 @@ def source_rel(out_dir: Path) -> str:
         return out_dir.resolve().as_posix()
 
 
-def generate_yield(out_dir: Path, yield_campaign_id: str, klt_cmd: list[str] | None) -> Path:
-    """``klt yield`` over the staged campaign: the offset-only N = 200 form
-    of the issue #167 workflow (``sim/klt-yield/README.md``), into its own
-    campaign directory. Refuses an existing directory (append-only)."""
-    return yield_reports.generate(yield_campaign_id, klt_cmd, source_rel(out_dir),
-                                  EDGE_N, yield_reports.ROWS_OFFSET)
+def prepare_edge_report(out_dir: Path, cond: cmband.Condition, campaign_id: str,
+                        klt_cmd: list[str] | None, *, check: bool) -> tuple[Path, dict]:
+    """Bind both the grid and smoke control to the selected edge before using
+    them to generate or check the native yield artifacts and the edge report."""
+    _check_campaign(out_dir, cond, part_tags())
+    _check_campaign(out_dir / "smoke", cond, [SMOKE_TAG])
+    source = source_rel(out_dir)
+    if check:
+        problems = yield_reports.check(campaign_id, source, offset_n=EDGE_N)
+        if problems:
+            raise EdgeError("\n".join(problems))
+        yield_dir = yield_reports.REPO_ROOT / yield_reports.OUT_ROOT / campaign_id
+    else:
+        yield_dir = yield_reports.generate(campaign_id, klt_cmd, source, EDGE_N,
+                                           yield_reports.ROWS_OFFSET)
+    return yield_dir, _edge_report(out_dir, cond, yield_dir)
 
 
 # --------------------------------------------------------------------------- #
@@ -610,7 +688,7 @@ def _point_label(pop) -> str:
     return pop.point
 
 
-def edge_report(out_dir: Path, cond: cmband.Condition, yield_dir: Path) -> dict:
+def _edge_report(out_dir: Path, cond: cmband.Condition, yield_dir: Path) -> dict:
     """Everything DR-0004's offset gate asks of one edge, from the staged
     campaign (per-corner populations and seeds via the same validation the
     yield workflow applies) and its `klt yield` report."""

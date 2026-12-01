@@ -36,6 +36,7 @@ from kltsim import cli as kcli  # noqa: E402
 from kltsim import edge_offset as eo  # noqa: E402
 from kltsim import grade  # noqa: E402
 from kltsim import yield_reports  # noqa: E402
+from kltsim.tests.test_grade import offset_envelope  # noqa: E402
 from kltsim.benches import OFFSET_MC  # noqa: E402
 
 LOW = eo.edge("vcm-m050")
@@ -266,6 +267,25 @@ class Staging(unittest.TestCase):
         self.assertEqual(eo.staged_campaign(absolute, "id"), absolute / "id")
 
 
+def _write_pair(directory, tag, cond, env):
+    request = directory / f"{tag}.request.json"
+    body = directory / json.loads(request.read_bytes())["netlist"]
+    envelope = directory / f"{tag}.envelope.json"
+    env.setdefault("provenance", {"input": {"content_hash": "sha256:" + build_mod.sha256_file(body)}})
+    envelope.write_text(json.dumps(env))
+    invocation = directory / f"{tag}.invocation.json"
+    invocation.write_text(json.dumps({
+        "tag": tag, **eo.edge_extra(cond), "request_sha256": build_mod.sha256_file(request),
+        "envelope_sha256": build_mod.sha256_file(envelope)}))
+    return envelope, invocation
+
+
+def _snapshot(directory):
+    return {p.relative_to(directory): (p.stat().st_mtime_ns,
+                                      build_mod.sha256_file(p) if p.is_file() else None)
+            for p in directory.rglob("*")}
+
+
 class RunEdge(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -288,8 +308,7 @@ class RunEdge(unittest.TestCase):
         self.calls.append(tag)
         self.backends.append(backend)
         self.extras.append(extra)
-        (out_dir / f"{tag}.envelope.json").write_text("{}", encoding="utf-8")
-        (out_dir / f"{tag}.invocation.json").write_text("{}\n", encoding="utf-8")
+        _write_pair(out_dir, tag, LOW, {})
         with (out_dir / "attempts.jsonl").open("a", encoding="utf-8") as handle:
             handle.write(json.dumps({"tag": tag, "stderr_tail": ""}) + "\n")
         return 0
@@ -304,12 +323,35 @@ class RunEdge(unittest.TestCase):
             self.assertEqual(extra["condition"]["name"], "vcm-m050")
 
     def test_refuses_an_existing_envelope_unless_resuming(self):
-        (self.out / f"{TAGS[0]}.envelope.json").write_text("{}", encoding="utf-8")
+        _write_pair(self.out, TAGS[0], LOW, {})
         with self.assertRaises(eo.EdgeError):
             eo.run_edge(self.out, LOW, self.args)
         self.assertEqual(self.calls, [])
         self.assertEqual(eo.run_edge(self.out, LOW, self.args, skip_existing=True), 0)
         self.assertEqual(sorted(self.calls), sorted(TAGS[1:]))
+
+    def test_all_selected_requests_checked_before_first_submit(self):
+        other = dict(eo.plan_edge_inputs(HIGH, self.out))
+        path = self.out / f"{TAGS[-1]}.request.json"
+        path.write_bytes(other[path])
+        with self.assertRaisesRegex(eo.EdgeError, path.name):
+            eo.run_edge(self.out, LOW, self.args)
+        self.assertEqual(self.calls, [])
+
+    def test_rejects_wrong_body_even_when_requests_identify_selected_edge(self):
+        path = self.out / "offset_mc.body.spice"
+        path.write_bytes(path.read_bytes().replace(b".param dut_vcm=0.55", b".param dut_vcm=0.6"))
+        with self.assertRaisesRegex(eo.EdgeError, path.name):
+            eo.run_edge(self.out, LOW, self.args)
+        self.assertEqual(self.calls, [])
+
+    def test_skip_checks_envelope_provenance_and_invocation(self):
+        for cond, env in ((HIGH, {}), (LOW, {"provenance": {"input": {"content_hash": "wrong"}}})):
+            with self.subTest(cond=cond, env=env):
+                _write_pair(self.out, TAGS[0], cond, env)
+                with self.assertRaises(eo.EdgeError):
+                    eo.run_edge(self.out, LOW, self.args, skip_existing=True)
+                self.assertEqual(self.calls, [])
 
     def test_unknown_part_and_missing_request(self):
         self.args.part = ["offset_mc.mos_xx_mismatch"]
@@ -327,6 +369,29 @@ class RunEdge(unittest.TestCase):
         self.assertTrue((self.out / "smoke" / f"{eo.SMOKE_TAG}.envelope.json").is_file())
         self.assertEqual(eo.run_smoke(self.out, LOW, self.args), 0)
         self.assertEqual(self.calls, [eo.SMOKE_TAG])
+
+    def test_smoke_rejects_a_campaign_staged_for_another_edge(self):
+        with self.assertRaisesRegex(eo.EdgeError, HIGH.name):
+            eo.run_smoke(self.out, HIGH, self.args)
+        self.assertFalse((self.out / "smoke").exists())
+        self.assertEqual(self.calls, [])
+
+    def test_smoke_does_not_reuse_opposite_edge(self):
+        standalone = self.out.parent / "standalone"
+        self.assertEqual(eo.run_smoke(standalone, LOW, self.args), 0)
+        before = _snapshot(standalone)
+        with self.assertRaisesRegex(eo.EdgeError, HIGH.name):
+            eo.run_smoke(standalone, HIGH, self.args)
+        self.assertEqual(before, _snapshot(standalone))
+        self.assertEqual(self.calls, [eo.SMOKE_TAG])
+
+    def test_grid_refuses_existing_preflight_for_another_edge(self):
+        smoke = self.out / "smoke"
+        build_mod.commit_inputs(eo.plan_smoke_inputs(HIGH, smoke))
+        _write_pair(smoke, eo.SMOKE_TAG, HIGH, {})
+        with self.assertRaisesRegex(eo.EdgeError, "body.spice"):
+            eo.run_edge(self.out, LOW, self.args)
+        self.assertEqual(self.calls, [])
 
     def test_capacity_refusal_is_retried_other_failures_are_not(self):
         codes = iter([1, 0])
@@ -357,7 +422,7 @@ class RunEdge(unittest.TestCase):
 
 
 def _interrupted(n=3):
-    return {"status": "error", "corners": [
+    return {"status": "error", "environment": {"remote": {"job_id": "klt-sim-x"}}, "corners": [
         {"corner_id": f"c/mc{i}", "status": "error",
          "diagnostics": [{"severity": "error", "code": "batch_job_interrupted",
                           "message": "job klt-sim-x stayed 'interrupted' (Spot reclaimed)"}]}
@@ -392,11 +457,10 @@ class Resume(unittest.TestCase):
 
     def test_resume_keeps_the_interrupted_envelope_and_reruns_with_resume(self):
         tag = TAGS[0]
-        (self.out / f"{tag}.envelope.json").write_text(json.dumps(_interrupted()), encoding="utf-8")
-        (self.out / f"{tag}.invocation.json").write_text('{"tag": "%s"}\n' % tag, encoding="utf-8")
+        _write_pair(self.out, tag, LOW, _interrupted())
         self.args.part = [tag]
-        with mock.patch.object(eo.subprocess, "run", self._klt), \
-                mock.patch.object(eo, "_klt_version", lambda klt: "klt 0.9.2"):
+        with mock.patch.object(kcli.subprocess, "run", self._klt), \
+                mock.patch.object(kcli, "_klt_version", lambda klt: "klt 0.9.2"):
             self.assertEqual(eo.run_edge(self.out, LOW, self.args, resume_job="klt-sim-x"), 0)
         self.assertEqual(len(self.cmds), 1)
         self.assertIn("--resume", self.cmds[0])
@@ -411,6 +475,74 @@ class Resume(unittest.TestCase):
         self.assertEqual([a["resumed_from_job"] for a in attempts], ["klt-sim-x"])
         self.assertEqual(build_mod.sha256_file(self.out / f"{tag}.envelope.json"),
                          invocation["envelope_sha256"])
+
+    def test_resume_requires_matching_interrupted_job_and_request(self):
+        tag = TAGS[0]
+        self.args.part = [tag]
+        with mock.patch.object(kcli, "_submit") as submit:
+            with self.assertRaises(eo.EdgeError):
+                eo.run_edge(self.out, LOW, self.args, resume_job="unknown-job")
+            _write_pair(self.out, tag, LOW, _interrupted())
+            with self.assertRaisesRegex(eo.EdgeError, "unknown-job"):
+                eo.run_edge(self.out, LOW, self.args, resume_job="unknown-job")
+            for field in ("request_sha256", "envelope_sha256"):
+                _, invocation = _write_pair(self.out, tag, LOW, _interrupted())
+                record = json.loads(invocation.read_bytes())
+                record[field] = "0" * 64
+                invocation.write_text(json.dumps(record))
+                before = _snapshot(self.out)
+                with self.assertRaisesRegex(eo.EdgeError, field):
+                    eo.run_edge(self.out, LOW, self.args, resume_job="klt-sim-x")
+                self.assertEqual(before, _snapshot(self.out))
+            submit.assert_not_called()
+            self.assertFalse((self.out / "attempts.jsonl").exists())
+
+    def test_archive_collision_preserves_both_original_files(self):
+        tag = TAGS[0]
+        self.args.part = [tag]
+        _write_pair(self.out, tag, LOW, _interrupted())
+        for kind in ("envelope", "invocation"):
+            archive = self.out / f"{tag}.{kind}.interrupted-klt-sim-x.json"
+            archive.write_text("pre-existing")
+            before = _snapshot(self.out)
+            with self.assertRaisesRegex(eo.EdgeError, "destination"):
+                eo.run_edge(self.out, LOW, self.args, resume_job="klt-sim-x")
+            self.assertEqual(before, _snapshot(self.out))
+            archive.unlink()
+
+    def test_archive_rolls_back_if_second_link_fails(self):
+        tag = TAGS[0]
+        self.args.part = [tag]
+        env, inv = _write_pair(self.out, tag, LOW, _interrupted())
+        before = _snapshot(self.out)
+        link = eo.os.link
+
+        def fail_second(src, dst):
+            if src == inv:
+                raise OSError("archive unavailable")
+            self.assertEqual(src, env)
+            link(src, dst)
+
+        with mock.patch.object(eo.os, "link", fail_second), self.assertRaises(OSError):
+            eo.run_edge(self.out, LOW, self.args, resume_job="klt-sim-x")
+        self.assertEqual(before, _snapshot(self.out))
+
+    def test_retry_uses_verified_archived_pair_after_fleet_refusal(self):
+        tag = TAGS[0]
+        self.args.part = [tag]
+        _write_pair(self.out, tag, LOW, _interrupted())
+        with mock.patch.object(kcli, "_submit", return_value=1) as submit:
+            self.assertEqual(eo.run_edge(self.out, LOW, self.args, resume_job="klt-sim-x"), 1)
+            before = _snapshot(self.out)
+            with self.assertRaises(eo.EdgeError):
+                eo.run_edge(self.out, LOW, self.args, resume_job="wrong")
+            self.assertEqual(before, _snapshot(self.out))
+            self.assertEqual(eo.run_edge(self.out, LOW, self.args, resume_job="klt-sim-x"), 1)
+            archive = self.out / f"{tag}.invocation.interrupted-klt-sim-x.json"
+            archive.write_text("{}")
+            with self.assertRaises(eo.EdgeError):
+                eo.run_edge(self.out, LOW, self.args, resume_job="klt-sim-x")
+            self.assertEqual(submit.call_count, 2)
 
     def test_resume_refuses_a_part_that_ran(self):
         tag = TAGS[0]
@@ -473,19 +605,97 @@ class Runner(unittest.TestCase):
         self.assertEqual(rc, 2)
         self.assertIn("edge-grade", err)
 
-    def test_edge_yield_refuses_an_existing_yield_directory(self):
-        out = self.root / "c"
-        for path, data in eo.plan_edge_inputs(LOW, out):
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(data)
-        yield_dir = build_mod.REPO_ROOT / yield_reports.OUT_ROOT / "edge-577-test-existing"
-        with mock.patch.object(yield_reports, "generate",
-                               side_effect=yield_reports.YieldInputError("exists")):
-            rc, _, err = self._run("edge-yield", "--edge", "vcm-m050", "--campaign", "c",
-                                   "--root", str(self.root), "--yield-campaign", "x")
-        self.assertEqual(rc, 2)
-        self.assertIn("edge-yield", err)
-        self.assertFalse(yield_dir.exists())
+    def test_nominal_and_opposite_edge_evidence_cannot_be_graded_or_published(self):
+        nominal = build_mod.EXPERIMENT_DIR / "campaigns" / "20261010-n200"
+        low = self.root / "low"
+        build_mod.commit_inputs(eo.plan_edge_inputs(LOW, low))
+        with mock.patch.object(yield_reports, "generate") as generate:
+            for source in (nominal, low):
+                args = ["--edge", HIGH.name, "--campaign", source.name, "--root", str(source.parent)]
+                for verb, opts in (("edge-grade", []), ("edge-yield", ["--yield-campaign", "x"])):
+                    rc, _, err = self._run(verb, *args, *opts)
+                    self.assertEqual(rc, 2)
+                    self.assertIn("offset_mc.body.spice", err)
+            generate.assert_not_called()
+
+    def test_check_published_edge_yield_is_read_only(self):
+        # Exercise the real builder, grader, yield index and both edge reports.
+        # Use four synthetic draws per point and stand in for the external engine.
+        source = self.root / "source"
+        scratch = tempfile.TemporaryDirectory(dir=build_mod.REPO_ROOT)
+        self.addCleanup(scratch.cleanup)
+        output = Path(scratch.name)
+        self.enterContext(mock.patch.object(yield_reports, "OUT_ROOT",
+                                            output.relative_to(build_mod.REPO_ROOT).as_posix()))
+        self.enterContext(mock.patch.object(eo, "EDGE_N", 4))
+        build_mod.commit_inputs(eo.plan_edge_inputs(LOW, source))
+        body = (source / "offset_mc.body.spice").read_text()
+        env = offset_envelope(body, n=4, stddev=lambda *args: 0.0)
+        for corner in env["corners"]:
+            mc = corner["monte_carlo"]
+            mc["seed"] = 1000 + mc["sample_index"]
+        for tag in TAGS:
+            process = tag.split(".")[1]
+            corners = [c for c in env["corners"] if c["process"] == process]
+            by_corner = [c for c in env["measurements"][0]["monte_carlo"]["by_corner"]
+                         if c["corner_id"].startswith(process + "/")]
+            measure = {**env["measurements"][0], "monte_carlo": {"by_corner": by_corner}}
+            _write_pair(source, tag, LOW, {**env, "corners": corners, "corner_count": len(corners),
+                                            "measurements": [measure]})
+        smoke = source / "smoke"
+        build_mod.commit_inputs(eo.plan_smoke_inputs(LOW, smoke))
+        on = {"corner_id": "mos_tt_mismatch/1.200V/27C", "stddev": 1.0, "n": 4}
+        off = {"corner_id": "mos_tt/1.200V/27C", "stddev": 0, "n": 4, "min": 0, "max": 0}
+        _write_pair(smoke, eo.SMOKE_TAG, LOW, {
+            "measurements": [{"name": "vos_mv", "monte_carlo": {"by_corner": [on, off]}}],
+            "corners": [{"corner_id": on["corner_id"] + f"/mc{i}",
+                         "monte_carlo": {"mismatch_seed": 1000 + i}} for i in range(4)],
+        })
+        args = ["--edge", LOW.name, "--campaign", source.name, "--root", str(self.root)]
+        rc, _, err = self._run("edge-grade", *args)
+        self.assertEqual(rc, 0, err)
+
+        def engine(cmd, samples):
+            doc = json.loads((build_mod.REPO_ROOT / samples).read_bytes())
+            measurements = [
+                {"name": m["name"], "sample_size": {"verdict": "insufficient"},
+                 "negative_control": {"verdict": "detected"}, "yield": {"empirical": {
+                     "estimate": 1.0, "confidence_interval": {"low": 0.4, "high": 1.0}}}}
+                for m in doc["measurements"]]
+            return json.dumps({"samples": samples, "measurements": measurements}).encode()
+
+        def run(*opts, campaign="published"):
+            return self._run("edge-yield", *args, "--yield-campaign", campaign, *opts)
+
+        with mock.patch.object(yield_reports, "engine_preflight", return_value="test engine"), \
+                mock.patch.object(yield_reports, "run_yield", engine):
+            rc, _, err = run()
+            self.assertEqual(rc, 0, err)
+            before = _snapshot(output)
+            rc, _, err = run()
+            self.assertEqual(rc, 2)
+            self.assertIn("already exists", err)
+            self.assertEqual(_snapshot(output), before)
+
+        def check(expected, campaign="published"):
+            before = _snapshot(output), _snapshot(source)
+            rc, _, err = run("--check", campaign=campaign)
+            self.assertEqual(rc, expected, err)
+            self.assertEqual((_snapshot(output), _snapshot(source)), before)
+
+        with mock.patch.object(yield_reports, "generate", side_effect=AssertionError("write")):
+            check(0)
+            check(1, campaign="never-created")
+            for name in ("edge-report.json", "edge-report.md", "index.json", "index.md",
+                         "inputs/offset.samples.json", "offset.yield.json"):
+                with self.subTest(name=name):
+                    path = output / "published" / name
+                    original = path.read_bytes()
+                    path.write_bytes(b"stale")
+                    check(1)
+                    path.unlink()
+                    check(1)
+                    path.write_bytes(original)
 
 
 if __name__ == "__main__":

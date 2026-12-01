@@ -313,7 +313,7 @@ def cmd_edge_run(args) -> int:
         return edge_offset.run_edge(out_dir, cond, args, parallel=args.parallel,
                                     skip_existing=args.skip_existing,
                                     resume_job=getattr(args, "resume_job", None))
-    except edge_offset.EdgeError as exc:
+    except (edge_offset.EdgeError, OSError) as exc:
         print(f"edge-run: {exc}", file=sys.stderr)
         return 1
 
@@ -322,7 +322,7 @@ def cmd_edge_smoke(args) -> int:
     cond, out_dir = _edge_out(args)
     try:
         return edge_offset.run_smoke(out_dir, cond, args)
-    except edge_offset.EdgeError as exc:
+    except (edge_offset.EdgeError, OSError) as exc:
         print(f"edge-smoke: {exc}", file=sys.stderr)
         return 1
 
@@ -330,8 +330,8 @@ def cmd_edge_smoke(args) -> int:
 def cmd_edge_grade(args) -> int:
     cond, out_dir = _edge_out(args)
     try:
-        result = edge_offset.grade_edge(out_dir)
-    except edge_offset.EdgeError as exc:
+        result = edge_offset.grade_edge(out_dir, cond)
+    except (edge_offset.EdgeError, OSError) as exc:
         print(f"edge-grade: {exc}", file=sys.stderr)
         return 2
     rc = kcli.publish_report_pair("edge-grade", args, out_dir, "grading", result,
@@ -347,12 +347,13 @@ def cmd_edge_yield(args) -> int:
     cond, out_dir = _edge_out(args)
     klt_cmd = shlex.split(args.klt) if args.klt else None
     try:
-        yield_dir = edge_offset.generate_yield(out_dir, args.yield_campaign, klt_cmd)
+        yield_dir, report = edge_offset.prepare_edge_report(
+            out_dir, cond, args.yield_campaign, klt_cmd, check=args.check)
     except (edge_offset.EdgeError, yield_reports.YieldInputError,
-            yield_reports.EngineError) as exc:
+            yield_reports.EngineError, OSError, ValueError, KeyError, TypeError, IndexError,
+            AttributeError) as exc:
         print(f"edge-yield: {exc}", file=sys.stderr)
-        return 2
-    report = edge_offset.edge_report(out_dir, cond, yield_dir)
+        return 1 if args.check else 2
     return kcli.publish_report_pair(
         "edge-yield", args, yield_dir, "edge-report", report,
         edge_offset.render_report_md(report), "campaign",
