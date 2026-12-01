@@ -8,6 +8,16 @@ Merged pull requests and closed issues from the preceding 30 days, recorded by G
 
 ## Entries
 
+### 2026-12-01
+
+- **Issue #584** (closed): Refresh the #166 DR-0004 evidence permalinks to the merged SHA
+- **Issue #581** (closed): Consolidate the three --report-name study-report pair writers and CLI wrappers
+- **PR #582**: refactor(sim): consolidate study-report pair writers and CLI wrappers
+- **Issue #578** (closed): Recheck nominal kickback stimulus at the SF cold corner for DR-0004
+- **PR #579**: sim: recheck the SF cold-corner nominal kickback stimulus
+- **Issue #577** (closed): Qualify DR-0004 edge offset with matched-seed replay and per-edge yield reports
+- **PR #583**: sim: replay the #89 supplement and run both DR-0004 band edges at N = 200 with yield reports and 3sigma bounds
+
 ### 2026-11-30
 
 - **Issue #480** (closed): Row 2 noise, Phase 3: drafting-only decision record for the design direction (follows #477 and Phase 2)
