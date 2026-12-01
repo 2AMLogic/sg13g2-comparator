@@ -735,7 +735,7 @@ def render_markdown(res: dict) -> str:
                  f"{_mv(v.get('b_vd_strobe'))} | {_mv(v.get('c_vd_strobe'))} | "
                  f"{_mv(v.get('a_vd_strobe'))} |")
         # the network's own time constant: a pin relaxing toward its source at
-        # tau = 1 GOhm x 1 pF = 1 us moves (v_source - v_pin) x 28 ns / 1 us here
+        # tau = 1 GOhm x 1 pF = 1 ms moves (v_source - v_pin) x 28 ns / 1 ms here
         drift = []
         for pin in FLOAT_PINS:
             a, b = v.get(f"{pin}_1n"), v.get(f"{pin}_29n")

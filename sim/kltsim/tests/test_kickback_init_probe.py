@@ -188,6 +188,16 @@ class Requests(unittest.TestCase):
         with self.assertRaises(kb.KickbackCmBandError):
             kip.check_reference_body(files, "obs")
 
+    def test_submitted_body_hashes_are_pinned(self):
+        # The submitted deck bytes (manifest + campaign summary). Editing even a
+        # comment in init_supplement() changes the init hash, and the byte-identity
+        # test below moves with it, so pin the submitted values here.
+        import hashlib
+        sha = lambda arm: hashlib.sha256(  # noqa: E731
+            kip.expected_body(arm).encode("utf-8")).hexdigest()
+        self.assertTrue(sha("init").startswith("670ed3368e3ad69e"))
+        self.assertTrue(sha("obs").startswith("5d7c8b20db96fb84"))
+
     def test_init_body_is_the_165_body_plus_exactly_the_init_block(self):
         block = kip.init_supplement()
         self.assertEqual(kip.expected_body("init"), REF_BODY + block)
