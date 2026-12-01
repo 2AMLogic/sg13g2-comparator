@@ -1,0 +1,5656 @@
+{
+  "samples": "sim/klt-yield/campaigns/20261201-577-vcm-m050-n200/inputs/offset.samples.json",
+  "limits": null,
+  "source": {
+    "kind": "sample-set",
+    "netlist": null,
+    "monte_carlo": null,
+    "provenance": null,
+    "sample_count": 8998,
+    "native": {
+      "module": "klt_yield_native",
+      "version": "0.1.0"
+    }
+  },
+  "schema_version": 1,
+  "confidence": 0.95,
+  "target_ci_halfwidth": 0.01,
+  "min_samples": 2,
+  "status": "reported",
+  "measurement_count": 45,
+  "measurements": [
+    {
+      "name": "vos_mv@tt_-40c_1.08v",
+      "unit": "mV",
+      "n": 200,
+      "errored": 0,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_tt_mismatch/1.080V/-40C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": 0.24008694999999947,
+        "stddev": 3.1594810374081863,
+        "min": -7.50001,
+        "max": 7.50019,
+        "median": 1.499955,
+        "skewness": -0.21165127513128576,
+        "excess_kurtosis": -0.26702074304909473,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 7.574303079632193,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9817246596448637,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.999997800940631,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9999927718317216,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.582538379183198,
+        "cpk": 1.5572085916687954,
+        "cpk_confidence_interval": {
+          "low": 1.3973992097973837,
+          "high": 1.7170179735402071
+        },
+        "sigma_to_spec": 4.671625775006387,
+        "sigma_to_spec_confidence_interval": {
+          "low": 4.192197629392151,
+          "high": 5.151053920620622
+        },
+        "limiting_side": "upper"
+      },
+      "sample_size": {
+        "n": 200,
+        "observed_ci_halfwidth": 0.009137670177568169,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 200,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018275340355136394
+            },
+            "n": 200
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 7.049342319049343e-07,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 2.4467679759933697e-06
+            },
+            "n": 200
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@tt_-40c_1.08v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 7.5743 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@tt_-40c_1.08v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@tt_27c_1.08v",
+      "unit": "mV",
+      "n": 200,
+      "errored": 0,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_tt_mismatch/1.080V/27C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": -0.08997540000000147,
+        "stddev": 3.167350291799703,
+        "min": -7.50007,
+        "max": 10.5,
+        "median": -1.499905,
+        "skewness": 0.3872656129891785,
+        "excess_kurtosis": 0.20362593053770972,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 8.090224650157296,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9817246596448637,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.9999977977004008,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9999927613192727,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.5786065762745103,
+        "cpk": 1.5691375257316482,
+        "cpk_confidence_interval": {
+          "low": 1.408205874048937,
+          "high": 1.7300691774143595
+        },
+        "sigma_to_spec": 4.707412577194945,
+        "sigma_to_spec_confidence_interval": {
+          "low": 4.224617622146811,
+          "high": 5.190207532243079
+        },
+        "limiting_side": "lower"
+      },
+      "sample_size": {
+        "n": 200,
+        "observed_ci_halfwidth": 0.009137670177568169,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 200,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018275340355136394
+            },
+            "n": 200
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 1.2544040813261912e-06,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 4.21752455605243e-06
+            },
+            "n": 200
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@tt_27c_1.08v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 8.0902 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@tt_27c_1.08v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@tt_125c_1.08v",
+      "unit": "mV",
+      "n": 200,
+      "errored": 0,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_tt_mismatch/1.080V/125C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": -0.1499126000000013,
+        "stddev": 3.6058619951720816,
+        "min": -7.49991,
+        "max": 10.5,
+        "median": -1.49982,
+        "skewness": 0.19626133439905086,
+        "excess_kurtosis": 0.002111599240106621,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 5.8073402372769,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9817246596448637,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.999967658127267,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9999100277856472,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.386630993281091,
+        "cpk": 1.3727727627848674,
+        "cpk_confidence_interval": {
+          "low": 1.2302132644350128,
+          "high": 1.515332261134722
+        },
+        "sigma_to_spec": 4.118318288354602,
+        "sigma_to_spec_confidence_interval": {
+          "low": 3.6906397933050386,
+          "high": 4.545996783404166
+        },
+        "limiting_side": "lower"
+      },
+      "sample_size": {
+        "n": 200,
+        "observed_ci_halfwidth": 0.009137670177568169,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 200,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018275340355136394
+            },
+            "n": 200
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 1.9082366653546467e-05,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 5.441027376522871e-05
+            },
+            "n": 200
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@tt_125c_1.08v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 5.8073 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@tt_125c_1.08v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@tt_-40c_1.20v",
+      "unit": "mV",
+      "n": 200,
+      "errored": 0,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_tt_mismatch/1.200V/-40C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": -0.15022064999999984,
+        "stddev": 3.0927715482775717,
+        "min": -7.50033,
+        "max": 7.49999,
+        "median": 1.4994999999999998,
+        "skewness": -0.10000377593166762,
+        "excess_kurtosis": -0.09391503180354066,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 8.067141942810183,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9817246596448637,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.9999987297514225,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9999956928728473,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.6166729168161815,
+        "cpk": 1.6004824063894134,
+        "cpk_confidence_interval": {
+          "low": 1.43659852510558,
+          "high": 1.7643662876732469
+        },
+        "sigma_to_spec": 4.8014472191682405,
+        "sigma_to_spec_confidence_interval": {
+          "low": 4.309795575316739,
+          "high": 5.293098863019741
+        },
+        "limiting_side": "lower"
+      },
+      "sample_size": {
+        "n": 200,
+        "observed_ci_halfwidth": 0.009137670177568169,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 200,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018275340355136394
+            },
+            "n": 200
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 7.876151520826087e-07,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 2.717253903566271e-06
+            },
+            "n": 200
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@tt_-40c_1.20v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 8.0671 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@tt_-40c_1.20v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@tt_27c_1.20v",
+      "unit": "mV",
+      "n": 200,
+      "errored": 0,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_tt_mismatch/1.200V/27C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": 0.19496010000000027,
+        "stddev": 3.1048565564302684,
+        "min": -7.50014,
+        "max": 10.4999,
+        "median": 1.499875,
+        "skewness": 0.09828124944615568,
+        "excess_kurtosis": 0.2902587738932736,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 8.03955874747475,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9817246596448637,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.9999985770889085,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9999952058501448,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.610380353850751,
+        "cpk": 1.5894496928624327,
+        "cpk_confidence_interval": {
+          "low": 1.4266054693317705,
+          "high": 1.7522939163930948
+        },
+        "sigma_to_spec": 4.768349078587298,
+        "sigma_to_spec_confidence_interval": {
+          "low": 4.279816407995312,
+          "high": 5.256881749179285
+        },
+        "limiting_side": "upper"
+      },
+      "sample_size": {
+        "n": 200,
+        "observed_ci_halfwidth": 0.009137670177568169,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 200,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018275340355136394
+            },
+            "n": 200
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 4.942023900373543e-07,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 1.7484959571480092e-06
+            },
+            "n": 200
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@tt_27c_1.20v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 8.0396 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@tt_27c_1.20v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@tt_125c_1.20v",
+      "unit": "mV",
+      "n": 200,
+      "errored": 0,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_tt_mismatch/1.200V/125C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": -0.04510249999999999,
+        "stddev": 3.051940972022773,
+        "min": -7.50004,
+        "max": 10.4998,
+        "median": -1.50002,
+        "skewness": 0.299134979082159,
+        "excess_kurtosis": 0.15895901002046342,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 8.830093393201711,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9817246596448637,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.9999991093105995,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9999969200458475,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.6383016728813362,
+        "cpk": 1.6333755728012607,
+        "cpk_confidence_interval": {
+          "low": 1.466388694579837,
+          "high": 1.8003624510226843
+        },
+        "sigma_to_spec": 4.900126718403782,
+        "sigma_to_spec_confidence_interval": {
+          "low": 4.399166083739511,
+          "high": 5.401087353068053
+        },
+        "limiting_side": "lower"
+      },
+      "sample_size": {
+        "n": 200,
+        "observed_ci_halfwidth": 0.009137670177568169,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 200,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018275340355136394
+            },
+            "n": 200
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 4.788743113098499e-07,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 1.6971169164676496e-06
+            },
+            "n": 200
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@tt_125c_1.20v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 8.8301 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@tt_125c_1.20v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@tt_-40c_1.32v",
+      "unit": "mV",
+      "n": 199,
+      "errored": 1,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_tt_mismatch/1.320V/-40C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": 0.007865879396985163,
+        "stddev": 2.858408843440648,
+        "min": -10.4997,
+        "max": 4.50051,
+        "median": 1.50017,
+        "skewness": -0.37597056933254025,
+        "excess_kurtosis": 0.26480604259606366,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 9.320361037455568,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9816336723055843,
+            "high": 1.0
+          },
+          "n": 199
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.999999845952497,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9999994149926879,
+            "high": 1.0
+          },
+          "n": 199
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.7492249268238105,
+        "cpk": 1.7483076473363042,
+        "cpk_confidence_interval": {
+          "low": 1.5699941922048164,
+          "high": 1.926621102467792
+        },
+        "sigma_to_spec": 5.2449229420089125,
+        "sigma_to_spec_confidence_interval": {
+          "low": 4.709982576614449,
+          "high": 5.779863307403376
+        },
+        "limiting_side": "upper"
+      },
+      "sample_size": {
+        "n": 199,
+        "observed_ci_halfwidth": 0.009183163847207854,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 199,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018366327694415763
+            },
+            "n": 199
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 7.587367387557268e-08,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 2.959262834494779e-07
+            },
+            "n": 199
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@tt_-40c_1.32v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 9.3204 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@tt_-40c_1.32v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1634% at 95% confidence, N = 199\" is the honest statement, not \"100% yield\"",
+        "measurement 'vos_mv@tt_-40c_1.32v': 1 sample(s) produced no usable value and were excluded from every statistic below",
+        "measurement 'vos_mv@tt_-40c_1.32v': 1 of the 200 sample(s) drawn (0.5%) produced no usable value, so the empirical yield reported here is conditional on the 199 sample(s) that produced one -- it is not the fraction of the whole draw that met spec. If a missing value is itself a failure for this measurement (an extraction only defined in-regime, a search that reports no operating point in range, a `.meas` that does not trigger), then counting every errored sample as a failure puts the yield over the whole draw at 0.995000, and the estimate reported here is an upper bound; see docs/cli/yield.md#errored-samples-and-conditional-yield"
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@tt_27c_1.32v",
+      "unit": "mV",
+      "n": 200,
+      "errored": 0,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_tt_mismatch/1.320V/27C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": -0.0298806499999991,
+        "stddev": 3.2668772779424637,
+        "min": -7.49996,
+        "max": 10.5002,
+        "median": -1.499785,
+        "skewness": 0.1076004574364027,
+        "excess_kurtosis": 0.09755952256259404,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 7.027913771698069,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9817246596448637,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.9999955960916613,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9999861003317962,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.5305135683422693,
+        "cpk": 1.5274647189918769,
+        "cpk_confidence_interval": {
+          "low": 1.3704504685294394,
+          "high": 1.6844789694543143
+        },
+        "sigma_to_spec": 4.582394156975631,
+        "sigma_to_spec_confidence_interval": {
+          "low": 4.1113514055883185,
+          "high": 5.053436908362943
+        },
+        "limiting_side": "lower"
+      },
+      "sample_size": {
+        "n": 200,
+        "observed_ci_halfwidth": 0.009137670177568169,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 200,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018275340355136394
+            },
+            "n": 200
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 2.2984119627394922e-06,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 7.465496868114631e-06
+            },
+            "n": 200
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@tt_27c_1.32v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 7.0279 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@tt_27c_1.32v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@tt_125c_1.32v",
+      "unit": "mV",
+      "n": 200,
+      "errored": 0,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_tt_mismatch/1.320V/125C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": -0.2698564000000004,
+        "stddev": 3.2278493314820005,
+        "min": -10.4998,
+        "max": 7.50023,
+        "median": -1.499755,
+        "skewness": -0.19069091677702246,
+        "excess_kurtosis": 0.19288745495941084,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 7.461649539967091,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9817246596448637,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.9999963651066424,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9999883971190703,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.5490190174720309,
+        "cpk": 1.5211515044329282,
+        "cpk_confidence_interval": {
+          "low": 1.3647299305733112,
+          "high": 1.6775730782925453
+        },
+        "sigma_to_spec": 4.563454513298785,
+        "sigma_to_spec_confidence_interval": {
+          "low": 4.094189791719933,
+          "high": 5.032719234877636
+        },
+        "limiting_side": "lower"
+      },
+      "sample_size": {
+        "n": 200,
+        "observed_ci_halfwidth": 0.009137670177568169,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 200,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018275340355136394
+            },
+            "n": 200
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 2.515935789497524e-06,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 8.129231848838056e-06
+            },
+            "n": 200
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@tt_125c_1.32v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 7.4616 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@tt_125c_1.32v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@ff_-40c_1.08v",
+      "unit": "mV",
+      "n": 200,
+      "errored": 0,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_ff_mismatch/1.080V/-40C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": 0.28473814999999986,
+        "stddev": 3.112411821383622,
+        "min": -7.50032,
+        "max": 7.49982,
+        "median": 1.499635,
+        "skewness": -0.07880348565840146,
+        "excess_kurtosis": -0.32111874878933166,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 7.680425181132206,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9817246596448637,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.9999984125918625,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9999946849826187,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.6064712149105165,
+        "cpk": 1.5759763054597251,
+        "cpk_confidence_interval": {
+          "low": 1.4144009457373214,
+          "high": 1.7375516651821288
+        },
+        "sigma_to_spec": 4.727928916379176,
+        "sigma_to_spec_confidence_interval": {
+          "low": 4.243202837211964,
+          "high": 5.212654995546386
+        },
+        "limiting_side": "upper"
+      },
+      "sample_size": {
+        "n": 200,
+        "observed_ci_halfwidth": 0.009137670177568169,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 200,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018275340355136394
+            },
+            "n": 200
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 4.5330034292058155e-07,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 1.6111866314957375e-06
+            },
+            "n": 200
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@ff_-40c_1.08v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 7.6804 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@ff_-40c_1.08v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@ff_27c_1.08v",
+      "unit": "mV",
+      "n": 200,
+      "errored": 0,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_ff_mismatch/1.080V/27C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": -0.09016379999999949,
+        "stddev": 3.2518849914529184,
+        "min": -7.50019,
+        "max": 10.4998,
+        "median": -1.50013,
+        "skewness": 0.45704178862113953,
+        "excess_kurtosis": 0.35493078387672883,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 7.736231771951349,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9817246596448637,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.999995991503897,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9999872773099815,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.5375697520489606,
+        "cpk": 1.5283275432749746,
+        "cpk_confidence_interval": {
+          "low": 1.3712322754316508,
+          "high": 1.6854228111182983
+        },
+        "sigma_to_spec": 4.584982629824924,
+        "sigma_to_spec_confidence_interval": {
+          "low": 4.1136968262949525,
+          "high": 5.056268433354894
+        },
+        "limiting_side": "lower"
+      },
+      "sample_size": {
+        "n": 200,
+        "observed_ci_halfwidth": 0.009137670177568169,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 200,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018275340355136394
+            },
+            "n": 200
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 2.2701208975948505e-06,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 7.378895433618724e-06
+            },
+            "n": 200
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@ff_27c_1.08v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 7.7362 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@ff_27c_1.08v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@ff_125c_1.08v",
+      "unit": "mV",
+      "n": 200,
+      "errored": 0,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_ff_mismatch/1.080V/125C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": -0.25530000000000164,
+        "stddev": 3.7475459378162674,
+        "min": -7.50028,
+        "max": 10.4994,
+        "median": -1.5000650000000002,
+        "skewness": 0.18621361731966868,
+        "excess_kurtosis": 0.09924634955454215,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 5.530166755806257,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9817246596448637,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.9999348824457294,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9998273614244604,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.3342064601651156,
+        "cpk": 1.3114982662131052,
+        "cpk_confidence_interval": {
+          "low": 1.174619887735327,
+          "high": 1.4483766446908832
+        },
+        "sigma_to_spec": 3.9344947986393155,
+        "sigma_to_spec_confidence_interval": {
+          "low": 3.5238596632059815,
+          "high": 4.3451299340726495
+        },
+        "limiting_side": "lower"
+      },
+      "sample_size": {
+        "n": 200,
+        "observed_ci_halfwidth": 0.009137670177568169,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 200,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018275340355136394
+            },
+            "n": 200
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 4.168593707175075e-05,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.00011279231279733828
+            },
+            "n": 200
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@ff_125c_1.08v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 5.5302 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@ff_125c_1.08v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@ff_-40c_1.20v",
+      "unit": "mV",
+      "n": 200,
+      "errored": 0,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_ff_mismatch/1.200V/-40C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": -0.11963794999999983,
+        "stddev": 3.137658386060755,
+        "min": -7.49978,
+        "max": 7.50042,
+        "median": 1.5002499999999999,
+        "skewness": -0.10509495685262611,
+        "excess_kurtosis": -0.18646137421069797,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 7.780590301546598,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9817246596448637,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.9999982222959539,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9999940850467804,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.5935450532833066,
+        "cpk": 1.5808351557228097,
+        "cpk_confidence_interval": {
+          "low": 1.4188023121708282,
+          "high": 1.7428679992747913
+        },
+        "sigma_to_spec": 4.74250546716843,
+        "sigma_to_spec_confidence_interval": {
+          "low": 4.256406936512485,
+          "high": 5.228603997824374
+        },
+        "limiting_side": "lower"
+      },
+      "sample_size": {
+        "n": 200,
+        "observed_ci_halfwidth": 0.009137670177568169,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 200,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018275340355136394
+            },
+            "n": 200
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 1.0554556520283258e-06,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 3.5829968166262662e-06
+            },
+            "n": 200
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@ff_-40c_1.20v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 7.7806 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@ff_-40c_1.20v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@ff_27c_1.20v",
+      "unit": "mV",
+      "n": 200,
+      "errored": 0,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_ff_mismatch/1.200V/27C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": 0.1350849500000006,
+        "stddev": 3.1225829596902193,
+        "min": -7.50003,
+        "max": 10.5002,
+        "median": 1.499995,
+        "skewness": 0.05416125599535713,
+        "excess_kurtosis": 0.4710595977438685,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 7.941659887398308,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9817246596448637,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.9999984074264204,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9999946679682507,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.601238482546524,
+        "cpk": 1.5868182678563323,
+        "cpk_confidence_interval": {
+          "low": 1.4242219289328888,
+          "high": 1.7494146067797758
+        },
+        "sigma_to_spec": 4.760454803568997,
+        "sigma_to_spec_confidence_interval": {
+          "low": 4.272665786798666,
+          "high": 5.248243820339328
+        },
+        "limiting_side": "upper"
+      },
+      "sample_size": {
+        "n": 200,
+        "observed_ci_halfwidth": 0.009137670177568169,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 200,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018275340355136394
+            },
+            "n": 200
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 6.267876398136037e-07,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 2.1894369564166343e-06
+            },
+            "n": 200
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@ff_27c_1.20v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 7.9417 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@ff_27c_1.20v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@ff_125c_1.20v",
+      "unit": "mV",
+      "n": 200,
+      "errored": 0,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_ff_mismatch/1.200V/125C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": -0.00012490000000059176,
+        "stddev": 3.0224174057966082,
+        "min": -7.49995,
+        "max": 10.4991,
+        "median": -1.49984,
+        "skewness": 0.3250867334097656,
+        "excess_kurtosis": 0.33536495714968595,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 8.973030866371491,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9817246596448637,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.9999993055693992,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.999997565987596,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.6543049250611919,
+        "cpk": 1.6542911502155158,
+        "cpk_confidence_interval": {
+          "low": 1.4853286813850193,
+          "high": 1.8232536190460122
+        },
+        "sigma_to_spec": 4.962873450646548,
+        "sigma_to_spec_confidence_interval": {
+          "low": 4.455986044155058,
+          "high": 5.469760857138037
+        },
+        "limiting_side": "lower"
+      },
+      "sample_size": {
+        "n": 200,
+        "observed_ci_halfwidth": 0.009137670177568169,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 200,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018275340355136394
+            },
+            "n": 200
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 3.4728920441213543e-07,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 1.2518830050949707e-06
+            },
+            "n": 200
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@ff_125c_1.20v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 8.9730 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@ff_125c_1.20v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@ff_-40c_1.32v",
+      "unit": "mV",
+      "n": 200,
+      "errored": 0,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_ff_mismatch/1.320V/-40C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": 0.0898860500000007,
+        "stddev": 2.8358593873687616,
+        "min": -10.5001,
+        "max": 4.50014,
+        "median": 1.499705,
+        "skewness": -0.4443678920119252,
+        "excess_kurtosis": 0.368015029428193,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 9.613788723738741,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9817246596448637,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.9999998754967585,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9999995230269884,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.7631339629427911,
+        "cpk": 1.7525685531061395,
+        "cpk_confidence_interval": {
+          "low": 1.5742992584866184,
+          "high": 1.9308378477256605
+        },
+        "sigma_to_spec": 5.257705659318418,
+        "sigma_to_spec_confidence_interval": {
+          "low": 4.722897775459855,
+          "high": 5.792513543176981
+        },
+        "limiting_side": "upper"
+      },
+      "sample_size": {
+        "n": 200,
+        "observed_ci_halfwidth": 0.009137670177568169,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 200,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018275340355136394
+            },
+            "n": 200
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 5.157137555166278e-08,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 2.0454794465987445e-07
+            },
+            "n": 200
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@ff_-40c_1.32v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 9.6138 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@ff_-40c_1.32v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@ff_27c_1.32v",
+      "unit": "mV",
+      "n": 200,
+      "errored": 0,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_ff_mismatch/1.320V/27C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": -0.014958400000000377,
+        "stddev": 3.266992265078978,
+        "min": -7.50024,
+        "max": 10.5004,
+        "median": -1.499705,
+        "skewness": 0.11817062022373846,
+        "excess_kurtosis": 0.09583094883362575,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 7.041068112021793,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9817246596448637,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.9999955957175166,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9999860992212061,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.5304596994138053,
+        "cpk": 1.5289334841892912,
+        "cpk_confidence_interval": {
+          "low": 1.3717813174071116,
+          "high": 1.6860856509714708
+        },
+        "sigma_to_spec": 4.586800452567873,
+        "sigma_to_spec_confidence_interval": {
+          "low": 4.115343952221335,
+          "high": 5.058256952914412
+        },
+        "limiting_side": "lower"
+      },
+      "sample_size": {
+        "n": 200,
+        "observed_ci_halfwidth": 0.009137670177568169,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 200,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018275340355136394
+            },
+            "n": 200
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 2.250452490282243e-06,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 7.318649787605162e-06
+            },
+            "n": 200
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@ff_27c_1.32v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 7.0411 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@ff_27c_1.32v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@ff_125c_1.32v",
+      "unit": "mV",
+      "n": 200,
+      "errored": 0,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_ff_mismatch/1.320V/125C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": -0.28519405000000064,
+        "stddev": 3.26825147679381,
+        "min": -10.4999,
+        "max": 7.49967,
+        "median": -1.49994,
+        "skewness": -0.22309739297941317,
+        "excess_kurtosis": -0.01753533417833486,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 7.08221398957034,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9817246596448637,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.9999951832420317,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9999848801304123,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.5298700346354788,
+        "cpk": 1.500782712558723,
+        "cpk_confidence_interval": {
+          "low": 1.3462718601133734,
+          "high": 1.6552935650040725
+        },
+        "sigma_to_spec": 4.502348137676169,
+        "sigma_to_spec_confidence_interval": {
+          "low": 4.0388155803401204,
+          "high": 4.965880695012218
+        },
+        "limiting_side": "lower"
+      },
+      "sample_size": {
+        "n": 200,
+        "observed_ci_halfwidth": 0.009137670177568169,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 200,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018275340355136394
+            },
+            "n": 200
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 3.360338730972801e-06,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 1.0674718775189893e-05
+            },
+            "n": 200
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@ff_125c_1.32v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 7.0822 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@ff_125c_1.32v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@ss_-40c_1.08v",
+      "unit": "mV",
+      "n": 200,
+      "errored": 0,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_ss_mismatch/1.080V/-40C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": 0.19482409999999992,
+        "stddev": 3.060850199515909,
+        "min": -7.50024,
+        "max": 7.49982,
+        "median": 1.4996049999999999,
+        "skewness": -0.27604015783416813,
+        "excess_kurtosis": -0.2718251687914104,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 8.2902978594532,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9817246596448637,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.9999989959271862,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9999965508582982,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.6335330624121291,
+        "cpk": 1.6123162884984834,
+        "cpk_confidence_interval": {
+          "low": 1.4473166191522033,
+          "high": 1.7773159578447635
+        },
+        "sigma_to_spec": 4.83694886549545,
+        "sigma_to_spec_confidence_interval": {
+          "low": 4.34194985745661,
+          "high": 5.331947873534291
+        },
+        "limiting_side": "upper"
+      },
+      "sample_size": {
+        "n": 200,
+        "observed_ci_halfwidth": 0.009137670177568169,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 200,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018275340355136394
+            },
+            "n": 200
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 3.4483617013707623e-07,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 1.2435029148750511e-06
+            },
+            "n": 200
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@ss_-40c_1.08v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 8.2903 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@ss_-40c_1.08v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@ss_27c_1.08v",
+      "unit": "mV",
+      "n": 200,
+      "errored": 0,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_ss_mismatch/1.080V/27C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": -0.1797455,
+        "stddev": 3.061782239128209,
+        "min": -7.49974,
+        "max": 10.5002,
+        "median": -1.4996749999999999,
+        "skewness": 0.3760505004641104,
+        "excess_kurtosis": 0.3052974020083563,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 8.705128532397298,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9817246596448637,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.9999989956591242,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9999965499538851,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.633035797288989,
+        "cpk": 1.6134670748955486,
+        "cpk_confidence_interval": {
+          "low": 1.4483588662187497,
+          "high": 1.7785752835723476
+        },
+        "sigma_to_spec": 4.840401224686646,
+        "sigma_to_spec_confidence_interval": {
+          "low": 4.345076598656249,
+          "high": 5.335725850717043
+        },
+        "limiting_side": "lower"
+      },
+      "sample_size": {
+        "n": 200,
+        "observed_ci_halfwidth": 0.009137670177568169,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 200,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018275340355136394
+            },
+            "n": 200
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 6.478862448496085e-07,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 2.2590850243960345e-06
+            },
+            "n": 200
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@ss_27c_1.08v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 8.7051 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@ss_27c_1.08v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@ss_125c_1.08v",
+      "unit": "mV",
+      "n": 200,
+      "errored": 0,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_ss_mismatch/1.080V/125C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": -0.10498685000000141,
+        "stddev": 3.6324802654705164,
+        "min": -7.50001,
+        "max": 10.4999,
+        "median": -1.49989,
+        "skewness": 0.17563031034075466,
+        "excess_kurtosis": -0.06768928561584264,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 5.66169999537873,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9817246596448637,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.9999633573747428,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9998989184109741,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.3764699694390077,
+        "cpk": 1.3668358863582744,
+        "cpk_confidence_interval": {
+          "low": 1.2248280519584391,
+          "high": 1.5088437207581096
+        },
+        "sigma_to_spec": 4.1005076590748235,
+        "sigma_to_spec_confidence_interval": {
+          "low": 3.6744841558753176,
+          "high": 4.5265311622743285
+        },
+        "limiting_side": "lower"
+      },
+      "sample_size": {
+        "n": 200,
+        "observed_ci_halfwidth": 0.009137670177568169,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 200,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018275340355136394
+            },
+            "n": 200
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 2.0612239550328025e-05,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 5.8475803952607705e-05
+            },
+            "n": 200
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@ss_125c_1.08v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 5.6617 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@ss_125c_1.08v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@ss_-40c_1.20v",
+      "unit": "mV",
+      "n": 200,
+      "errored": 0,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_ss_mismatch/1.200V/-40C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": -0.07488984999999973,
+        "stddev": 3.095517133356719,
+        "min": -7.50013,
+        "max": 7.50019,
+        "median": 1.49988,
+        "skewness": -0.13919830802261163,
+        "excess_kurtosis": -0.08774201169244344,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 8.167061268744462,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9817246596448637,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.9999987294266741,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9999956917817203,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.61523900033404,
+        "cpk": 1.6071746665707622,
+        "cpk_confidence_interval": {
+          "low": 1.4426598679572087,
+          "high": 1.7716894651843158
+        },
+        "sigma_to_spec": 4.821523999712287,
+        "sigma_to_spec_confidence_interval": {
+          "low": 4.327979603871626,
+          "high": 5.315068395552947
+        },
+        "limiting_side": "lower"
+      },
+      "sample_size": {
+        "n": 200,
+        "observed_ci_halfwidth": 0.009137670177568169,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 200,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018275340355136394
+            },
+            "n": 200
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 7.123278817223205e-07,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 2.471027236344403e-06
+            },
+            "n": 200
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@ss_-40c_1.20v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 8.1671 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@ss_-40c_1.20v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@ss_27c_1.20v",
+      "unit": "mV",
+      "n": 200,
+      "errored": 0,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_ss_mismatch/1.200V/27C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": 0.17988199999999943,
+        "stddev": 3.1057642283652136,
+        "min": -7.50005,
+        "max": 10.4999,
+        "median": 1.49981,
+        "skewness": 0.11155389586006814,
+        "excess_kurtosis": 0.28873249187537153,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 7.9802654416757255,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9817246596448637,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.9999985768741122,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9999952051234525,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.6099097137942948,
+        "cpk": 1.5906034618518452,
+        "cpk_confidence_interval": {
+          "low": 1.427650540940779,
+          "high": 1.7535563827629115
+        },
+        "sigma_to_spec": 4.771810385555535,
+        "sigma_to_spec_confidence_interval": {
+          "low": 4.2829516228223365,
+          "high": 5.260669148288734
+        },
+        "limiting_side": "upper"
+      },
+      "sample_size": {
+        "n": 200,
+        "observed_ci_halfwidth": 0.009137670177568169,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 200,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018275340355136394
+            },
+            "n": 200
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 5.102391456628841e-07,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 1.8021545398424058e-06
+            },
+            "n": 200
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@ss_27c_1.20v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 7.9803 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@ss_27c_1.20v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@ss_125c_1.20v",
+      "unit": "mV",
+      "n": 200,
+      "errored": 0,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_ss_mismatch/1.200V/125C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": -0.04505180000000028,
+        "stddev": 3.051965680115813,
+        "min": -7.50007,
+        "max": 10.5,
+        "median": -1.499995,
+        "skewness": 0.29914188089143634,
+        "excess_kurtosis": 0.15897378876457058,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 8.830175322931545,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9817246596448637,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.999999109135235,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9999969194726251,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.6382884095244037,
+        "cpk": 1.6333678867398562,
+        "cpk_confidence_interval": {
+          "low": 1.4663817341573924,
+          "high": 1.80035403932232
+        },
+        "sigma_to_spec": 4.9001036602195684,
+        "sigma_to_spec_confidence_interval": {
+          "low": 4.399145202472177,
+          "high": 5.40106211796696
+        },
+        "limiting_side": "lower"
+      },
+      "sample_size": {
+        "n": 200,
+        "observed_ci_halfwidth": 0.009137670177568169,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 200,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018275340355136394
+            },
+            "n": 200
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 4.789305175823694e-07,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 1.6973054846006334e-06
+            },
+            "n": 200
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@ss_125c_1.20v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 8.8302 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@ss_125c_1.20v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@ss_-40c_1.32v",
+      "unit": "mV",
+      "n": 200,
+      "errored": 0,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_ss_mismatch/1.320V/-40C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": 0.044938999999999965,
+        "stddev": 2.8209444780935393,
+        "min": -10.5001,
+        "max": 4.50019,
+        "median": 1.49965,
+        "skewness": -0.3888230096950903,
+        "excess_kurtosis": 0.37927895746620255,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 9.700142372313957,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9817246596448637,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.9999998943305434,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9999995918849695,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.7724560121009958,
+        "cpk": 1.7671458520524754,
+        "cpk_confidence_interval": {
+          "low": 1.587492962449308,
+          "high": 1.946798741655643
+        },
+        "sigma_to_spec": 5.301437556157426,
+        "sigma_to_spec_confidence_interval": {
+          "low": 4.762478887347924,
+          "high": 5.840396224966929
+        },
+        "limiting_side": "upper"
+      },
+      "sample_size": {
+        "n": 200,
+        "observed_ci_halfwidth": 0.009137670177568169,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 200,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018275340355136394
+            },
+            "n": 200
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 4.822228292561424e-08,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 1.9187953384603905e-07
+            },
+            "n": 200
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@ss_-40c_1.32v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 9.7001 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@ss_-40c_1.32v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@ss_27c_1.32v",
+      "unit": "mV",
+      "n": 200,
+      "errored": 0,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_ss_mismatch/1.320V/27C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": -0.029991649999999783,
+        "stddev": 3.294434968771901,
+        "min": -7.50001,
+        "max": 10.4998,
+        "median": -1.499855,
+        "skewness": 0.10536760258034308,
+        "excess_kurtosis": 0.02985872623578789,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 6.858434719344945,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9817246596448637,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.9999947099693735,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9999834861681184,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.5177109420569013,
+        "cpk": 1.5146763650318786,
+        "cpk_confidence_interval": {
+          "low": 1.358862446216163,
+          "high": 1.6704902838475943
+        },
+        "sigma_to_spec": 4.544029095095636,
+        "sigma_to_spec_confidence_interval": {
+          "low": 4.076587338648489,
+          "high": 5.011470851542783
+        },
+        "limiting_side": "lower"
+      },
+      "sample_size": {
+        "n": 200,
+        "observed_ci_halfwidth": 0.009137670177568169,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 200,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018275340355136394
+            },
+            "n": 200
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 2.7594517602753708e-06,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 8.868102001527527e-06
+            },
+            "n": 200
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@ss_27c_1.32v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 6.8584 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@ss_27c_1.32v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@ss_125c_1.32v",
+      "unit": "mV",
+      "n": 200,
+      "errored": 0,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_ss_mismatch/1.320V/125C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": -0.3150912499999991,
+        "stddev": 3.15284503623529,
+        "min": -10.5001,
+        "max": 7.49988,
+        "median": -1.50005,
+        "skewness": -0.216059474413607,
+        "excess_kurtosis": -0.023263509207888777,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 7.534203943736671,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9817246596448637,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.9999978067048152,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9999927905412368,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.585869252226344,
+        "cpk": 1.5525563505583067,
+        "cpk_confidence_interval": {
+          "low": 1.3931844560176725,
+          "high": 1.7119282450989408
+        },
+        "sigma_to_spec": 4.65766905167492,
+        "sigma_to_spec_confidence_interval": {
+          "low": 4.179553368053018,
+          "high": 5.135784735296823
+        },
+        "limiting_side": "lower"
+      },
+      "sample_size": {
+        "n": 200,
+        "observed_ci_halfwidth": 0.009137670177568169,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 200,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018275340355136394
+            },
+            "n": 200
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 1.5990489094457629e-06,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 5.303124654294608e-06
+            },
+            "n": 200
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@ss_125c_1.32v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 7.5342 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@ss_125c_1.32v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@fs_-40c_1.08v",
+      "unit": "mV",
+      "n": 200,
+      "errored": 0,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_fs_mismatch/1.080V/-40C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": 0.23995015000000064,
+        "stddev": 3.145127522459966,
+        "min": -7.50022,
+        "max": 7.49996,
+        "median": 1.4997699999999998,
+        "skewness": -0.19935724220699677,
+        "excess_kurtosis": -0.24202207334227577,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 7.6789397708657585,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9817246596448637,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.9999980225634951,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9999934606535993,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.5897606581272237,
+        "cpk": 1.5643297709017752,
+        "cpk_confidence_interval": {
+          "low": 1.4038505164938417,
+          "high": 1.7248090253097086
+        },
+        "sigma_to_spec": 4.6929893127053255,
+        "sigma_to_spec_confidence_interval": {
+          "low": 4.211551549481525,
+          "high": 5.174427075929126
+        },
+        "limiting_side": "upper"
+      },
+      "sample_size": {
+        "n": 200,
+        "observed_ci_halfwidth": 0.009137670177568169,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 200,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018275340355136394
+            },
+            "n": 200
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 6.31228698814148e-07,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 2.204108192219166e-06
+            },
+            "n": 200
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@fs_-40c_1.08v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 7.6789 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@fs_-40c_1.08v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@fs_27c_1.08v",
+      "unit": "mV",
+      "n": 200,
+      "errored": 0,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_fs_mismatch/1.080V/27C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": -0.059993049999998965,
+        "stddev": 3.238637128000683,
+        "min": -7.50011,
+        "max": 10.5001,
+        "median": -1.499875,
+        "skewness": 0.42409053783568634,
+        "excess_kurtosis": 0.46336527382127546,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 7.989654207790939,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9817246596448637,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.9999963571668578,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9999883722246196,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.5438592847500219,
+        "cpk": 1.5376845629324905,
+        "cpk_confidence_interval": {
+          "low": 1.3797104379173268,
+          "high": 1.695658687947654
+        },
+        "sigma_to_spec": 4.613053688797471,
+        "sigma_to_spec_confidence_interval": {
+          "low": 4.139131313751981,
+          "high": 5.086976063842962
+        },
+        "limiting_side": "lower"
+      },
+      "sample_size": {
+        "n": 200,
+        "observed_ci_halfwidth": 0.009137670177568169,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 200,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018275340355136394
+            },
+            "n": 200
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 1.983978774352444e-06,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 6.499120922446756e-06
+            },
+            "n": 200
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@fs_27c_1.08v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 7.9897 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@fs_27c_1.08v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@fs_125c_1.08v",
+      "unit": "mV",
+      "n": 200,
+      "errored": 0,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_fs_mismatch/1.080V/125C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": -0.13447769999999906,
+        "stddev": 3.6809132351633504,
+        "min": -10.4994,
+        "max": 10.5004,
+        "median": 0.0006049999999999667,
+        "skewness": 0.09603412016891841,
+        "excess_kurtosis": 0.1377854353618959,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 5.789527415404942,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9817246596448637,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.9999534622301295,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9998737002546979,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.3583585595649368,
+        "cpk": 1.3461806305738964,
+        "cpk_confidence_interval": {
+          "low": 1.2060901205236572,
+          "high": 1.4862711406241356
+        },
+        "sigma_to_spec": 4.038541891721689,
+        "sigma_to_spec_confidence_interval": {
+          "low": 3.6182703615709713,
+          "high": 4.4588134218724065
+        },
+        "limiting_side": "lower"
+      },
+      "sample_size": {
+        "n": 200,
+        "observed_ci_halfwidth": 0.009137670177568169,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 200,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018275340355136394
+            },
+            "n": 200
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 2.6892244484485875e-05,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 7.495820880272764e-05
+            },
+            "n": 200
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@fs_125c_1.08v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 5.7895 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@fs_125c_1.08v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@fs_-40c_1.20v",
+      "unit": "mV",
+      "n": 200,
+      "errored": 0,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_fs_mismatch/1.200V/-40C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": -0.1349158999999999,
+        "stddev": 3.1226018689469432,
+        "min": -7.50009,
+        "max": 7.50026,
+        "median": 8.000000000008001e-05,
+        "skewness": -0.08098331536239646,
+        "excess_kurtosis": -0.15318254270227172,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 7.725761778323136,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9817246596448637,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.9999984072838134,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9999946675175267,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.601228786071977,
+        "cpk": 1.58682670455339,
+        "cpk_confidence_interval": {
+          "low": 1.424229570932007,
+          "high": 1.7494238381747729
+        },
+        "sigma_to_spec": 4.7604801136601695,
+        "sigma_to_spec_confidence_interval": {
+          "low": 4.272688712796021,
+          "high": 5.248271514524319
+        },
+        "limiting_side": "lower"
+      },
+      "sample_size": {
+        "n": 200,
+        "observed_ci_halfwidth": 0.009137670177568169,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 200,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018275340355136394
+            },
+            "n": 200
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 9.65664823633873e-07,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 3.2943775957079716e-06
+            },
+            "n": 200
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@fs_-40c_1.20v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 7.7258 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@fs_-40c_1.20v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@fs_27c_1.20v",
+      "unit": "mV",
+      "n": 200,
+      "errored": 0,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_fs_mismatch/1.200V/27C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": 0.20998775000000017,
+        "stddev": 3.089272962357681,
+        "min": -7.50017,
+        "max": 10.4999,
+        "median": 1.49991,
+        "skewness": 0.1020294089236091,
+        "excess_kurtosis": 0.32856600445652306,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 8.08845920525228,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9817246596448637,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.999998730718945,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9999956961165296,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.6185037906731572,
+        "cpk": 1.5958460593818287,
+        "cpk_confidence_interval": {
+          "low": 1.432399150074793,
+          "high": 1.7592929686888643
+        },
+        "sigma_to_spec": 4.7875381781454855,
+        "sigma_to_spec_confidence_interval": {
+          "low": 4.297197450224379,
+          "high": 5.277878906066593
+        },
+        "limiting_side": "upper"
+      },
+      "sample_size": {
+        "n": 200,
+        "observed_ci_halfwidth": 0.009137670177568169,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 200,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018275340355136394
+            },
+            "n": 200
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 4.2508292508234183e-07,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 1.516057649445753e-06
+            },
+            "n": 200
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@fs_27c_1.20v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 8.0885 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@fs_27c_1.20v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@fs_125c_1.20v",
+      "unit": "mV",
+      "n": 200,
+      "errored": 0,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_fs_mismatch/1.200V/125C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": -0.04456709999999944,
+        "stddev": 3.051930877157333,
+        "min": -7.49948,
+        "max": 10.5002,
+        "median": -1.499435,
+        "skewness": 0.299123383660898,
+        "excess_kurtosis": 0.1589298406004307,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 8.829550487184687,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9817246596448637,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.9999991094419417,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9999969204751582,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.6383070918883855,
+        "cpk": 1.633439452155392,
+        "cpk_confidence_interval": {
+          "low": 1.4664465430914642,
+          "high": 1.80043236121932
+        },
+        "sigma_to_spec": 4.900318356466176,
+        "sigma_to_spec_confidence_interval": {
+          "low": 4.399339629274392,
+          "high": 5.40129708365796
+        },
+        "limiting_side": "lower"
+      },
+      "sample_size": {
+        "n": 200,
+        "observed_ci_halfwidth": 0.009137670177568169,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 200,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018275340355136394
+            },
+            "n": 200
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 4.784074229816719e-07,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 1.6955504905231446e-06
+            },
+            "n": 200
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@fs_125c_1.20v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 8.8296 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@fs_125c_1.20v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@fs_-40c_1.32v",
+      "unit": "mV",
+      "n": 200,
+      "errored": 0,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_fs_mismatch/1.320V/-40C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": 0.0152453500000001,
+        "stddev": 2.8372667678495795,
+        "min": -10.4997,
+        "max": 4.50044,
+        "median": 1.50008,
+        "skewness": -0.4074485515199847,
+        "excess_kurtosis": 0.3194392133781725,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 9.536824180776524,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9817246596448637,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.9999998754586263,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9999995228867083,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.7622593887389724,
+        "cpk": 1.7604683046608314,
+        "cpk_confidence_interval": {
+          "low": 1.5814493049477827,
+          "high": 1.93948730437388
+        },
+        "sigma_to_spec": 5.281404913982494,
+        "sigma_to_spec_confidence_interval": {
+          "low": 4.744347914843348,
+          "high": 5.81846191312164
+        },
+        "limiting_side": "upper"
+      },
+      "sample_size": {
+        "n": 200,
+        "observed_ci_halfwidth": 0.009137670177568169,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 200,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018275340355136394
+            },
+            "n": 200
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 6.044286798094381e-08,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 2.3791275284516478e-07
+            },
+            "n": 200
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@fs_-40c_1.32v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 9.5368 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@fs_-40c_1.32v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@fs_27c_1.32v",
+      "unit": "mV",
+      "n": 200,
+      "errored": 0,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_fs_mismatch/1.320V/27C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": -0.014824900000000118,
+        "stddev": 3.2807987070130773,
+        "min": -7.49988,
+        "max": 10.5002,
+        "median": -1.499705,
+        "skewness": 0.10523624853173844,
+        "excess_kurtosis": 0.061395372763772826,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 6.938870904409771,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9817246596448637,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.9999951693379124,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.99998483755268,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.5240191326922727,
+        "cpk": 1.5225129039429226,
+        "cpk_confidence_interval": {
+          "low": 1.3659635416761418,
+          "high": 1.6790622662097034
+        },
+        "sigma_to_spec": 4.567538711828767,
+        "sigma_to_spec_confidence_interval": {
+          "low": 4.097890625028425,
+          "high": 5.037186798629111
+        },
+        "limiting_side": "lower"
+      },
+      "sample_size": {
+        "n": 200,
+        "observed_ci_halfwidth": 0.009137670177568169,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 200,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018275340355136394
+            },
+            "n": 200
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 2.467422796069805e-06,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 7.981520011205637e-06
+            },
+            "n": 200
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@fs_27c_1.32v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 6.9389 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@fs_27c_1.32v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@fs_125c_1.32v",
+      "unit": "mV",
+      "n": 200,
+      "errored": 0,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_fs_mismatch/1.320V/125C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": -0.31449990000000033,
+        "stddev": 3.2516791750308993,
+        "min": -10.4994,
+        "max": 7.50051,
+        "median": -1.4994,
+        "skewness": -0.16762755832398823,
+        "excess_kurtosis": 0.11821015705626925,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 7.240251136042355,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9817246596448637,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.999995612973819,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9999861525416653,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.5376670731830384,
+        "cpk": 1.5054273304664145,
+        "cpk_confidence_interval": {
+          "low": 1.3504809843639536,
+          "high": 1.6603736765688755
+        },
+        "sigma_to_spec": 4.516281991399244,
+        "sigma_to_spec_confidence_interval": {
+          "low": 4.051442953091861,
+          "high": 4.981121029706626
+        },
+        "limiting_side": "lower"
+      },
+      "sample_size": {
+        "n": 200,
+        "observed_ci_halfwidth": 0.009137670177568169,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 200,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018275340355136394
+            },
+            "n": 200
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 3.1467422469037774e-06,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 1.0035036248913869e-05
+            },
+            "n": 200
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@fs_125c_1.32v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 7.2403 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@fs_125c_1.32v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@sf_-40c_1.08v",
+      "unit": "mV",
+      "n": 200,
+      "errored": 0,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_sf_mismatch/1.080V/-40C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": 0.21054539999999966,
+        "stddev": 3.1328970238525495,
+        "min": -7.49964,
+        "max": 7.50074,
+        "median": 1.5003950000000001,
+        "skewness": -0.23949073609292043,
+        "excess_kurtosis": -0.31080436258522326,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 7.7878943716422,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9817246596448637,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.999998223191779,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.999994088084526,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.5959669155839213,
+        "cpk": 1.5735653494086959,
+        "cpk_confidence_interval": {
+          "low": 1.4122169499151689,
+          "high": 1.7349137489022228
+        },
+        "sigma_to_spec": 4.720696048226087,
+        "sigma_to_spec_confidence_interval": {
+          "low": 4.236650849745507,
+          "high": 5.204741246706669
+        },
+        "limiting_side": "upper"
+      },
+      "sample_size": {
+        "n": 200,
+        "observed_ci_halfwidth": 0.009137670177568169,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 200,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018275340355136394
+            },
+            "n": 200
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 6.016135015262474e-07,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 2.106159760877039e-06
+            },
+            "n": 200
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@sf_-40c_1.08v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 7.7879 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@sf_-40c_1.08v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@sf_27c_1.08v",
+      "unit": "mV",
+      "n": 200,
+      "errored": 0,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_sf_mismatch/1.080V/27C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": -0.10487984999999844,
+        "stddev": 3.1668830464192963,
+        "min": -7.49993,
+        "max": 10.5002,
+        "median": -1.4998,
+        "skewness": 0.40060696024743336,
+        "excess_kurtosis": 0.21286874170760361,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 8.1854935570127,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9817246596448637,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.9999977978877311,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9999927619083793,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.578839485611367,
+        "cpk": 1.5678002557163673,
+        "cpk_confidence_interval": {
+          "low": 1.4069944491872688,
+          "high": 1.7286060622454658
+        },
+        "sigma_to_spec": 4.703400767149102,
+        "sigma_to_spec_confidence_interval": {
+          "low": 4.220983347561806,
+          "high": 5.185818186736397
+        },
+        "limiting_side": "lower"
+      },
+      "sample_size": {
+        "n": 200,
+        "observed_ci_halfwidth": 0.009137670177568169,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 200,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018275340355136394
+            },
+            "n": 200
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 1.2793174050377344e-06,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 4.296544304993695e-06
+            },
+            "n": 200
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@sf_27c_1.08v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 8.1855 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@sf_27c_1.08v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@sf_125c_1.08v",
+      "unit": "mV",
+      "n": 200,
+      "errored": 0,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_sf_mismatch/1.080V/125C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": -0.1804043000000012,
+        "stddev": 3.6419187551554844,
+        "min": -7.50039,
+        "max": 10.4995,
+        "median": -1.50031,
+        "skewness": 0.19100116218357496,
+        "excess_kurtosis": -0.022677413269859947,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 5.642734658782049,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9817246596448637,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.999961062003844,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9998930293753316,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.3729026747019057,
+        "cpk": 1.3563908383020573,
+        "cpk_confidence_interval": {
+          "low": 1.2153529570735633,
+          "high": 1.4974287195305513
+        },
+        "sigma_to_spec": 4.069172514906172,
+        "sigma_to_spec_confidence_interval": {
+          "low": 3.64605887122069,
+          "high": 4.492286158591654
+        },
+        "limiting_side": "lower"
+      },
+      "sample_size": {
+        "n": 200,
+        "observed_ci_halfwidth": 0.009137670177568169,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 200,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018275340355136394
+            },
+            "n": 200
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 2.3590202199019544e-05,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 6.63303324238894e-05
+            },
+            "n": 200
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@sf_125c_1.08v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 5.6427 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@sf_125c_1.08v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@sf_-40c_1.20v",
+      "unit": "mV",
+      "n": 199,
+      "errored": 1,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_sf_mismatch/1.200V/-40C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": -0.14359065326633308,
+        "stddev": 3.0990737884252004,
+        "min": -7.50045,
+        "max": 7.49968,
+        "median": 1.49946,
+        "skewness": -0.10606473799462711,
+        "excess_kurtosis": -0.10216458362643,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 8.024768954872416,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9816336723055843,
+            "high": 1.0
+          },
+          "n": 199
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.9999986685845255,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9999954893364885,
+            "high": 1.0
+          },
+          "n": 199
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.6133852697133613,
+        "cpk": 1.5979408000568,
+        "cpk_confidence_interval": {
+          "low": 1.4338839179246554,
+          "high": 1.7619976821889447
+        },
+        "sigma_to_spec": 4.7938224001704,
+        "sigma_to_spec_confidence_interval": {
+          "low": 4.3016517537739665,
+          "high": 5.285993046566834
+        },
+        "limiting_side": "lower"
+      },
+      "sample_size": {
+        "n": 199,
+        "observed_ci_halfwidth": 0.009183163847207854,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 199,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018366327694415763
+            },
+            "n": 199
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 8.181657439674477e-07,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 2.8217905551582084e-06
+            },
+            "n": 199
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@sf_-40c_1.20v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 8.0248 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@sf_-40c_1.20v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1634% at 95% confidence, N = 199\" is the honest statement, not \"100% yield\"",
+        "measurement 'vos_mv@sf_-40c_1.20v': 1 sample(s) produced no usable value and were excluded from every statistic below",
+        "measurement 'vos_mv@sf_-40c_1.20v': 1 of the 200 sample(s) drawn (0.5%) produced no usable value, so the empirical yield reported here is conditional on the 199 sample(s) that produced one -- it is not the fraction of the whole draw that met spec. If a missing value is itself a failure for this measurement (an extraction only defined in-regime, a search that reports no operating point in range, a `.meas` that does not trigger), then counting every errored sample as a failure puts the yield over the whole draw at 0.995000, and the estimate reported here is an upper bound; see docs/cli/yield.md#errored-samples-and-conditional-yield"
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@sf_27c_1.20v",
+      "unit": "mV",
+      "n": 200,
+      "errored": 0,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_sf_mismatch/1.200V/27C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": 0.17978024999999984,
+        "stddev": 3.0469599584781686,
+        "min": -7.50021,
+        "max": 10.4997,
+        "median": 1.4997,
+        "skewness": 0.18274147832526708,
+        "excess_kurtosis": 0.3267012379014047,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 8.244043622048627,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9817246596448637,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.9999991098855594,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9999969220116263,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.6409798842572565,
+        "cpk": 1.6213121660014738,
+        "cpk_confidence_interval": {
+          "low": 1.4554638668350406,
+          "high": 1.787160465167907
+        },
+        "sigma_to_spec": 4.8639364980044215,
+        "sigma_to_spec_confidence_interval": {
+          "low": 4.366391600505121,
+          "high": 5.361481395503721
+        },
+        "limiting_side": "upper"
+      },
+      "sample_size": {
+        "n": 200,
+        "observed_ci_halfwidth": 0.009137670177568169,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 200,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018275340355136394
+            },
+            "n": 200
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 3.147452096826235e-07,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 1.1404302672479627e-06
+            },
+            "n": 200
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@sf_27c_1.20v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 8.2440 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@sf_27c_1.20v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@sf_125c_1.20v",
+      "unit": "mV",
+      "n": 200,
+      "errored": 0,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_sf_mismatch/1.200V/125C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": -0.0755384500000008,
+        "stddev": 3.036488613947575,
+        "min": -7.50051,
+        "max": 10.4992,
+        "median": -1.50046,
+        "skewness": 0.31598885152564377,
+        "excess_kurtosis": 0.21055889714037201,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 8.96910686568764,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9817246596448637,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.9999992123059316,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9999972578849583,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.6466388107083236,
+        "cpk": 1.6383465078102735,
+        "cpk_confidence_interval": {
+          "low": 1.4708902703839766,
+          "high": 1.8058027452365704
+        },
+        "sigma_to_spec": 4.915039523430821,
+        "sigma_to_spec_confidence_interval": {
+          "low": 4.41267081115193,
+          "high": 5.417408235709711
+        },
+        "limiting_side": "lower"
+      },
+      "sample_size": {
+        "n": 200,
+        "observed_ci_halfwidth": 0.009137670177568169,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 200,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018275340355136394
+            },
+            "n": 200
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 4.438227514008016e-07,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 1.579272967677834e-06
+            },
+            "n": 200
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@sf_125c_1.20v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 8.9691 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@sf_125c_1.20v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@sf_-40c_1.32v",
+      "unit": "mV",
+      "n": 200,
+      "errored": 0,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_sf_mismatch/1.320V/-40C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": 0.015230300000001131,
+        "stddev": 2.837261134876611,
+        "min": -10.4998,
+        "max": 4.50036,
+        "median": 1.500165,
+        "skewness": -0.37173666553259027,
+        "excess_kurtosis": 0.3187230634184792,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 9.552775425041249,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9817246596448637,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.9999998754658712,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9999995229130868,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.7622628874509445,
+        "cpk": 1.7604735679539614,
+        "cpk_confidence_interval": {
+          "low": 1.5814540686669498,
+          "high": 1.939493067240973
+        },
+        "sigma_to_spec": 5.281420703861884,
+        "sigma_to_spec_confidence_interval": {
+          "low": 4.744362206000849,
+          "high": 5.818479201722919
+        },
+        "limiting_side": "upper"
+      },
+      "sample_size": {
+        "n": 200,
+        "observed_ci_halfwidth": 0.009137670177568169,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 200,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018275340355136394
+            },
+            "n": 200
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 6.04411481198183e-08,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 2.3790630980228859e-07
+            },
+            "n": 200
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@sf_-40c_1.32v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 9.5528 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@sf_-40c_1.32v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@sf_27c_1.32v",
+      "unit": "mV",
+      "n": 200,
+      "errored": 0,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_sf_mismatch/1.320V/27C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": 0.030153199999999408,
+        "stddev": 3.2944517711525236,
+        "min": -7.49991,
+        "max": 10.5002,
+        "median": 0.00017500000000003624,
+        "skewness": 0.12287302020020148,
+        "excess_kurtosis": 0.10489640538812806,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 6.953636134106233,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9817246596448637,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.9999947093340189,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9999834843043585,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.5177032014194007,
+        "cpk": 1.5146522942078648,
+        "cpk_confidence_interval": {
+          "low": 1.3588406338779402,
+          "high": 1.6704639545377895
+        },
+        "sigma_to_spec": 4.543956882623594,
+        "sigma_to_spec_confidence_interval": {
+          "low": 4.0765219016338206,
+          "high": 5.011391863613369
+        },
+        "limiting_side": "upper"
+      },
+      "sample_size": {
+        "n": 200,
+        "observed_ci_halfwidth": 0.009137670177568169,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 200,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018275340355136394
+            },
+            "n": 200
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 2.530268215114114e-06,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 8.172837343389327e-06
+            },
+            "n": 200
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@sf_27c_1.32v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 6.9536 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@sf_27c_1.32v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+      ],
+      "spec_row": null
+    },
+    {
+      "name": "vos_mv@sf_125c_1.32v",
+      "unit": "mV",
+      "n": 200,
+      "errored": 0,
+      "failed_unmeasurable": 0,
+      "censored": 0,
+      "inconclusive": 0,
+      "limits": {
+        "min": -15.0,
+        "max": 15.0
+      },
+      "source_corners": [
+        "mos_sf_mismatch/1.320V/125C"
+      ],
+      "distribution": {
+        "model": "normal",
+        "mean": -0.2701912999999994,
+        "stddev": 3.1997038032635783,
+        "min": -10.5001,
+        "max": 7.49979,
+        "median": -1.50006,
+        "skewness": -0.25008232806603325,
+        "excess_kurtosis": 0.1564059618007656,
+        "normality": {
+          "test": "anderson-darling",
+          "statistic": 7.581086493374201,
+          "critical_value": 0.787,
+          "significance": 0.05,
+          "verdict": "rejected"
+        }
+      },
+      "yield": {
+        "empirical": {
+          "method": "clopper-pearson",
+          "estimate": 1.0,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9817246596448637,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "normal": {
+          "method": "normal-delta",
+          "estimate": 0.999997012343784,
+          "confidence": 0.95,
+          "confidence_interval": {
+            "low": 0.9999903527704418,
+            "high": 1.0
+          },
+          "n": 200
+        },
+        "variance_reduced": null
+      },
+      "capability": {
+        "cp": 1.5626446407008632,
+        "cpk": 1.5344971082402634,
+        "cpk_confidence_interval": {
+          "low": 1.3768224163606897,
+          "high": 1.6921718001198371
+        },
+        "sigma_to_spec": 4.603491324720791,
+        "sigma_to_spec_confidence_interval": {
+          "low": 4.130467249082069,
+          "high": 5.076515400359511
+        },
+        "limiting_side": "lower"
+      },
+      "sample_size": {
+        "n": 200,
+        "observed_ci_halfwidth": 0.009137670177568169,
+        "target_ci_halfwidth": 0.01,
+        "required_n": 183,
+        "required_n_for_target": null,
+        "verdict": "sufficient",
+        "method": "clopper-pearson-zero-failures",
+        "variance_reduced": null
+      },
+      "negative_control": {
+        "description": "synthetic over-limit control: the nominal draws of this point plus a forced 30 mV offset (2 x the limit)",
+        "n": 200,
+        "errored": 0,
+        "failed_unmeasurable": 0,
+        "censored": 0,
+        "yield": {
+          "empirical": {
+            "method": "clopper-pearson",
+            "estimate": 0.0,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 0.018275340355136394
+            },
+            "n": 200
+          },
+          "normal": {
+            "method": "normal-delta",
+            "estimate": 2.077332554041375e-06,
+            "confidence": 0.95,
+            "confidence_interval": {
+              "low": 0.0,
+              "high": 6.786947773874654e-06
+            },
+            "n": 200
+          },
+          "variance_reduced": null
+        },
+        "nominal_empirical_estimate": 1.0,
+        "degradation_detected": true,
+        "verdict": "detected"
+      },
+      "analytic_cross_check": null,
+      "sampling": {
+        "strategy": "plain_random",
+        "replicates": null,
+        "effective_sample_size": null
+      },
+      "status": "reported",
+      "warnings": [
+        "measurement 'vos_mv@sf_125c_1.32v': the sample set is not consistent with a normal distribution (Anderson-Darling A2* = 7.5811 > 0.787); treat the parametric yield estimate and Cpk as indicative only and prefer the empirical estimate",
+        "measurement 'vos_mv@sf_125c_1.32v': no sample fell outside the limits, so the empirical yield is bounded only from below -- \"at least 98.1725% at 95% confidence, N = 200\" is the honest statement, not \"100% yield\""
+      ],
+      "spec_row": null
+    }
+  ],
+  "warnings": [
+    "no measurement declared a target_yield, so no yield claim was checked -- the estimates below are reported, never failed",
+    "at least one measurement excluded errored samples from its denominator, so its empirical yield is conditional on the samples that produced a value rather than over the whole draw -- see that measurement's own warnings, and docs/cli/yield.md#errored-samples-and-conditional-yield"
+  ]
+}

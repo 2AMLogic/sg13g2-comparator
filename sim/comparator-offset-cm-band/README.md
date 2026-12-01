@@ -181,3 +181,88 @@ series is stored under the `-resume` run id; its manifest is
   the data does not distinguish it from a real low-CM/cold weakness.
 
 The parent's 43/45 result is unchanged; nothing is merged into it.
+
+### #89 supplement replayed with the current grader (#577)
+
+`campaigns/20261201-577-58805e2fa-r2-replay/supplement-report.{json,md}` is
+the report above regenerated from the archived bytes with the grader as of
+`sim/kltsim/cmband.py` at `52ce20bbe3e8` (the module's last change, 2026-11-26:
+the #555 draw-identity, repeated-seed, clipped-offset and corrupt-gzip rules),
+on `main` `69848a45d`. The two historical reports are byte-unchanged.
+
+Method: both manifests were verified against the store
+(`python3 scripts/check_artifact_manifests.py verify <manifest>`: 24/24 and
+28/28 objects re-hash to their entries). The completed snapshot
+(`...-r2-resume.manifest.json`, which already includes the resumed
+`vcm-p050` populations) was restored under the original series id with
+`klt artifact get`, and every stored `.envelope.json.gz` was decompressed and
+hashed against its invocation record's `envelope_sha256`: 6/6 match (jobs
+`klt-sim-3765b3514f8c`, `-682be9800ba9`, `-a79732b817d0`, `-5ee96fb5c08f`,
+`-ec11984c8b84`, `-f29292075418`). Then:
+
+```
+python3 sim/run_offset_cm_band.py supplement-report --series 20261105-58805e2fa-maxstep20p-r2 \
+  --parent 20261009-5185f52 --report-dir sim/comparator-offset-cm-band/campaigns/20261201-577-58805e2fa-r2-replay
+python3 sim/run_offset_cm_band.py supplement-report --series 20261105-58805e2fa-maxstep20p-r2 \
+  --parent 20261009-5185f52 --report-dir sim/comparator-offset-cm-band/campaigns/20261201-577-58805e2fa-r2-replay --check
+```
+
+Result, and the difference from the historical report: **none**. The
+regenerated report carries the same figures the 2026-11-25 reports did:
+
+| quantity | replay (current grader) | historical |
+|---|---|---|
+| low-edge 3sigma, `tt_-40c_1.32v` (`vcm-m050`) | 7.137 mV, 60/60 valid | 7.137 mV |
+| low-edge 3sigma, `sf_-40c_1.20v` (`vcm-m050`) | 8.690 mV, 60/60 valid | 8.690 mV |
+| retained points (11 per condition x 3) | 33, 60/60 valid each, 0 clipped, 0 untrusted | 33 |
+| sample indices compared / seeds matched | 1,980 / 1,980, 0 seed mismatches, 0 pairings rejected | -- |
+| usable pairs (both draws valid) | 1,978 | 1,978 |
+| pairs excluded, by reason | 2: parent measurement errored (`mc12` at TT/-40 C/1.32 V, `mc23` at SF/-40 C/1.20 V, both `vcm-m050`; a matched seed with an aborted measurement contributes no offset delta). 0 repeated seeds, 0 clipped offsets | 2 |
+| bit-identical pairs | 54 | 54 |
+| max abs paired change | 0.00078 mV (`vcm-m050 sf_-40c_1.08v`) | 0.00078 mV |
+
+The #555 rules are enforced on this series and found nothing additional to
+exclude: the archived draws carry 60 distinct seeds per population and no
+clipped offset, so the identity fixes change no number here. The parent's
+two rejections stand (43/45) and the cause of its two aborts remains open.
+
+**Disposition for DR-0004.** At 0.55 V, the #89 reruns remain the only
+complete populations at `tt_-40c_1.32v` and `sf_-40c_1.20v`. The replay
+confirms their 60/60 estimates of 7.137 and 8.690 mV, respectively. The
+N = 200 campaign retained just 199 usable draws at each of those corners.
+Superseding #89 for the low-edge decision requires complete whole-population
+reruns there and 200 usable draws at all 45 corners.
+
+### DR-0004 band edges at N = 200 (#577)
+
+Two separately identified whole-latch `klt sim` campaigns, one per edge, on the
+committed DR-0001 geometry (`design/comparator.spice`, 12 um / 0.34 um pair,
+`dut_ib = 20 uA`) -- the geometry PR #166 proposes to qualify: the issue #167
+offset-only N = 200 workflow with `dut_vcm` overridden to the edge's absolute
+common mode, so `kltsim.declared_n` grades them and `klt yield` reports them
+unchanged (`sim/kltsim/edge_offset.py`; `run_offset_cm_band.py edge-build /
+edge-run / edge-smoke / edge-grade / edge-yield`). Bytes are in the artifact
+store; summaries: `campaigns/20261201-577-vcm-m050-n200.md` (0.55 V) and
+`campaigns/20261201-577-vcm-p050-n200.md` (0.65 V); `klt yield` reports and
+per-corner 3sigma upper-bound reports: `sim/klt-yield/campaigns/20261201-577-vcm-{m050,p050}-n200/`.
+
+| at 45/45 corners | 0.55 V (`vcm-m050`) | 0.65 V (`vcm-p050`) |
+|---|---|---|
+| attempted / corners with 200 usable | 200 each / **43** (199 at `tt_-40c_1.32v` mc12, `sf_-40c_1.20v` mc23: the #79 parent's two aborts, same draws) | 200 each / **43** (199 at `ff_27c_1.08v` mc75, `sf_125c_1.08v` mc114) |
+| corrected 3sigma range (mV) | 8.032 ... 10.909 | 8.377 ... 12.151 |
+| `klt yield`: `sufficient` / control `detected` | 45/45 / 45/45 | 45/45 / 45/45 |
+| binding corner, upper bound per corner 95 % / simultaneous 95 % (Bonferroni) | `ff_125c_1.08v`: 11.981 / 12.982 mV | `ff_125c_1.08v`: 13.333 / 14.438 mV |
+| corners with both bounds below 15 mV | 45/45 | 45/45 |
+| DR-0004 offset gate | **not met** (usable draws) | **not met** (usable draws) |
+
+The bound is one-sided chi-square on the population variance (the
+quantization variance subtracted after bounding), assuming independent normal
+draws; coverage is per corner at 95 % and, separately, simultaneous over the
+45 corners at 95 %. The engine flags every population as non-normal (the 3 mV
+staircase), so the bounds' calibration rests on that assumption. Both edges
+meet the yield and bound items of DR-0004's offset gate and miss the
+N >= 200 usable-draw item at two corners each; the short corners' bounds are
+indicative. The 0.55 V populations do not supersede #89 at its two corners
+(they reproduce the parent's aborts at the default stepping), so #89's 20 ps
+reruns remain the only complete populations there. Closing either edge needs a
+whole-population rerun under a tighter maximum step at N = 200.

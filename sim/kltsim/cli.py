@@ -483,7 +483,7 @@ def cmd_fleet_smoke(args) -> int:
 
 
 def _submit(request_path: Path, out_dir: Path, tag: str, args,
-            backend: str | None = None, extra: dict | None = None) -> int:
+            backend: str | None = None, extra: dict | None = None, *, resume: bool = False) -> int:
     """Run ``klt sim`` on one committed request and keep what it printed.
 
     Every attempt -- including a refused submission (e.g. the shared batch
@@ -512,6 +512,8 @@ def _submit(request_path: Path, out_dir: Path, tag: str, args,
         # KLT_SIM_BACKEND=batch is exported on dispatch hosts; a one-unit
         # fixture must say so explicitly to stay local.
         cmd += ["--backend", backend]
+    if resume:
+        cmd.append("--resume")
     capacity_wait_s = getattr(args, "capacity_wait_s", None)
     if capacity_wait_s and backend != "local" and (
             backend == "batch" or os.environ.get("KLT_SIM_BACKEND") == "batch"):
