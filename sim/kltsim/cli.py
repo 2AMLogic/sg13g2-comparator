@@ -747,6 +747,34 @@ def add_report_pair_args(parser, stem: str, kind: str, cite: bool = True) -> Non
                         help="read-only: exit 1 if the reports are missing, stale or unsafe")
 
 
+def run_study_report(label: str, args, runner, exit_code) -> int:
+    """Run one ``--report-name`` study-report subcommand (``sizesweep``,
+    ``capacitance``, ``loadwidth-report``; issue #581) uniformly: ``runner``
+    is the study's ``run(campaign, campaigns_dir, report_name, ...)`` which
+    commits the append-only pair beside the campaign, the markdown member is
+    then printed and ``exit_code(result)`` maps the returned dict to 0/1. A
+    missing or non-directory ``--campaign``, a refused (conflicting) report
+    and a build refusal all exit 1 with a message on stderr, never a
+    traceback. ``CAMPAIGNS_DIR / args.campaign`` keeps an absolute
+    ``--campaign`` path resolving to itself (the tests rely on it)."""
+    try:
+        result = runner(args.campaign, CAMPAIGNS_DIR, args.report_name)
+    except (OSError, ValueError, build_mod.BuildError) as exc:
+        print(f"{label}: {exc}", file=sys.stderr)
+        return 1
+    print((CAMPAIGNS_DIR / args.campaign / f"{args.report_name}.md").read_text(encoding="utf-8"))
+    return exit_code(result)
+
+
+def add_study_report_args(parser, default_stem: str) -> None:
+    """The shared ``--campaign`` / ``--report-name`` flags of a study-report
+    subcommand (issue #581): its ``{stem}.{json,md}`` pair is written
+    append-only beside the campaign, ``default_stem`` being the default stem."""
+    parser.add_argument("--campaign", required=True)
+    parser.add_argument("--report-name", default=default_stem,
+                        help="output stem; an existing different report is never overwritten")
+
+
 def cmd_grade(args) -> int:
     out_dir = _campaign_dir(args.campaign)
     offset_n = getattr(args, "offset_n", None)
@@ -827,29 +855,22 @@ def cmd_ibsweep(args) -> int:
 
 
 def cmd_sizesweep(args) -> int:
-    try:
-        result = sizesweep_mod.run(args.campaign, CAMPAIGNS_DIR, args.report_name)
-    except FileExistsError as exc:
-        print(f"sizesweep: {exc}", file=sys.stderr)
-        return 1
-    print((CAMPAIGNS_DIR / args.campaign / f"{args.report_name}.md").read_text(encoding="utf-8"))
-    return 0 if result["screen"] or result["full"] else 1
+    return run_study_report("sizesweep", args, sizesweep_mod.run,
+                            lambda result: 0 if result["screen"] or result["full"] else 1)
 
 
 def cmd_capacitance(args) -> int:
     """The issue #497 integration-node capacitance study report: archived
     control + candidate screens (+ full finalists), append-only beside the
     campaign like ``sizesweep``."""
-    try:
-        result = sizesweep_mod.cap_run(args.campaign, CAMPAIGNS_DIR, args.report_name)
-    except FileExistsError as exc:
-        print(f"capacitance: {exc}", file=sys.stderr)
-        return 1
-    print((CAMPAIGNS_DIR / args.campaign / f"{args.report_name}.md").read_text(encoding="utf-8"))
-    if (any(row["decision"]["decision"] == "incomplete" for row in result["screen"])
-            or any(row["candidate_status"] == "rejected" for row in result["full"])):
-        return 1
-    return 0 if result["screen"] or result["full"] else 1
+
+    def exit_code(result):
+        if (any(row["decision"]["decision"] == "incomplete" for row in result["screen"])
+                or any(row["candidate_status"] == "rejected" for row in result["full"])):
+            return 1
+        return 0 if result["screen"] or result["full"] else 1
+
+    return run_study_report("capacitance", args, sizesweep_mod.cap_run, exit_code)
 
 
 def cmd_loadwidth_build(args) -> int:
@@ -867,14 +888,11 @@ def cmd_loadwidth_report(args) -> int:
     18-point grid statistic via the full-grid grader path), the control
     comparison, the fast-bench Target gates and the advance/eliminate
     verdict. Append-only like every derived report."""
-    try:
-        result = loadwidth_mod.run(args.campaign, CAMPAIGNS_DIR, args.report_name,
-                                   density_path=args.density)
-    except (OSError, ValueError, build_mod.BuildError) as exc:
-        print(f"loadwidth-report: {exc}", file=sys.stderr)
-        return 1
-    print((CAMPAIGNS_DIR / args.campaign / f"{args.report_name}.md").read_text(encoding="utf-8"))
-    return 1 if result["screen_status"] == grade_mod.INCOMPLETE else 0
+    return run_study_report(
+        "loadwidth-report", args,
+        lambda campaign, campaigns_dir, report_name: loadwidth_mod.run(
+            campaign, campaigns_dir, report_name, density_path=args.density),
+        lambda result: 1 if result["screen_status"] == grade_mod.INCOMPLETE else 0)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -968,16 +986,12 @@ def main(argv: list[str] | None = None) -> int:
     ib.set_defaults(func=cmd_ibsweep)
 
     sz = sub.add_parser("sizesweep", help="tabulate an input-pair sizing study (issue #92)")
-    sz.add_argument("--campaign", required=True)
-    sz.add_argument("--report-name", default="sizesweep",
-                    help="output stem; an existing different report is never overwritten")
+    add_study_report_args(sz, "sizesweep")
     sz.set_defaults(func=cmd_sizesweep)
 
     cap = sub.add_parser("capacitance",
                          help="tabulate the integration-node capacitance study (issue #497)")
-    cap.add_argument("--campaign", required=True)
-    cap.add_argument("--report-name", default="capacitance",
-                     help="output stem; an existing different report is never overwritten")
+    add_study_report_args(cap, "capacitance")
     cap.set_defaults(func=cmd_capacitance)
 
     lwb = sub.add_parser("loadwidth-build",
@@ -989,9 +1003,7 @@ def main(argv: list[str] | None = None) -> int:
 
     lwr = sub.add_parser("loadwidth-report",
                          help="tabulate the issue #498 PMOS load-width screen and verdict")
-    lwr.add_argument("--campaign", required=True)
-    lwr.add_argument("--report-name", default="loadwidth",
-                     help="output stem; an existing different report is never overwritten")
+    add_study_report_args(lwr, "loadwidth")
     lwr.add_argument("--density", type=Path, default=None, metavar="JSON",
                      help="reduced-model density table for projections (defaults to the matching "
                      "comparator-preamp-noise report, when available)")

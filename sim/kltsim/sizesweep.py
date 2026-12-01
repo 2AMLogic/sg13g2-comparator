@@ -625,14 +625,16 @@ def _met(r: dict):
     return met, failed, inc, unrun
 
 
-def run(campaign: str, campaigns_dir: Path, report_name: str = "sizesweep") -> dict:
-    cdir = campaigns_dir / campaign
-    result = {"campaign": campaign, "screen": screen(cdir), "full": full(cdir)}
-    js = json.dumps(grade_mod.json_safe(result), indent=2, allow_nan=False) + "\n"
-    md = render_markdown(result)
+def commit_study_report(cdir: Path, report_name: str, result: dict, md: str) -> dict:
+    """Commit the append-only ``report_name.{json,md}`` study-report pair
+    beside a campaign -- the one writer (issue #581) behind ``run``,
+    ``cap_run`` and ``loadwidth.run``. Both members are preflighted before
+    either is written; the JSON member is strict (issue #250: a non-finite
+    float is null, never a NaN/Infinity token); a differing existing member
+    is refused with the ``--report-name`` hint. Returns ``result``."""
+    js = grade_mod.dumps_strict(result, indent=2) + "\n"
     jpath, mpath = cdir / f"{report_name}.json", cdir / f"{report_name}.md"
     try:
-        # Evidence is append-only: both members are preflighted before either is written.
         artifacts_mod.commit(
             [(jpath, js.encode("utf-8")), (mpath, md.encode("utf-8"))],
             differs="already exists with different content")
@@ -641,6 +643,12 @@ def run(campaign: str, campaigns_dir: Path, report_name: str = "sizesweep") -> d
             "; ".join(exc.conflicts) + "; evidence is append-only. "
             "Write the revised report under a fresh name (--report-name).") from exc
     return result
+
+
+def run(campaign: str, campaigns_dir: Path, report_name: str = "sizesweep") -> dict:
+    cdir = campaigns_dir / campaign
+    result = {"campaign": campaign, "screen": screen(cdir), "full": full(cdir)}
+    return commit_study_report(cdir, report_name, result, render_markdown(result))
 
 
 # --------------------------------------------------------------------------- #
@@ -1255,19 +1263,8 @@ def cap_run(campaign: str, campaigns_dir: Path, report_name: str = "capacitance"
     screen_rows = cap_screen(cdir)
     result = {"campaign": campaign, "control": cap_control(),
               "screen": screen_rows, "full": cap_full(cdir, screen_rows)}
-    js = json.dumps(grade_mod.json_safe(result), indent=2, allow_nan=False) + "\n"
-    md = render_capacitance_markdown(result)
-    jpath, mpath = cdir / f"{report_name}.json", cdir / f"{report_name}.md"
-    try:
-        artifacts_mod.commit(
-            [(jpath, js.encode("utf-8")), (mpath, md.encode("utf-8"))],
-            differs="already exists with different content")
-    except artifacts_mod.ArtifactConflict as exc:
-        raise FileExistsError(
-            "; ".join(exc.conflicts) + "; evidence is append-only. "
-            "Write the revised report under a fresh name (--report-name).") from exc
-    return result
+    return commit_study_report(cdir, report_name, result, render_capacitance_markdown(result))
 
 
-__all__ = ["run", "screen", "full", "render_markdown", "screen_request",
+__all__ = ["run", "screen", "full", "render_markdown", "screen_request", "commit_study_report",
            "cap_run", "cap_screen", "cap_full", "cap_control"]
