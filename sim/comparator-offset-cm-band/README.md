@@ -233,3 +233,37 @@ separate N = 200 whole-latch populations at 0.55 V (below,
 of #89: once they are complete at 45/45, the low-edge Row 1 cell no longer
 needs the #89 reruns, which are kept as corroboration. The parent's 43/45
 and the historical nominal N = 60 ratification stay identifiable.
+
+### DR-0004 band edges at N = 200 (#577)
+
+Two separately identified whole-latch `klt sim` campaigns, one per edge, on the
+committed DR-0001 geometry (`design/comparator.spice`, 12 um / 0.34 um pair,
+`dut_ib = 20 uA`) -- the geometry PR #166 proposes to qualify: the issue #167
+offset-only N = 200 workflow with `dut_vcm` overridden to the edge's absolute
+common mode, so `kltsim.declared_n` grades them and `klt yield` reports them
+unchanged (`sim/kltsim/edge_offset.py`; `run_offset_cm_band.py edge-build /
+edge-run / edge-smoke / edge-grade / edge-yield`). Bytes are in the artifact
+store; summaries: `campaigns/20261201-577-vcm-m050-n200.md` (0.55 V) and
+`campaigns/20261201-577-vcm-p050-n200.md` (0.65 V); `klt yield` reports and
+per-corner 3sigma upper-bound reports: `sim/klt-yield/campaigns/20261201-577-vcm-{m050,p050}-n200/`.
+
+| at 45/45 corners | 0.55 V (`vcm-m050`) | 0.65 V (`vcm-p050`) |
+|---|---|---|
+| attempted / corners with 200 usable | 200 each / **43** (199 at `tt_-40c_1.32v` mc12, `sf_-40c_1.20v` mc23: the #79 parent's two aborts, same draws) | 200 each / **43** (199 at `ff_27c_1.08v` mc75, `sf_125c_1.08v` mc114) |
+| corrected 3sigma range (mV) | 8.032 ... 10.909 | 8.377 ... 12.151 |
+| `klt yield`: `sufficient` / control `detected` | 45/45 / 45/45 | 45/45 / 45/45 |
+| binding corner, upper bound per corner 95 % / simultaneous 95 % (Bonferroni) | `ff_125c_1.08v`: 11.981 / 12.982 mV | `ff_125c_1.08v`: 13.333 / 14.438 mV |
+| corners with both bounds below 15 mV | 45/45 | 45/45 |
+| DR-0004 offset gate | **not met** (usable draws) | **not met** (usable draws) |
+
+The bound is one-sided chi-square on the population variance (the
+quantization variance subtracted after bounding), assuming independent normal
+draws; coverage is per corner at 95 % and, separately, simultaneous over the
+45 corners at 95 %. The engine flags every population as non-normal (the 3 mV
+staircase), so the bounds' calibration rests on that assumption. Both edges
+meet the yield and bound items of DR-0004's offset gate and miss the
+N >= 200 usable-draw item at two corners each; the short corners' bounds are
+indicative. The 0.55 V populations do not supersede #89 at its two corners
+(they reproduce the parent's aborts at the default stepping), so #89's 20 ps
+reruns remain the only complete populations there. Closing either edge needs a
+whole-population rerun under a tighter maximum step at N = 200.
