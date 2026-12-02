@@ -80,14 +80,6 @@ def git_state() -> dict:
             "git_dirty_outside_campaign": bool(status)}
 
 
-def plan_round(series: str, arm: str, k: int):
-    """Replay rounds 1..k-1 and return (searches, plan_for_round_k)."""
-    searches, done = replay(series, arm, upto=k - 1)
-    if done != k - 1:
-        raise SystemExit(f"{arm}: round {k - 1} is not complete (have {done}); run it first")
-    return searches, mem.build_plan(searches, k)
-
-
 def processes_with_work(searches, processes):
     out = []
     for proc in processes:
@@ -96,10 +88,10 @@ def processes_with_work(searches, processes):
     return out
 
 
-def plan_inputs(series: str, arm: str, k: int):
+def plan_inputs(series: str, arm: str, k: int, searches: dict[tuple, mem.PointSearch]):
     """(files, requests) for round k: [(path, bytes)], [(process, request_path, tag)]."""
     spec = ARMS[arm]
-    searches, plan = plan_round(series, arm, k)
+    plan = mem.build_plan(searches, k)
     first = k == 1
     step = mem.round_step_uv(k)
     rdir = round_dir(series, arm, k)
@@ -179,7 +171,7 @@ def run_round(series: str, arms: list[str], k: int, args) -> int:
         if not any(ps.active() for ps in searches.values()):
             print(f"{arm}: search finished before round {k}", file=sys.stderr)
             continue
-        files, reqs = plan_inputs(series, arm, k)
+        files, reqs = plan_inputs(series, arm, k, searches)
         if not kcli._commit_planned(files, argparse.Namespace(force=False), f"{arm} r{k}"):
             return 1
         for proc, req_path, tag in reqs:
