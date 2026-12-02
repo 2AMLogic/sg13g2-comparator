@@ -23,7 +23,7 @@ from harness import evidence_store as es
 REPO = "owner/repo"
 
 
-def fake_klt(store: dict, *, fail=None, corrupt=False, uri=None):
+def fake_klt(store: dict, *, fail=None, corrupt=False, uri=None, duplicate=False):
     """Emulate ``klt artifact put FILE --name N --manifest M --format json``.
     ``uri`` overrides the written uri (given the key) to emulate an old klt."""
 
@@ -47,6 +47,8 @@ def fake_klt(store: dict, *, fail=None, corrupt=False, uri=None):
         p = Path(manifest)
         m = json.loads(p.read_text()) if p.exists() else {"schema_version": 1, "entries": []}
         m["entries"].append(entry)
+        if duplicate:  # a klt that repeats its first entry
+            m["entries"].append(dict(m["entries"][0]))
         p.write_text(json.dumps(m))
         return subprocess.CompletedProcess(cmd, 0, json.dumps({"status": "stored"}), "")
 
@@ -125,9 +127,16 @@ class Writer(Base):
         for uri in (lambda k: f"{legacy}bucket/{k}", lambda k: f"https://host/{k}",
                     lambda k: f"artifact:/{k}", lambda k: k):
             with self.subTest(uri=uri("K")):
-                with self.assertRaisesRegex(es.StoreError, "uri is not artifact:<key>"):
+                with self.assertRaisesRegex(es.StoreError, "uri must be artifact:<key>"):
                     self.store_files(uri=uri)
                 self.assert_nothing_committed()
+
+    def test_duplicate_manifest_entry_from_klt_is_refused(self):
+        # The git-side checker rejects a repeated name; the writer must too,
+        # before installing either the manifest or the summary.
+        with self.assertRaisesRegex(es.StoreError, "duplicate name"):
+            self.store_files(duplicate=True)
+        self.assert_nothing_committed()
 
     def test_existing_manifest_or_summary_is_never_overwritten(self):
         self.mpath.parent.mkdir(parents=True)
