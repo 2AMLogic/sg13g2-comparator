@@ -294,8 +294,7 @@ class RunEdge(unittest.TestCase):
         for path, data in eo.plan_edge_inputs(LOW, self.out):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)
-        self.args = argparse.Namespace(part=None, force=False, retry_refused=0, retry_wait=7,
-                                       klt="klt", capacity_wait_s=600)
+        self.args = argparse.Namespace(part=None, force=False, klt="klt", capacity_wait_s=600)
         self.calls, self.backends, self.extras = [], [], []
         p = mock.patch.object(kcli, "_submit", self._submit)
         p.start()
@@ -439,8 +438,7 @@ class Resume(unittest.TestCase):
         for path, data in eo.plan_edge_inputs(LOW, self.out):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)
-        self.args = argparse.Namespace(part=None, force=False, retry_refused=0, retry_wait=7,
-                                       klt="klt", capacity_wait_s=600)
+        self.args = argparse.Namespace(part=None, force=False, klt="klt", capacity_wait_s=600)
         self.cmds = []
 
     def _klt(self, cmd, **kw):
@@ -575,6 +573,17 @@ class Runner(unittest.TestCase):
         with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
             rc = rcb.main(list(argv))
         return rc, out.getvalue(), err.getvalue()
+
+    def test_edge_submit_help_lists_only_supported_capacity_options(self):
+        for command in ("edge-run", "edge-smoke"):
+            with self.subTest(command=command):
+                out = io.StringIO()
+                with contextlib.redirect_stdout(out), self.assertRaises(SystemExit) as raised:
+                    rcb.main([command, "--help"])
+                self.assertEqual(raised.exception.code, 0)
+                self.assertIn("--capacity-wait-s", out.getvalue())
+                self.assertNotIn("--retry-refused", out.getvalue())
+                self.assertNotIn("--retry-wait", out.getvalue())
 
     def test_edge_build_then_refuses_a_conflicting_rebuild(self):
         campaign = self.root / "c"

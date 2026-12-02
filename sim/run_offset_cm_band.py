@@ -373,6 +373,11 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--retry-wait", type=int, default=120)
         p.add_argument("--force", action="store_true", help=argparse.SUPPRESS)
 
+    def edge_opts(p, root_help=None):
+        p.add_argument("--edge", required=True, choices=list(edge_offset.EDGE_NAMES))
+        p.add_argument("--campaign", required=True)
+        p.add_argument("--root", required=True, type=Path, help=root_help)
+
     b = sub.add_parser("build")
     b.add_argument("--series", required=True)
     b.add_argument("--condition", action="append", choices=names)
@@ -442,18 +447,13 @@ def main(argv: list[str] | None = None) -> int:
 
     eb = sub.add_parser("edge-build", help="issue #577: N = 200 offset inputs for one "
                         "DR-0004 band edge, staged for the stored-evidence workflow")
-    eb.add_argument("--edge", required=True, choices=list(edge_offset.EDGE_NAMES))
-    eb.add_argument("--campaign", required=True)
-    eb.add_argument("--root", required=True, type=Path,
-                    help="git-ignored scratch root (e.g. sim/.work/<name>); the campaign "
-                         "is staged as <root>/<campaign>")
+    edge_opts(eb, root_help="git-ignored scratch root (e.g. sim/.work/<name>); the campaign "
+                            "is staged as <root>/<campaign>")
     eb.set_defaults(func=cmd_edge_build)
 
     er = sub.add_parser("edge-run", help="issue #577: submit one edge's five parts to the "
                         "batch fleet, in parallel")
-    er.add_argument("--edge", required=True, choices=list(edge_offset.EDGE_NAMES))
-    er.add_argument("--campaign", required=True)
-    er.add_argument("--root", required=True, type=Path)
+    edge_opts(er)
     er.add_argument("--part", action="append", choices=edge_offset.part_tags())
     er.add_argument("--skip-existing", action="store_true")
     er.add_argument("--parallel", type=int, default=5,
@@ -461,8 +461,6 @@ def main(argv: list[str] | None = None) -> int:
     er.add_argument("--klt", default=default_klt)
     er.add_argument("--capacity-wait-s", type=int, default=edge_offset.CAPACITY_WAIT_S,
                     help="passed to klt sim as --wait-for-capacity on every submit")
-    er.add_argument("--retry-refused", type=int, default=0)
-    er.add_argument("--retry-wait", type=int, default=120)
     er.add_argument("--resume-job", default=None, metavar="JOB_ID",
                     help="recover one --part whose fleet job was Spot-reclaimed: keep the "
                          "interrupted envelope, re-run the same request with --resume")
@@ -470,28 +468,20 @@ def main(argv: list[str] | None = None) -> int:
 
     es = sub.add_parser("edge-smoke", help="issue #577: the N = 4 mismatch-on/off fleet "
                         "preflight at one edge's common mode, staged under smoke/")
-    es.add_argument("--edge", required=True, choices=list(edge_offset.EDGE_NAMES))
-    es.add_argument("--campaign", required=True)
-    es.add_argument("--root", required=True, type=Path)
+    edge_opts(es)
     es.add_argument("--klt", default=default_klt)
     es.add_argument("--capacity-wait-s", type=int, default=edge_offset.CAPACITY_WAIT_S)
-    es.add_argument("--retry-refused", type=int, default=0)
-    es.add_argument("--retry-wait", type=int, default=120)
     es.set_defaults(func=cmd_edge_smoke, force=False)
 
     eg = sub.add_parser("edge-grade", help="issue #577: declared-N grading of a staged "
                         "edge campaign")
-    eg.add_argument("--edge", required=True, choices=list(edge_offset.EDGE_NAMES))
-    eg.add_argument("--campaign", required=True)
-    eg.add_argument("--root", required=True, type=Path)
+    edge_opts(eg)
     kcli.add_report_pair_args(eg, "grading", "campaign")
     eg.set_defaults(func=cmd_edge_grade)
 
     ey = sub.add_parser("edge-yield", help="issue #577: klt yield report and the per-corner "
                         "3sigma upper-bound report for a staged edge campaign")
-    ey.add_argument("--edge", required=True, choices=list(edge_offset.EDGE_NAMES))
-    ey.add_argument("--campaign", required=True)
-    ey.add_argument("--root", required=True, type=Path)
+    edge_opts(ey)
     ey.add_argument("--yield-campaign", required=True,
                     help="new sim/klt-yield/campaigns/<id> (append-only)")
     ey.add_argument("--klt", default=os.environ.get("KLT_YIELD_CMD"),

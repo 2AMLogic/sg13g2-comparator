@@ -78,8 +78,6 @@ TARGET_3SIGMA_MV = 15.0
 #: the 45 corners of one edge (Bonferroni).
 CONFIDENCE = 0.95
 GRID_POINTS = 45
-#: Logical bench the stored bytes belong to (the CM-band study's home).
-STORED_BENCH = "comparator-offset-cm-band"
 #: Retry a part the fleet refuses for capacity (never for any other failure).
 CAPACITY_RETRY_WAIT_S = 300
 CAPACITY_RETRIES = 6
@@ -607,7 +605,8 @@ def corrected_3sigma_bounds(values: list[float], step_mv: float, alpha: float) -
     s = statistics.stdev(values)
     var_pop_hat = s * s * (n - 1) / n
     q = step_mv * step_mv / 12.0
-    sigma2_ucb = (n - 1) * s * s / chi2_quantile(alpha, n - 1)
+    chi2 = chi2_quantile(alpha, n - 1)
+    sigma2_ucb = (n - 1) * s * s / chi2
     return {
         "n": n,
         "mean_mv": statistics.fmean(values),
@@ -616,8 +615,8 @@ def corrected_3sigma_bounds(values: list[float], step_mv: float, alpha: float) -
         "quantization_variance_mv2": q,
         "corrected_3sigma_mv": 3.0 * math.sqrt(max(var_pop_hat - q, 0.0)),
         "corrected_3sigma_upper_mv": 3.0 * math.sqrt(max(sigma2_ucb - q, 0.0)),
-        "sigma_scale_upper": math.sqrt((n - 1) / chi2_quantile(alpha, n - 1)),
-        "chi2_quantile": chi2_quantile(alpha, n - 1),
+        "sigma_scale_upper": math.sqrt((n - 1) / chi2),
+        "chi2_quantile": chi2,
         "alpha": alpha,
         "confidence": 1.0 - alpha,
     }
@@ -682,10 +681,6 @@ def edge_statistics(pops: dict, step_mv: float, confidence: float = CONFIDENCE) 
 # --------------------------------------------------------------------------- #
 # the per-edge report
 # --------------------------------------------------------------------------- #
-
-
-def _point_label(pop) -> str:
-    return pop.point
 
 
 def _edge_report(out_dir: Path, cond: cmband.Condition, yield_dir: Path) -> dict:
