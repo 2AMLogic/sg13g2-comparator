@@ -5,6 +5,8 @@ ngspice, no network, nothing written under sim/."""
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
 import json
 import sys
 import tempfile
@@ -445,6 +447,115 @@ class RepeatByteIdentityTests(unittest.TestCase):
         rc, captured, _ = self.plan_repeat(commit_ok=True, write_envelope=True)
         self.assertEqual(rc, 0)                       # planned, then envelope-skip: no jobs
         self.assertEqual(len(captured), 2)
+
+
+class CliAndSubmissionTests(unittest.TestCase):
+    """Issue #601: CLI option gating and shared parallel submission helper."""
+
+    def test_repeat_rejects_build_only_before_planning_or_submitting(self):
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err), \
+             mock.patch.object(rm, "cmd_repeat", side_effect=AssertionError("cmd_repeat called")), \
+             mock.patch.object(rm, "submit", side_effect=AssertionError("submit called")), \
+             self.assertRaises(SystemExit) as raised:
+            rm.main(["repeat", "--series", SERIES, "--build-only"])
+        self.assertEqual(raised.exception.code, 2)
+        self.assertIn("--build-only", err.getvalue())
+
+    def test_submit_subcommands_reject_force(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for argv in (
+                ["auto", "--series", SERIES, "--force"],
+                ["round", "--series", SERIES, "--arm", "nominal", "--round", "1", "--force"],
+                ["repeat", "--series", SERIES, "--force"],
+            ):
+                with self.subTest(argv=argv):
+                    err = io.StringIO()
+                    with contextlib.redirect_stderr(err), \
+                         mock.patch.object(mem, "CAMPAIGNS_DIR", Path(tmp)), \
+                         mock.patch.object(rm.kcli, "_commit_planned",
+                                           side_effect=AssertionError("_commit_planned called")), \
+                         mock.patch.object(rm, "submit", side_effect=AssertionError("submit called")), \
+                         self.assertRaises(SystemExit) as raised:
+                        rm.main(argv)
+                    self.assertEqual(raised.exception.code, 2)
+                    self.assertIn("--force", err.getvalue())
+
+    def test_round_and_auto_build_only_keep_force_false_and_skip_submission(self):
+        seen_args = []
+        real_run_round = rm.run_round
+
+        def spy_run_round(series, arms, k, args):
+            seen_args.append(args)
+            return real_run_round(series, arms, k, args)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with mock.patch.object(mem, "CAMPAIGNS_DIR", root), \
+                 mock.patch.object(rm, "run_round", side_effect=spy_run_round), \
+                 mock.patch.object(rm, "submit", side_effect=AssertionError("submit called")):
+                rc_round = rm.main(["round", "--series", SERIES, "--arm", "control-short",
+                                    "--round", "1", "--build-only"])
+                err = io.StringIO()
+                with contextlib.redirect_stderr(err):
+                    rc_auto = rm.main(["auto", "--series", SERIES, "--arm", "control-short",
+                                       "--build-only"])
+            self.assertEqual(rc_round, 0)
+            self.assertEqual(rc_auto, 0)
+            self.assertTrue((root / SERIES / "control-short" / "round1" /
+                             "memory.mos_tt.request.json").is_file())
+            self.assertGreaterEqual(len(seen_args), 2)
+            for parsed in seen_args:
+                self.assertIs(parsed.build_only, True)
+                self.assertIs(parsed.force, False)
+
+    def test_shared_submit_jobs_passes_force_false_and_aggregates_exit_codes(self):
+        calls = []
+
+        def fake_submit(req_path, rdir, tag, args, extra):
+            calls.append((req_path.name, tag, args.force, hasattr(args, "build_only"), extra["arm"]))
+            return 3 if extra["round"] == 2 else 0
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for k in (1, 2):
+                rdir = root / SERIES / "nominal" / f"round{k}"
+                rdir.mkdir(parents=True)
+                (rdir / "memory.mos_tt.body.spice").write_bytes(b"* body\n.end\n")
+                (rdir / "memory.mos_tt.request.json").write_text(
+                    json.dumps(RepeatByteIdentityTests.INPUT_REQ, indent=2) + "\n", encoding="utf-8")
+            with mock.patch.object(mem, "CAMPAIGNS_DIR", root), \
+                 mock.patch.object(rm, "submit", side_effect=fake_submit):
+                rc = rm.main(["repeat", "--series", SERIES, "--parallel", "2"])
+        self.assertEqual(rc, 3)
+        self.assertEqual(calls, [
+            ("memory.mos_tt.request.json", "memory.mos_tt", False, False, "repeat"),
+            ("memory.mos_tt.request.json", "memory.mos_tt", False, False, "repeat"),
+        ])
+        self.assertTrue(callable(rm._submit_jobs))
+
+    def test_worker_refuses_envelope_created_after_planning_via_default_force_false(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            rdir = root / SERIES / "nominal" / "round1"
+            rdir.mkdir(parents=True)
+            (rdir / "memory.mos_tt.body.spice").write_bytes(b"* body\n.end\n")
+            (rdir / "memory.mos_tt.request.json").write_text(
+                json.dumps(RepeatByteIdentityTests.INPUT_REQ, indent=2) + "\n", encoding="utf-8")
+
+            def write_concurrent_envelope_then_submit(req_path, out_dir, tag, args, extra):
+                (out_dir / f"{tag}.envelope.json").write_text("{}", encoding="utf-8")
+                with mock.patch.object(rm.kcli.subprocess, "run",
+                                       side_effect=AssertionError("klt sim invoked")):
+                    return rm.kcli._submit(req_path, out_dir, tag, args, extra=extra)
+
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err), \
+                 mock.patch.object(mem, "CAMPAIGNS_DIR", root), \
+                 mock.patch.object(rm, "submit", side_effect=write_concurrent_envelope_then_submit):
+                rc = rm.main(["repeat", "--series", SERIES, "--parallel", "1"])
+        self.assertEqual(rc, 1)
+        self.assertIn("append-only", err.getvalue())
 
 
 if __name__ == "__main__":

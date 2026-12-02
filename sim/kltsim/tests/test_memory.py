@@ -332,6 +332,8 @@ class NetlistContractTests(unittest.TestCase):
         self.assertEqual(one["corners"]["supply_v"], {"vsup": [1.2]})
         self.assertEqual(one["corners"]["temperature_c"], [27])
         self.assertNotIn("monte_carlo", req)
+        with self.assertRaises(TypeError):
+            mem.compose_request(30.0, True, "b.spice", ["mos_tt"], round_no=1)
 
     def test_body_embeds_the_current_dut_with_its_hash(self):
         body = mem.compose_body(30.0, True, 10_000, self.tables, title="t")
@@ -375,8 +377,8 @@ class ReplayTests(unittest.TestCase):
                 break
             plan = mem.build_plan(searches, k)
             env = synthetic_env(plan, thresholds, self.KEY, first=(k == 1), **(kw if k == 1 else {}))
-            ex = mem.extract_round(env, 30.0, k == 1, plan)
-            mem.apply_round(searches, ex, k == 1)
+            ex = mem.extract_round(env, k == 1, plan)
+            mem.apply_round(searches, ex)
         return searches[self.KEY]
 
     def test_four_rounds_close_both_histories(self):
@@ -403,15 +405,15 @@ class ReplayTests(unittest.TestCase):
     def test_missing_corner_is_a_problem_not_a_pass(self):
         searches = mem.new_searches([self.KEY])
         plan = mem.build_plan(searches, 1)
-        ex = mem.extract_round({"corners": []}, 30.0, True, plan)
-        mem.apply_round(searches, ex, True)
+        ex = mem.extract_round({"corners": []}, True, plan)
+        mem.apply_round(searches, ex)
         self.assertIn("missing", searches[self.KEY].problem)
 
     def test_errored_corner_is_a_problem(self):
         searches = mem.new_searches([self.KEY])
         plan = mem.build_plan(searches, 1)
         env = {"corners": [_corner(*self.KEY, {}, status="error")]}
-        ex = mem.extract_round(env, 30.0, True, plan)
+        ex = mem.extract_round(env, True, plan)
         self.assertIn("status", ex[self.KEY]["problem"])
 
 
