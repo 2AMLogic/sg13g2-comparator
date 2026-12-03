@@ -293,7 +293,14 @@ its invocation, envelope and attempts. Inspect the cause of an interrupted
 job before submitting again. Preserve reruns as separate series.
 
 The report checks the committed input recipe, request and envelope hashes,
-fleet job and model identity before grading. It emits JSON on stdout,
+fleet job and model identity before grading. Each worker must report the
+pinned `cornerMOSlv.lib` digest and an executed SG13G2 release stamp for
+0.3.0. Replay accepts a klt store or SOURCES stamp containing the release
+version (`0.3.0` or `v0.3.0`) and checks its digest. A missing worker
+stamp or a conflicting comparison leaves the part unqualified. For each
+offset draw and control, replay checks the process seed, mismatch seed and
+ngspice seed against klt 0.9.2's expansion of that request's ordered PVT
+grid and sample index. The report emits JSON on stdout,
 including incomplete cells. Its exit status reports execution. Inspect the
 cell gates and `useful_component_uv` for the measurement outcome. The
 offset table includes the 3 mV bin counts. As a model diagnostic, compare

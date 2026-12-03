@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import math
-from collections import defaultdict
 from functools import lru_cache
 from itertools import product
 from pathlib import Path
@@ -99,7 +99,25 @@ def _draw(corner, uv):
     return bin_midpoint(levels)
 
 
-def _identities(corners, count):
+def _planned_seeds(corner_index, sample_index):
+    """klt 0.9.2's per-corner, mismatch-only seed expansion for this campaign."""
+
+    def derive(axis, first, second):
+        payload = f"{window.SEED}:{axis}:{first}:{second}".encode("ascii")
+        return (
+            int.from_bytes(hashlib.sha256(payload).digest()[:4], "big") % 2_147_483_647
+        )
+
+    process = derive("process", corner_index, "fixed")
+    mismatch = derive("mismatch", corner_index, sample_index)
+    return {
+        "process_seed": process,
+        "mismatch_seed": mismatch,
+        "seed": derive("rndseed", process, mismatch),
+    }
+
+
+def _identities(corners, count, corner_index):
     identities = [c.get("monte_carlo") for c in corners]
     if any(
         not isinstance(m, dict)
@@ -115,9 +133,20 @@ def _identities(corners, count):
     ):
         raise ValueError(f"expected {count} distinct draw indices and seeds")
 
+    for identity in identities:
+        index = identity["sample_index"]
+        for field, seed in _planned_seeds(corner_index, index).items():
+            if (
+                not cmband.valid_identity(identity.get(field))
+                or identity[field] != seed
+            ):
+                raise ValueError(
+                    f"draw {index} {field} differs from the planned seed {seed}"
+                )
 
-def _offset(corners, uv):
-    _identities(corners, window.ATTEMPTS)
+
+def _offset(corners, uv, corner_index):
+    _identities(corners, window.ATTEMPTS, corner_index)
     good, excluded = [], []
     for corner in corners:
         try:
@@ -234,6 +263,66 @@ def _residue(corner, uv):
     }
 
 
+def _check_worker_models(remote):
+    """Check the executed library and release on every worker used by this part."""
+    if not isinstance(remote, dict):
+        raise ValueError("missing fleet worker records")
+    jobs = remote.get("fleet", [remote])
+    if not isinstance(jobs, list) or not jobs:
+        raise ValueError("missing fleet worker records")
+    job_ids = [job["job_id"] for job in jobs]
+    if any(not isinstance(j, str) or not j.strip() for j in job_ids):
+        raise ValueError("missing fleet job ID")
+    if "fleet" in remote and (
+        job_ids != remote.get("job_ids") or len(set(job_ids)) != len(jobs)
+    ):
+        raise ValueError("inconsistent fleet job inventory")
+    for job in jobs:
+        worker = job.get("worker_environment")
+        if not isinstance(worker, dict) or worker.get("capture") != "ok":
+            raise ValueError("missing fleet worker environment capture")
+        pdk = worker["pdk"]
+        if (
+            pdk["variant"] != "ihp-sg13g2"
+            or pdk["models_staged"] is not False
+            or pdk["stamp_scope"] != "executed"
+            or worker.get("model_inputs")
+            or job.get("runner_model_inputs")
+        ):
+            raise ValueError(
+                "missing or conflicting worker PDK evidence for the installed models"
+            )
+        if (
+            job["runner_models_lib_sha256"] != window.MODEL_SHA
+            or job["models_lib_comparison"]["status"] != "match"
+        ):
+            raise ValueError("worker cornerMOSlv.lib digest missing or mismatched")
+
+        # klt hashes the store's version string or the normalized SOURCES text.
+        # A fetched-only client may have no comparable stamp. In that case the
+        # worker must still independently identify the executed release.
+        stamp = pdk["stamp_text"]
+        if not isinstance(stamp, str):
+            raise ValueError("missing executed worker PDK release stamp")
+        scheme = pdk["stamp_scheme"]
+        if scheme == "store-version-sha256" and stamp.startswith("store:"):
+            version = stamp.removeprefix("store:")
+        elif scheme == "sources-sha256":
+            version = stamp
+        else:
+            raise ValueError("unknown executed worker PDK release stamp")
+        digest = build.sha256_bytes(version.encode())
+        if version not in ("0.3.0", "v0.3.0") or pdk["stamp_sha256"] != digest:
+            raise ValueError("worker PDK release stamp does not identify SG13G2 0.3.0")
+        comparison = worker["pdk_stamp_comparison"]
+        if comparison["status"] != "match" and not (
+            comparison["status"] == "not_comparable"
+            and comparison.get("reason")
+            in ("scheme_differs", "client_stamp_unavailable")
+        ):
+            raise ValueError("conflicting worker PDK stamp comparison")
+
+
 def _load_part(out, tag, files, uv, stratum):
     """Rebuild the planned inputs and bind the invocation and fleet result to them."""
     req_path = out / (tag + ".request.json")
@@ -272,10 +361,11 @@ def _load_part(out, tag, files, uv, stratum):
         or env["netlist_sha256"] != sha
         or env["engine"] != "ngspice"
         or env["engine_version"] != "47"
+        or env["models_lib_sha256_scope"] != "client"
         or env["models_lib_sha256"] != window.MODEL_SHA
-        or not env["remote"]["job_id"]
     ):
-        raise ValueError("fleet job, body, simulator or PDK identity mismatch")
+        raise ValueError("body, simulator or client model identity mismatch")
+    _check_worker_models(env["remote"])
     if "monte_carlo" in request:
         measured = env.get("monte_carlo") or {}
         if any(
@@ -287,7 +377,12 @@ def _load_part(out, tag, files, uv, stratum):
     if inv.get("exit_code") not in (0, 3, 4):
         raise ValueError("invocation did not produce graded results")
     expected = request["corners"]
-    by_key = defaultdict(list)
+    # klt 0.9.2 expands process, zipped supply rails, then temperature.
+    # Indices restart for each process-split request and each stratum.
+    planned = product(
+        expected["process"], expected["supply_v"]["vsup"], expected["temperature_c"]
+    )
+    by_key = {key: (index, []) for index, key in enumerate(planned)}
     for c in data["corners"]:
         if not isinstance(c, dict) or not isinstance(c.get("supply_v"), dict):
             raise ValueError(f"malformed corner in {tag}")
@@ -303,14 +398,14 @@ def _load_part(out, tag, files, uv, stratum):
             or (c.get("monte_carlo") is not None) != ("monte_carlo" in request)
         ):
             raise ValueError(f"unexpected corner in {tag}: {c.get('corner_id')}")
-        by_key[proc, v, temp].append(c)
+        by_key[proc, v, temp][1].append(c)
     return by_key
 
 
 def _control(points, uv):
     for section in ("mos_tt_mismatch", "mos_tt"):
-        corners = points.get((section, 1.2, 27), [])
-        _identities(corners, 4)
+        corner_index, corners = points[section, 1.2, 27]
+        _identities(corners, 4, corner_index)
         values = [_draw(c, uv) for c in corners]
         if (len(set(values)) > 1) != section.endswith("_mismatch"):
             raise ValueError(f"four-draw control has unexpected spread in {section}")
@@ -349,11 +444,11 @@ def point_table(root: Path, uv: int, intermediate=False):
             try:
                 if tag in errors:
                     raise ValueError(errors[tag])
-                corners = parts[tag].get((section, v, t), [])
+                corner_index, corners = parts[tag][section, v, t]
                 if not corners:
                     raise ValueError(f"missing cell in {tag}")
                 if name == "offset":
-                    row[name] = calc(corners, uv)
+                    row[name] = calc(corners, uv, corner_index)
                     if "offset-control" in errors:
                         row[name]["problem"] = errors["offset-control"]
                         row[name]["numeric_gate"] = False
