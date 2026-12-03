@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import re
 from functools import lru_cache
 from itertools import product
 from pathlib import Path
@@ -281,6 +282,24 @@ def _check_worker_models(remote):
         worker = job.get("worker_environment")
         if not isinstance(worker, dict) or worker.get("capture") != "ok":
             raise ValueError("missing fleet worker environment capture")
+        # The aggregate engine_version is the last shard's; klt keeps each
+        # worker's own banner, so every worker must identify ngspice 47.
+        simulator = worker.get("simulator")
+        banner = (
+            simulator.get("version_banner") if isinstance(simulator, dict) else None
+        )
+        found = (
+            re.search(r"ngspice-(\d+)(?!\d)", banner)
+            if isinstance(banner, str)
+            else None
+        )
+        if (
+            not isinstance(simulator, dict)
+            or simulator.get("version_probe") != "ok"
+            or not found
+            or found.group(1) != "47"
+        ):
+            raise ValueError("worker ngspice version missing or not the planned 47")
         pdk = worker["pdk"]
         if (
             pdk["variant"] != "ihp-sg13g2"

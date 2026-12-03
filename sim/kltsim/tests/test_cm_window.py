@@ -288,6 +288,10 @@ class ReportReplay(unittest.TestCase):
             "models_lib_comparison": {"status": "match"},
             "worker_environment": {
                 "capture": "ok",
+                "simulator": {
+                    "version_banner": "** ngspice-47 : Circuit level simulation\n",
+                    "version_probe": "ok",
+                },
                 "pdk": {
                     "variant": "ihp-sg13g2",
                     "stamp_scope": "executed",
@@ -380,6 +384,17 @@ class ReportReplay(unittest.TestCase):
                 {"status": "not_comparable", "reason": "worker_stamp_unavailable"},
             ),
             (("worker_environment",), None),
+            (("worker_environment", "simulator"), None),
+            (("worker_environment", "simulator", "version_probe"), "failed"),
+            (("worker_environment", "simulator", "version_banner"), None),
+            (
+                ("worker_environment", "simulator", "version_banner"),
+                "** ngspice-46 : Circuit level simulation\n",
+            ),
+            (
+                ("worker_environment", "simulator", "version_banner"),
+                "** ngspice-470 : Circuit level simulation\n",
+            ),
         ]:
             with self.subTest(path=path, value=value):
                 job = self.worker()
@@ -400,6 +415,16 @@ class ReportReplay(unittest.TestCase):
         fleet["job_ids"].append("missing-job")
         self.assertFalse(check(fleet)["numeric_gate"])
         fleet["job_ids"].pop()
+        # klt reports the last shard's version for the aggregate; a stale
+        # version-46 worker must still withhold qualification (aggregate 47).
+        old = self.worker()
+        old["job_id"] = "klt-sim-old"
+        old["worker_environment"]["simulator"]["version_banner"] = "** ngspice-46 : x\n"
+        mixed = {
+            "fleet": [old, self.worker()],
+            "job_ids": ["klt-sim-old", "klt-sim-test"],
+        }
+        self.assertFalse(check(mixed)["numeric_gate"])
         del shard["runner_models_lib_sha256"]
         self.assertFalse(check(fleet)["numeric_gate"])
 
