@@ -119,14 +119,14 @@ DR-0002 bounds.
 
 | Row (DR-0002 bound, unchanged) | Baseline, 12 µm pair | Candidate, 8 µm pair (`full_w8_l034`) |
 |---|---|---|
-| 4a Q_kick, Target ≤ 25 fC/side | **FAIL** — 23.58 … 31.46 fC, binding `ff_125c_1.32v` (31.46); **39/45 corners over** (envelope 6 pass / 39 fail / 0 error) | **PASS** — 15.65 … 21.2 fC, same binding corner (21.2); **45/45 under** (envelope 45 pass / 0 fail / 0 error). Margin 3.8 fC at the binding corner. Stretch ≤ 8 fC still FAIL both. |
+| 4a peak injected charge at 1 kΩ / 100 fF, Target ≤ 25 fC/side | **FAIL** — 23.58 … 31.46 fC, binding `ff_125c_1.32v` (31.46); **39/45 corners over** (envelope 6 pass / 39 fail / 0 error) | **PASS** — 15.65 … 21.2 fC, same binding corner (21.2); **45/45 under** (envelope 45 pass / 0 fail / 0 error). Margin 3.8 fC at the binding corner. Stretch ≤ 8 fC still FAIL both. |
 | 1 offset 3σ, Target ≤ 15 mV (MC N = 60/point, shipped mismatch models) | PASS — 6.913 … 12.09 mV, binding `ff_125c_1.08v` | **PASS but thinner** — 8.955 … 13.93 mV, binding moves to `tt_125c_1.08v`; **45/45 points valid**, 1.07 mV under the Target. Stretch ≤ 8 mV FAIL both. **Not statistically resolved at this N** — see "Row 1 caveat" below. |
 | 2 noise, Target ≤ 1 mV rms grid mean (probit, N = 80/rung) | FAIL — grid mean 1.289 mV rms (same injected 36.27 nV/√Hz density, `vn_na=5.735e-3`, `vn_ts=2e-11`) | **FAIL; difference from baseline unresolved** — grid mean 1.338 mV rms (vs 1.289) at the same injected 36.27 nV/√Hz density (`vn_na=5.735e-3`, `vn_ts=2e-11` in both committed bodies; worst point `ff_125c_1.08v`, 1.764). The grade's shared-draw caveat (1669/3600 samples repeat a raw draw at another grid point) applies as documented. The geometry study declines to infer a trend from the 3.8 % difference (sampling scatter, shared noise draws across corners). The injected density is the 12 µm front end's, not the 8 µm pair's own; the **TT-density projection** (not a measured grid result) is **1.555 mV rms** — see "Row 2 caveat" below. |
-| 3a / 3b / 3c decision time, τ, 0.1 mV overdrive | PASS | PASS — 0.8664 ns / 168.7 ps / 1.705 ns worst (`ss_125c_1.32v`, `ss_-40c_1.08v`, `ss_-40c_1.08v`); all 45/45 valid |
-| 4b residue, Target ≤ 100 µV | PASS | PASS — worst 10.29 µV (`ss_-40c_1.20v`), 45/45 valid |
-| 4c input excursion (reporting only, unbounded) | 87.66 … 143.3 mV | 62.74 … 96.03 mV (improved) |
+| 3a / 3b / 3c strobe-to-decision time at 50 mV, regeneration τ, strobe-to-decision time at 0.1 mV | PASS | PASS — 0.8664 ns / 168.7 ps / 1.705 ns worst (`ss_125c_1.32v`, `ss_-40c_1.08v`, `ss_-40c_1.08v`); all 45/45 valid |
+| 4b differential residue at 30 ns, 1 GΩ / 1 pF, Target ≤ 100 µV | PASS | PASS — worst 10.29 µV (`ss_-40c_1.20v`), 45/45 valid |
+| 4c peak single-ended excursion at 1 kΩ / 100 fF (reporting only, unbounded) | 87.66 … 143.3 mV | 62.74 … 96.03 mV |
 | 5a PVT coverage | PASS | **PASS** — regeneration, kickback, offset_mc and transient_noise all exercised over the full grid, per the candidate's own grade (the sizesweep roll-up cannot report Row 5a; #447) |
-| 5b average power, Stretch ≤ 20 µW (no Target) | FAIL — worst 38.78 µW | FAIL — worst 37.61 µW (unchanged in meaning) |
+| 5b average power at 33.3 MHz including the tail-bias reference, Stretch ≤ 20 µW (no Target) | FAIL — worst 38.78 µW | FAIL — worst 37.61 µW, or 1.13 pJ/decision at one decision per clock |
 
 **Earlier geometry and bias finalists.** Of the three 45-point geometry
 finalists, `w8_l034` is the only one that keeps Row 1 passing:
@@ -181,10 +181,16 @@ fixed-injection measurement grades Row 2. The timing cost binds at
 
 **Adopt now (ratify this record).**
 
-- Row 4a's Target is met at 45/45 on schematic evidence; T1 item 5 loses its
-  `sim__corner__failed_count = 39` Row 4a blocker. Item 5 still grades
-  `unmet` while Row 2 fails, and item 8 stays blocked on Row 2 — adopting
-  does not unblock T1 by itself.
+- The 8 µm schematic meets Row 4a at 45/45 corners. Ratification authorizes
+  #481. The [committed signoff report](../../manifests/t1-signoff-report.json)
+  still grades item 5 against the 12 µm kickback envelope with 39 failed
+  corners. Clearing that blocker requires #481 to verify the implemented
+  design, pin its passing kickback envelope and regenerate signoff. Item 5
+  remains unmet while its declared coverage gaps for Rows 1, 2 and 5a
+  persist. Item 8 likewise
+  retains the baseline Row 4a and Row 2 failures until #481 produces and
+  pins fresh characterization and regenerates signoff. If that report
+  confirms the schematic grades, Row 4a clears and Row 2 still blocks item 8.
 - The schematic Row 4a margin is 3.8 fC (15.2 % of Target). The existing
   12 µm layout's 45-corner PEX comparison reports raw input excursions,
   including a median −7.8 % change in the positive excursion. On GF180,
@@ -202,8 +208,8 @@ fixed-injection measurement grades Row 2. The timing cost binds at
   measured density is **1.555 mV rms** (+20.6 % over 1.289; "Row 2 caveat");
   it is a projection, not a grid measurement.
   Both bounds stay as ratified.
-- The GDS hash changes. #61's extracted evidence is tied to the current
-  layout hash: its remaining extracted PVT and Monte-Carlo grids are
+- Implementing the resize changes the GDS hash. #61's extracted evidence
+  is tied to the current layout hash. Its remaining extracted PVT and Monte-Carlo grids are
   superseded and must re-run on the adopted layout (earlier records stay
   committed, marked superseded — append-only evidence is not deleted).
   #481 then owns: schematic + netlist regeneration, layout regeneration,
@@ -242,44 +248,47 @@ A decision to defer keeps #481 parked.
 
 ## Caveats the operator should weigh
 
-**Row 1 caveat — the PASS is not resolved at N = 60.** The 1.07 mV margin is
-smaller than the row's own ratified σ precision for this bench (±9.1 % at
-N = 60, i.e. about ±1.27 mV on the 13.93 mV binding value, stated in the
-cited `grading.json` `statistical_basis`), and the maximum over 45 points
-biases the worst-point estimate upward. At the binding point `tt_125c_1.08v` the corrected 3σ is 13.9297 mV. The
-grade's reported-not-graded `klt_sigma_window` endpoint of **15.0896 mV**
-(status `fail`, margin −0.0896 mV; `full_w8_l034/grading.json`) is the
-sample mean (0.8001 mV) plus three raw sample standard deviations
-(14.2895 mV), not an interval on the corrected 3σ. The Clopper–Pearson
-interval in the cited `klt yield` methodology covers the fraction of
-individual draws inside ±15 mV, a different quantity, so it does not assess
-this margin. "PASS but thinner" must not be read as comfortable headroom.
-To resolve it, #481 must report uncertainty on the corrected 3σ at every
-corner (per-corner and simultaneous upper bounds, as in the worked example
-in `full_w8_l034/grading.json`) and assess the worst corner against 15 mV.
-No such report exists for the 8 µm pair (the
-[`20261010-n200`](../../sim/klt-yield/campaigns/20261010-n200/index.md)
-population is the 12 µm pair's). Adopting commits to a pair whose Row 1
-pass is unconfirmed; #481's result may show Row 1 failing.
+**Row 1 caveat — the N = 60 grade leaves compliance unresolved.** At
+`tt_125c_1.08v`, the worst observed corner, the 8 µm pair's corrected 3σ
+is 13.9297 mV against 15 mV. Its 1.07 mV margin is smaller than the bench's
+stated σ precision of ±9.1 % (about ±1.27 mV here). The grade also reports
+a raw sample-window endpoint of 15.0896 mV, the sample mean (0.8001 mV)
+plus three times the Bessel-corrected sample standard deviation (4.76317 mV).
+That window fails its own check by 0.0896 mV. The separate Clopper–Pearson
+yield interval describes the fraction of draws inside ±15 mV.
+[8 µm candidate grade and sample statistics](../../sim/klt-corner-verification/campaigns/20261009-issue92/full_w8_l034/grading.json)
 
-**Row 2 caveat — the bench density is the 12 µm front end's.** The Row 2 bench
-injects an external `trnoise()` source (`vn_na=5.735e-3`, `vn_ts=2e-11`,
-36.27 nV/√Hz, white, mismatch off), which is the 12 µm front end's measured
-input-referred density; device noise is not simulated, and the
-reduced-model pair `XM1A`/`XM2A` in the bench bodies stays 12 µm. The 8 µm
-override therefore changes only the latch's decision bandwidth in that
-bench, not the injected density. Measured on the 8 µm front end
-([`pvt-batch.md`](../../sim/comparator-preamp-noise/reports/20261120-issue477/pvt-batch.md),
-"Nominal recalibration"), the input-referred density at TT is
-**42.16 nV/√Hz vs 36.27** (+16.2 %; gain falls 1.639 → 1.434 V/V), and the
-nominally recalibrated TT-density projection of the grid mean is **1.555 mV rms vs 1.289 committed**
-(+20.6 %), not the 1.338 the bench reports (+3.8 %). The recalibration is a
-TT-density projection held constant across the 45 decision bandwidths — a
-characterization. The report found the 8 µm pair's density was 16–17 %
-higher at each of the four measured points. DR-0034 calls for measuring and
-injecting each candidate's own density at each PVT point as a separate
-characterization. The operator should weigh the 1.555 mV TT-density
-projection alongside the measured FAIL (1.338 mV rms).
+For this record we applied the 12 µm edge report's interval method to those
+8 µm sample statistics. Assuming independent, identically distributed normal
+draws within the corner, we bounded the variance with a one-sided χ² limit
+(59 degrees of freedom), then subtracted the 3 mV staircase's quantization
+variance before computing 3σ. The **95% upper bound is 16.67 mV** at this
+corner (α = 0.05). With a Bonferroni adjustment for simultaneous 95%
+coverage over 45 corners (α = 0.05/45), the upper bound **at the same
+corner is 19.46 mV**. Both exceed 15 mV. Under #481 the implemented 8 µm
+pair needs its own N = 200 offset population, per-corner and simultaneous
+upper bounds at every corner, and a comparison of the worst bound with
+15 mV. [12 µm edge report, interval method](../../sim/klt-yield/campaigns/20261201-577-vcm-p050-n200/edge-report.md#interval-method)
+
+**Row 2 caveat — both benches fix the injection at 36.27 nV/√Hz.** Each
+bench sets `vn_na=5.735e-3` and `vn_ts=2e-11` for three external white
+`trnoise()` sources, one per whole-latch `comparator_dut` instance at
+−1, 0 and +1 mV overdrive, with mismatch off. Those parameters set the
+density to the 12 µm front end's TT calibration for both grids. The bench
+defines the 12 µm `comparator_dut_analog` submodel but never instantiates
+it in this signal path. The measured grid means are **1.289 mV rms** for
+the 12 µm pair and **1.338 mV rms** for the 8 µm pair. Both fail the
+1.0 mV rms Target. Sampling scatter and shared draws across corners leave
+the 3.8 % difference unresolved. [Candidate transient-noise bench](../../sim/klt-corner-verification/campaigns/20261009-issue92/full_w8_l034/transient_noise.body.spice)
+
+The separate front-end study measured TT densities of 36.27 and
+42.16 nV/√Hz for the 12 and 8 µm pairs, respectively, as the gain fell
+from 1.639 to 1.434 V/V. Scaling the 8 µm
+grid mean by 42.16/36.27 gives a **TT-density projection of 1.555 mV rms**.
+This uses a single density across all 45 decision bandwidths. The four
+measured front-end points each showed a 16–17 % density increase. DR-0034
+calls for measuring and injecting each candidate's own density at each
+PVT point as a separate characterization. [Front-end density study and nominal recalibration](../../sim/comparator-preamp-noise/reports/20261120-issue477/pvt-batch.md)
 
 **Scope caveat — a second input-pair copy.** `design/comparator.spice`
 carries the pair twice: `XM1`/`XM2` (the whole-latch `comparator` /
@@ -302,8 +311,8 @@ reduction is only 1.26× so the departure is defensible, but the offset
 margin that DR-003 says collapses is exactly what thins to 1.07 mV above.
 The GF180 study protected offset and noise by adding cascodes to isolate
 the input-pair drains in its 3.3 V preamp. SG13G2's 1.2 V DR-0001 latch
-has no such preamp. The measured option here retains that topology and
-pays the offset and noise costs quantified above. [GF180 DR-0004](https://github.com/2AMLogic/gf180-comparator/blob/667da3a7d2c45c4bd845f1eb5315579358e04994/spec/decision-records/DR-0004-preamp-input-cascode-kickback.md)
+has no such preamp. The SG13G2 pair-only option retains that topology,
+with a 13.93 mV observed offset maximum and a measured Row 2 FAIL. [GF180 DR-0004](https://github.com/2AMLogic/gf180-comparator/blob/667da3a7d2c45c4bd845f1eb5315579358e04994/spec/decision-records/DR-0004-preamp-input-cascode-kickback.md)
 
 ## What this record does not do
 
