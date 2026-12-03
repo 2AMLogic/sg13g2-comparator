@@ -23,7 +23,7 @@
   `manifests/` changes** — the build is
   [#481](https://github.com/2AMLogic/sg13g2-comparator/issues/481), parked
   pending exactly this record.
-- **Date**: 2026-11-21
+- **Date**: 2026-11-21, revised 2026-12-03 after the Row 2 studies
 - **Decided by**: Builder agent, issue
   [#476](https://github.com/2AMLogic/sg13g2-comparator/issues/476),
   drafting only. The adoption decision itself is the operator's (see "The
@@ -65,7 +65,7 @@ corners exceed the ratified ≤ 25 fC/side Target** (and 45/45 exceed the
 8 fC Stretch). That miss is T1 item 5's `sim__corner__failed_count = 39`
 blocker and one of item 8's two blocking rows.
 
-Two measured studies exist on top of that baseline, and neither was adopted:
+The original sizing proposal drew on two studies:
 
 1. **Geometry sweep** (#92 / PR #121, campaign
    [`20261009-issue92`](../../sim/klt-corner-verification/campaigns/20261009-issue92/sizesweep.md)):
@@ -84,26 +84,28 @@ Two measured studies exist on top of that baseline, and neither was adopted:
    least one aborted mismatch draw leaving Row 1 incomplete (1, 2 and 1
    affected points respectively; see the finalist paragraph below).
 
-The operator's 2026-10-15 ruling on #92 chose the further-study option and
-left adoption open. `ROADMAP.md` still lists "Adopt a resized input pair"
-under *Later*, gated on exactly the question below.
+The operator's 2026-10-15 ruling on #92 authorized further study and
+reserved adoption. That study is now complete. On the 18-point grid,
+adding 1, 2 or 4 fF per side at the integration nodes of the 10 µA
+`ib10_sw20lat6` control gave noise means of 1.041, 1.022 and 1.025 mV rms,
+respectively. All three met the 2.0 ns Row 3c screen and missed the 1.0 mV
+noise screen. None advanced to 45 points. Other capacitances were untested.
+[Capacitance screen](../../sim/klt-corner-verification/campaigns/20261121-issue497/capacitance-r2.md)
+Of four matched PMOS load widths, only `w10` advanced to a full grade.
+See the [Phase 2 comparison](../../sim/klt-corner-verification/campaigns/20261126-issue479-comparison.md).
 
-Every number in this record was re-read from the cited committed artifact,
-not copied from the issue text.
+[DR-0034](0034-row2-noise-design-direction.md), ratified by the merge of
+[PR #570](https://github.com/2AMLogic/sg13g2-comparator/pull/570), keeps
+DR-0001 and selects the load-width and bias investigation, with `w10` as
+its measured reference. Sizing adoption remains the operator's decision.
 
 ## The question this record puts to the operator
 
-**Adopt the 8 µm / 0.34 µm input pair at the existing 20 µA bias now, for
-kickback alone, while Row 2 (input-referred noise) remains open — or keep
-the 12 µm pair until the Row 2 direction (#477 → #479 → #480) lands?**
-
-None of the candidates tested so far closes Row 2: the 8 µm pair and the
-three bias/latch finalists all miss it. That does not rule out every
-option within the DR-0001 topology, for example the integration-node
-capacitance option that #479 still plans to investigate. Adopting now is
-therefore deliberately adopting a design that still fails one ratified
-Target row. That trade is the operator's to make; this
-record only frames it with the measured evidence and both costs.
+**Adopt the 8 µm / 0.34 µm pair alone at 20 µA for kickback now, pursue a
+separate adoption record for the same pair in the 10 µA `w10` design, or
+keep the 12 µm pair while further Row 2 work proceeds?** Only the first
+choice leads to ratification of this proposal and releases #481 on merge.
+Every design with a full-grid grade still fails the 1.0 mV rms Row 2 Target.
 
 ## The measured evidence
 
@@ -126,7 +128,7 @@ DR-0002 bounds.
 | 5a PVT coverage | PASS | **PASS** — regeneration, kickback, offset_mc and transient_noise all exercised over the full grid, per the candidate's own grade (the sizesweep roll-up cannot report Row 5a; #447) |
 | 5b average power, Stretch ≤ 20 µW (no Target) | FAIL — worst 38.78 µW | FAIL — worst 37.61 µW (unchanged in meaning) |
 
-**Why this candidate and not the others.** Of the three 45-point geometry
+**Earlier geometry and bias finalists.** Of the three 45-point geometry
 finalists, `w8_l034` is the only one that keeps Row 1 passing:
 `w6_l034` fails Row 1 outright (worst 15.79 mV at `ff_125c_1.08v`, 9 of 45
 points over the Target, 45/45 valid) and `w8_l020` fails it worse (worst
@@ -145,8 +147,35 @@ require re-running every errored unit (two for `ib10_sw20lat6`) with the
 recorded seeds and showing the incomplete rows complete.
 
 The 18-point screen numbers (e.g. `w8_l020` at 15.1 fC, `w6_l034` at
-15.97 fC at the binding corner) are screening only, mismatch off, and carry
-no Row 1/2 verdict; no number above rests on them.
+15.97 fC at the binding corner) used mismatch off. The Row 1 and Row 2
+verdicts above come from the full-grid grades.
+
+### The full-grid alternative on the same input pair
+
+In `w10`, 10 µm is the PMOS **load** width. Both candidates use the
+8 µm / 0.34 µm input pair. Relative to the pair-only proposal, `w10`
+widens XM3/XM4 from 3 to 6 µm and XM5/XM6 from 3 to 10 µm, narrows XMSW
+from 40 to 20 µm and lowers `dut_ib` from 20 to 10 µA. The comparison
+therefore measures the combined changes. The grades also use different
+simulator versions (ngspice 46 for `w8_l034`, 47 for `w10`).
+
+| Schematic result over 45 PVT points | Pair only, `w8_l034` | Load/bias finalist, `w10` |
+|---|---:|---:|
+| Row 1 worst offset 3σ, Target ≤ 15 mV | 13.93 | 13.37 |
+| Row 2 measured noise, grid mean at 36.27 nV/√Hz, Target ≤ 1.0 mV rms | 1.33778 (FAIL) | 1.04143 (FAIL) |
+| Row 2 projected noise at each design's TT density, mV rms | 1.555 | 0.96930 |
+| Row 3a worst decision time at 50 mV, Target ≤ 1.5 ns | 0.8664 | 1.188 |
+| Row 3c worst decision time at 0.1 mV, Target ≤ 2.0 ns | 1.705 | 1.977 |
+| Row 4a worst injected charge, Target ≤ 25 fC/side | 21.2 | 19.76 |
+| Row 5b worst average power, Stretch ≤ 20 µW | 37.61 | 25.67 |
+
+The [`w10` grade](../../sim/klt-corner-verification/campaigns/20261121-issue498/full_w10/grading.md)
+has 45/45 valid offset points at N = 60 and preserves every Target the
+pair-only design passes. Both exceed the power Stretch. At its own TT
+density of 33.758 nV/√Hz, `w10` projects below 1.0 mV rms. Only the
+fixed-injection measurement grades Row 2. The timing cost binds at
+`ss_-40c_1.08v`, where `w10` has 23 ps of Row 3c headroom against
+295 ps for the pair-only design.
 
 ## Cost of each answer
 
@@ -156,6 +185,14 @@ no Row 1/2 verdict; no number above rests on them.
   `sim__corner__failed_count = 39` Row 4a blocker. Item 5 still grades
   `unmet` while Row 2 fails, and item 8 stays blocked on Row 2 — adopting
   does not unblock T1 by itself.
+- The schematic Row 4a margin is 3.8 fC (15.2 % of Target). The existing
+  12 µm layout's 45-corner PEX comparison reports raw input excursions,
+  including a median −7.8 % change in the positive excursion. On GF180,
+  routing parasitics increased the nominal positive excursion by 32 %.
+  Neither excursion measurement establishes injected charge on a resized
+  SG13G2 layout. Its Row 4a margin needs a direct post-layout charge
+  measurement. [SG13G2 extracted grid](../../sim/comparator-pex/reports/batch-extracted-grid.kickback.20261031.md)
+  · [GF180 kickback evidence](https://github.com/2AMLogic/gf180-comparator/blob/667da3a7d2c45c4bd845f1eb5315579358e04994/spec/evidence-ledger.md#kickback)
 - Row 1 margin thins from 2.91 mV to **1.07 mV** under the 15 mV Target
   (not statistically resolved; see "Row 1 caveat"), and Row 2's bench grid
   mean worsens 1.289 → 1.338 mV rms against the unchanged 1.0 mV Target.
@@ -174,10 +211,18 @@ no Row 1/2 verdict; no number above rests on them.
   [`20261010-n200`](../../sim/klt-yield/campaigns/20261010-n200/index.md)
   population was measured on the 12 µm pair), a re-minted characterization
   report, and the manifest repins.
-- If the Row 2 direction (#477 → #479 → #480) later re-opens DR-0001 — a
-  topology change — the regenerated layout, grids, yield and
-  characterization are redone again. That is the risk of adopting before
-  the noise question is settled.
+- This proposal isolates the pair change and preserves 295 ps of schematic
+  Row 3c headroom. DR-0034 keeps the topology and `w10` keeps the same
+  pair. Adopting a different latch, switch and bias later would still
+  require another layout and another round of verification.
+
+**Pursue `w10` now.** A separate adoption record could weigh its better
+offset, noise, kickback and power against the 23 ps timing margin and its
+larger layout change. Choosing it first could avoid regenerating and
+qualifying two layouts in succession. It would still need extracted
+timing and charge verification, new corner and yield evidence, and
+characterization on its own layout. This choice leaves this PR unmerged
+and #481 parked pending separate authorization for that sizing.
 
 **Wait (defer; keep the 12 µm pair).**
 
@@ -187,12 +232,9 @@ no Row 1/2 verdict; no number above rests on them.
 - No layout churn: #61's extracted evidence stays valid, and no
   layout/DRC/LVS/yield/characterization work is spent on a geometry that a
   later noise decision might change.
-- The Row 2 workstream (#477, very-important and open, then #479, #480) may
-  deliver a direction that changes the input pair anyway, or re-opens the
-  topology — the bias/latch finalists measured on the 8 µm base remain
-  available if it instead confirms this sizing. On the committed
-  recalibration the best of them (`ib10_sw20lat6`) projects 1.112 mV rms
-  against `w8_l034`'s 1.555 mV, though it is Row 1 INCOMPLETE (above).
+- The operator can wait for a sizing that meets Row 2 or for further
+  evidence on `w10`'s timing margin. DR-0034 supplies the direction for
+  that work. The current 12 µm layout remains the reference in the interim.
 
 A decision to defer keeps #481 parked.
 
@@ -228,11 +270,11 @@ bench, not the injected density. Measured on the 8 µm front end
 nominally recalibrated grid mean is **1.555 mV rms vs 1.289 committed**
 (+20.6 %), not the 1.338 the bench reports (+3.8 %). The recalibration is a
 TT-density projection held constant across the 45 decision bandwidths — a
-characterization, not a compliance figure — and the per-candidate PVT
-re-measurement remains open in #477. Direction and rough size are
-consistent with the PVT densities in the same report (16–17 % higher at each
-of the four measured points). Row 2 fails either way; the operator's
-adopt-vs-wait trade should use 1.555 mV.
+characterization. The report found the 8 µm pair's density was 16–17 %
+higher at each of the four measured points. DR-0034 calls for measuring and
+injecting each candidate's own density at each PVT point as a separate
+characterization. The operator should weigh the 1.555 mV projection
+alongside the measured FAIL.
 
 **Scope caveat — a second input-pair copy.** `design/comparator.spice`
 carries the pair twice: `XM1`/`XM2` (the whole-latch `comparator` /
@@ -253,6 +295,10 @@ declined it because closing its 29× gap needed `W_in` ≈ 0.35 µm, where the
 offset row's Pelgrom basis (σ ∝ 1/√(W·L)) collapses first. Here the required
 reduction is only 1.26× so the departure is defensible, but the offset
 margin that DR-003 says collapses is exactly what thins to 1.07 mV above.
+The GF180 study protected offset and noise by adding cascodes to isolate
+the input-pair drains in its 3.3 V preamp. SG13G2's 1.2 V DR-0001 latch
+has no such preamp. The measured option here retains that topology and
+pays the offset and noise costs quantified above. [GF180 DR-0004](https://github.com/2AMLogic/gf180-comparator/blob/667da3a7d2c45c4bd845f1eb5315579358e04994/spec/decision-records/DR-0004-preamp-input-cascode-kickback.md)
 
 ## What this record does not do
 
@@ -272,6 +318,7 @@ market-key review, neither held by the author, posted with their
 The drafting agent holds neither key and must not hand-merge. Because the
 adoption question is the operator's (reserved by the 2026-10-15 ruling on
 #92), the PR is additionally **held for the operator** on the question
-above, on the precedent of held PR #166: merging ratifies adoption and
-unparks #481; a decision to defer closes this PR unmerged and leaves the
-12 µm pair, and #481, in place.
+above, on the precedent of held PR #166. Merging ratifies the 20 µA
+pair-only proposal and unparks #481. Deferring or pursuing a separate
+`w10` adoption closes this PR unmerged, with the 12 µm pair still in the
+design and #481 parked.
