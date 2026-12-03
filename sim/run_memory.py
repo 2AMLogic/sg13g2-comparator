@@ -80,14 +80,6 @@ def git_state() -> dict:
             "git_dirty_outside_campaign": bool(status)}
 
 
-def plan_round(series: str, arm: str, k: int):
-    """Replay rounds 1..k-1 and return (searches, plan_for_round_k)."""
-    searches, done = replay(series, arm, upto=k - 1)
-    if done != k - 1:
-        raise SystemExit(f"{arm}: round {k - 1} is not complete (have {done}); run it first")
-    return searches, mem.build_plan(searches, k)
-
-
 def processes_with_work(searches, processes):
     out = []
     for proc in processes:
@@ -96,10 +88,10 @@ def processes_with_work(searches, processes):
     return out
 
 
-def plan_inputs(series: str, arm: str, k: int):
+def plan_inputs(series: str, arm: str, k: int, searches: dict[tuple, mem.PointSearch]):
     """(files, requests) for round k: [(path, bytes)], [(process, request_path, tag)]."""
     spec = ARMS[arm]
-    searches, plan = plan_round(series, arm, k)
+    plan = mem.build_plan(searches, k)
     first = k == 1
     step = mem.round_step_uv(k)
     rdir = round_dir(series, arm, k)
@@ -112,7 +104,7 @@ def plan_inputs(series: str, arm: str, k: int):
         body_name = f"{tag_for(proc)}.body.spice"
         grid = spec["grid"]
         request = mem.compose_request(
-            spec["period_ns"], first, body_name, [proc], grid=grid, round_no=k,
+            spec["period_ns"], first, body_name, [proc], grid=grid,
             comment=[f"arm {arm}, round {k} of {mem.MAX_ROUNDS}, process {proc}; probe spacing "
                      f"{step} uV; bracket lows are looked up per PVT point from the previous round."])
         request["_round"] = {"issue": 159, "arm": arm, "round": k, "step_uV": step,
@@ -144,8 +136,8 @@ def replay(series: str, arm: str, upto: int | None = None):
         if not complete:
             break
         merged = {"corners": [c for env in envs for c in (env.get("corners") or [])]}
-        extracted = mem.extract_round(merged, spec["period_ns"], k == 1, plan)
-        mem.apply_round(searches, extracted, k == 1)
+        extracted = mem.extract_round(merged, k == 1, plan)
+        mem.apply_round(searches, extracted)
         for key, ex in extracted.items():
             ps = searches.get(key)
             if ps is not None:
@@ -159,6 +151,15 @@ def replay(series: str, arm: str, upto: int | None = None):
 submit = kcli._submit_with_retry
 
 
+def _submit_jobs(jobs: list[tuple], args) -> int:
+    rc = 0
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.parallel)) as ex:
+        futs = [ex.submit(submit, *j[:3], args, j[3]) for j in jobs]
+        for f in futs:
+            rc = max(rc, f.result())
+    return rc
+
+
 def run_round(series: str, arms: list[str], k: int, args) -> int:
     jobs = []
     git = git_state()
@@ -170,7 +171,7 @@ def run_round(series: str, arms: list[str], k: int, args) -> int:
         if not any(ps.active() for ps in searches.values()):
             print(f"{arm}: search finished before round {k}", file=sys.stderr)
             continue
-        files, reqs = plan_inputs(series, arm, k)
+        files, reqs = plan_inputs(series, arm, k, searches)
         if not kcli._commit_planned(files, argparse.Namespace(force=False), f"{arm} r{k}"):
             return 1
         for proc, req_path, tag in reqs:
@@ -181,12 +182,7 @@ def run_round(series: str, arms: list[str], k: int, args) -> int:
             jobs.append((req_path, rdir, tag, {"issue": 159, "arm": arm, "round": k, **git}))
     if args.build_only:
         return 0
-    rc = 0
-    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.parallel)) as ex:
-        futs = [ex.submit(submit, *j[:3], args, j[3]) for j in jobs]
-        for f in futs:
-            rc = max(rc, f.result())
-    return rc
+    return _submit_jobs(jobs, args)
 
 
 def cmd_round(args) -> int:
@@ -246,12 +242,7 @@ def cmd_repeat(args) -> int:
             continue
         jobs.append((rdir / f"{tag}.request.json", rdir, tag,
                      {"issue": 159, "arm": "repeat", "round": k, **git}))
-    rc = 0
-    with concurrent.futures.ThreadPoolExecutor(max_workers=max(1, args.parallel)) as ex:
-        futs = [ex.submit(submit, *j[:3], args, j[3]) for j in jobs]
-        for f in futs:
-            rc = max(rc, f.result())
-    return rc
+    return _submit_jobs(jobs, args)
 
 
 # --------------------------------------------------------------------------- #
@@ -560,14 +551,15 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
 
-    def submit_opts(p):
+    def submit_opts(p, *, build_only: bool = True):
         p.add_argument("--klt", default=default_klt)
         p.add_argument("--retry-refused", type=int, default=3)
         p.add_argument("--retry-wait", type=int, default=120)
         p.add_argument("--parallel", type=int, default=3,
                        help="concurrent klt sim submissions (each runs on the batch fleet)")
-        p.add_argument("--build-only", action="store_true")
-        p.add_argument("--force", action="store_true", help=argparse.SUPPRESS)
+        if build_only:
+            p.add_argument("--build-only", action="store_true")
+        p.set_defaults(force=False)
 
     a = sub.add_parser("auto")
     a.add_argument("--series", required=True)
@@ -584,7 +576,7 @@ def main(argv: list[str] | None = None) -> int:
 
     rp = sub.add_parser("repeat")
     rp.add_argument("--series", required=True)
-    submit_opts(rp)
+    submit_opts(rp, build_only=False)
     rp.set_defaults(func=cmd_repeat)
 
     rc = sub.add_parser("record")

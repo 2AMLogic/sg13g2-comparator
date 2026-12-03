@@ -1,39 +1,45 @@
 # Work plan
 
 <!-- guide:plan-body:start -->
-## PR holds requiring operator attention
+_Generated: 2026-12-02T08:39:30Z (snapshot; compare against live labels)_
+## Operator Attention: Merge-Risk-Hold Pileup
 
-All four PRs have Judge approval (`loom:pr`) and an active hold (`loom:blocked`).
+Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
 
-- **#166** — Ratifying DR-0004’s input common-mode range requires qualified measurements on the final geometry, fresh independent EE and market approvals, and an operator decision.
-- **#490** — The proposed DR-0033 input-pair change remains on ratification hold.
-- **#570** — The proposed DR-0034 Row 2 noise design direction remains on ratification hold.
-- **#572** — Champion placed the Loom resync on a merge-risk hold because it changes the merge safeguards.
+- **#166**: spec: draft DR-0004 input common-mode range row (evidence-gated, unratified) *(held: champion ratification hold not released: approved at 1ac2b2bf as a document-quality verdict only; ratification keys at this head read EE=approve, market=uncomp…)*
+- **#490**: spec: draft DR-0033 input-pair kickback adoption record (unratified, held for operator) *(held: champion ratification hold)*
+- **#589**: chore(loom): resync installed Loom to v0.20.70 *(held: champion merge-risk hold)*
+- **#592**: chore(loom): resync installed Loom to v0.20.69 *(held: champion merge-risk hold)*
 
 ## Very Important
 
 `loom:very-important` (one counts per workspace); every stage takes these first.
 
-_None._
+- **#61**: Post-layout: klt pex extraction and spec re-run on the extracted netlist (T1 item 7)
 
 ## Important
 
 `loom:important`; taken before unlabelled work.
 
-- **#61**: Post-layout: klt pex extraction and spec re-run on the extracted netlist (T1 item 7)
+_None._
 
 ## Ready
 
-Human-approved issues ready for implementation (`loom:issue`).
+Human-approved issues (`loom:issue`) ready for implementation — excluding held (`loom:blocked`/`loom:operator`/`loom:frozen`), `loom:building`, and issues with an open linked PR (native admission `OPEN_PR`; listed under Issues with Open PRs).
 
-_None._
+- **#591**: Share manifest validation so the evidence writer rejects duplicate entries
+
+## Issues with Open PRs (Not Dispatchable)
+
+`loom:issue` issues an open linked PR already holds — native admission would refuse them (`OPEN_PR`); listed with the PR and its stage, not counted above.
+
+- **#160**: Draft decision record: input common-mode range row for the ratified spec — open PR #166 (held)
 
 ## In Progress
 
 Issues currently being built (`loom:building`).
 
 - **#476**: Draft the decision record on adopting the 8 µm input pair for Row 4a kickback
-- **#480**: Row 2 noise, Phase 3: drafting-only decision record for the design direction (follows #477 and Phase 2)
 - **#552**: Measure strobe-qualified kickback residue at the two DR-0004 cold edge corners
 
 ## PRs Awaiting Review
@@ -44,12 +50,12 @@ PRs waiting on Judge (`loom:review-requested`).
 
 ## Approved (Awaiting Merge)
 
-All four approved PRs below remain on hold pending the actions listed above.
+PRs that passed review (`loom:pr`); unmarked PRs are queued for Champion auto-merge, PRs marked `*(held …)*` are not (the hold decides).
 
-- **#166**: spec: draft DR-0004 input common-mode range row (evidence-gated, unratified)
-- **#490**: spec: draft DR-0033 input-pair kickback adoption record (unratified, held for operator)
-- **#570**: docs: draft DR-0034 Row 2 noise design-direction record (unratified)
-- **#572**: chore: resync installed Loom surfaces
+- **#166**: spec: draft DR-0004 input common-mode range row (evidence-gated, unratified) — closes #160 *(held: champion ratification hold not released: approved at 1ac2b2bf as a document-quality verdict only; ratification keys at this head read EE=approve, market=uncomp…)*
+- **#490**: spec: draft DR-0033 input-pair kickback adoption record (unratified, held for operator) *(held: champion ratification hold)*
+- **#589**: chore(loom): resync installed Loom to v0.20.70 *(held: champion merge-risk hold)*
+- **#592**: chore(loom): resync installed Loom to v0.20.69 *(held: champion merge-risk hold)*
 
 ## Proposed
 
@@ -74,11 +80,12 @@ _None._
 
 | Bucket | Count |
 |------|-------|
-| Approved PRs under hold | 4 |
-| Very important | 0 |
-| Important | 1 |
-| Ready (`loom:issue`) | 0 |
-| In Progress (`loom:building`) | 3 |
+| Operator merge-risk holds | 4 |
+| Very important | 1 |
+| Important | 0 |
+| Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 1 |
+| In Progress (`loom:building`) | 2 |
+| Held, no other bucket | 5 |
 | PRs awaiting review | 1 |
 | Approved PRs awaiting merge | 4 |
 | Curated | 6 |

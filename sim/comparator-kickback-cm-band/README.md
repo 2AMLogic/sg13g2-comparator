@@ -107,3 +107,23 @@ fails its DC op and delivers only ~1/46 of the programmed differential at the
 reject common modes. Do not count these two cells as design rejections; the
 residual gap (a bench whose DC op converges at 0.55/0.65 V) is named there and
 fixing the bench stays out of scope.
+
+## Nominal stimulus rechecked at SF / -40 C / 1.20 V (issue #578)
+
+[`campaigns/20261130-578-sfcold.md`](campaigns/20261130-578-sfcold.md) (bytes in the
+fleet artifact store, manifest
+`manifests/artifacts/comparator-kickback-cm-band-20261130-578-sfcold.manifest.json`) is
+a separately identified series, never merged into the `20261011-165` populations: the
+one nominal-common-mode point whose #165 cell passed its gates on a collapsed stimulus
+(`mos_sf` / 1.20 V / -40 C: 55 % of the programmed differential at 29 ns, gmin stepping
+failed). Two single-corner `klt sim` arms on the #165 body, batch fleet. `obs` (body
+byte-identical) reproduces the failure shape: 58 % stimulus, branch A already HIGH before
+the strobe, gates 1/1/1. `init` appends one declared block -- a bench-only
+initialization phase that bridges the four floating pins to their own sources and holds
+the three outputs LOW during [0, 25 ns), released before the 29 ns baseline -- and
+qualifies under rules stated before grading (`sim/kltsim/kickback_init_probe.py`):
+1.000 mV / 100.0 mV at the strobe, all three outputs LOW at 29 ns, rising at
+30.75-31.08 ns, gates 1/1/1, `kick_sigdep_uv` = 10.2953 uV, MET against the unchanged
+100 uV Target. The #165 value at this point (6.60563 uV) is not a valid Row 4b
+measurement. Reproduce with `python3 sim/run_kickback_cm_band.py sf-build` / `sf-run` /
+`sf-compare` (see the series summary).

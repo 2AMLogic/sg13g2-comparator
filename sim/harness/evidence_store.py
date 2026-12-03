@@ -43,9 +43,16 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 from urllib.parse import urlsplit
+
+# The git-side manifest schema (scripts/check_artifact_manifests.py) is the one
+# definition of a valid manifest; the writer applies it before installing so a
+# run cannot publish a manifest this repository's CI rejects.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+from check_artifact_manifests import manifest_problems  # noqa: E402
 
 ENV_BROKER = "KLT_ARTIFACT_BROKER"
 ENV_REPO = "KLT_ARTIFACT_REPO"
@@ -58,10 +65,6 @@ KLT_ARTIFACT_MIN_COMMIT = "7e3561f932145870b6fad917b487b468be12f3c3"
 PROBE_TIMEOUT_S = 30
 PUT_TIMEOUT_S = 900
 
-_SHA_RE = re.compile(r"^[0-9a-f]{64}$")
-#: Same grammar as ``klayout_tools.artifact_store``: ``artifact:<key>``, no
-#: other scheme.
-_URI_RE = re.compile(r"^artifact:([^/\s]\S*)$")
 #: An unroutable broker for the scheme probe: a klt that gets as far as the
 #: network has already accepted the probe's legacy-scheme uri, i.e. is too old.
 _PROBE_BROKER = "http://127.0.0.1:9"
@@ -238,24 +241,6 @@ def _klt_error(stderr: str) -> str:
         return lines[-1][:300] if lines else "no diagnostic"
 
 
-def _entry_problem(entry) -> str | None:
-    if not isinstance(entry, dict):
-        return "entry is not an object"
-    if not (isinstance(entry.get("sha256"), str) and _SHA_RE.match(entry["sha256"])):
-        return "bad sha256"
-    if entry.get("kind") != "evidence":
-        return "kind is not evidence"
-    uri = entry.get("uri")
-    m = _URI_RE.match(uri) if isinstance(uri, str) else None
-    if m is None:
-        return "uri is not artifact:<key> (klt older than klayout-tools 7e3561f?)"
-    if m.group(1).rsplit("/", 1)[-1] != entry["sha256"]:
-        return "uri key does not name the sha256"
-    if not isinstance(entry.get("producer"), dict):
-        return "no producer"
-    return None
-
-
 def put_files(files: list[tuple[Path, str]], repo_root: Path, *,
               klt: str = "klt", run=subprocess.run) -> tuple[dict, list[str]]:
     """Store every ``(path, name)`` and return ``(manifest, empty_names)``.
@@ -297,15 +282,14 @@ def put_files(files: list[tuple[Path, str]], repo_root: Path, *,
                 manifest = json.load(fh)
         except (OSError, ValueError) as exc:
             raise StoreError(f"klt wrote no readable manifest: {exc}") from None
-    entries = manifest.get("entries") if isinstance(manifest, dict) else None
-    if not isinstance(entries, list) or manifest.get("schema_version") != 1:
-        raise StoreError("klt manifest is not {schema_version: 1, entries: [...]}")
-    by_name = {}
-    for e in entries:
-        problem = _entry_problem(e)
-        if problem:
-            raise StoreError(f"klt manifest entry invalid: {problem}")
-        by_name[e.get("name")] = e
+    problems = manifest_problems(manifest)
+    if problems:
+        hint = (" (klt older than klayout-tools 7e3561f?)"
+                if any(p.endswith("uri must be artifact:<key> (no other scheme)")
+                       for p in problems) else "")
+        raise StoreError("klt manifest invalid: " + "; ".join(problems[:5]) + hint)
+    entries = manifest["entries"]
+    by_name = {e["name"]: e for e in entries}
     if set(by_name) != set(expected):
         raise StoreError("klt manifest entries do not match the staged files")
     for name, (sha, size) in expected.items():

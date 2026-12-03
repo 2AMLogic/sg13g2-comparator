@@ -493,7 +493,7 @@ def compose_body(period_ns: float, first: bool, step_uv: int, lo_tables: dict, *
 
 def compose_request(period_ns: float, first: bool, body_name: str, processes: list[str], *,
                     backend: str = "batch", grid: list[tuple] | None = None,
-                    comment: list[str] | None = None, round_no: int | None = None) -> dict:
+                    comment: list[str] | None = None) -> dict:
     """A ``klt sim`` request. ``grid`` (list of (supply, temperature)) narrows the
     corners to one PVT point; the default is the 3 x 3 grid of each process."""
     if grid is None:
@@ -556,7 +556,7 @@ def parse_corner_id(corner: dict) -> tuple | None:
     return (process, round(float(supply), 3), float(temp))
 
 
-def extract_round(env: dict, period_ns: float, first: bool, plan: dict[tuple, dict]) -> dict:
+def extract_round(env: dict, first: bool, plan: dict[tuple, dict]) -> dict:
     """Per corner, the decisions each history's probes produced.
 
     ``plan[(process, supply, temp)] = {"P": {"lo": uV, "probes": [uV...]}, "N": ...}``
@@ -666,7 +666,7 @@ def lo_tables_for(plan: dict[tuple, dict]) -> dict[str, dict]:
     return tables
 
 
-def apply_round(searches: dict[tuple, PointSearch], extracted: dict, first: bool) -> None:
+def apply_round(searches: dict[tuple, PointSearch], extracted: dict) -> None:
     """Advance every active search with one round's extracted decisions."""
     for key, ps in searches.items():
         if not ps.active():
