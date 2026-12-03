@@ -266,3 +266,57 @@ indicative. The 0.55 V populations do not supersede #89 at its two corners
 (they reproduce the parent's aborts at the default stepping), so #89's 20 ps
 reruns remain the only complete populations there. Closing either edge needs a
 whole-population rerun under a tighter maximum step at N = 200.
+
+### Continuous-window campaign (#609)
+
+The [pre-run plan](20261203-609-plan.md) defines the voltage lattice, mismatch
+population, stimulus gates and minimum span margin. All three rows use
+`sim/run_cm_window.py`. Use a fresh scratch root on a worker with the
+SG13G2 PDK, the batch provisioner and artifact-broker access. The following
+commands stage all seven initial voltages and submit one voltage's parts.
+
+```bash
+root=sim/.work/609-series
+python3 sim/run_cm_window.py build --root "$root"
+for part in regeneration kickback offset-control offset_mc.mos_{tt,ff,ss,fs,sf}_mismatch
+do
+    python3 sim/run_cm_window.py run --root "$root" --uv 575000 --part "$part" || break
+done
+python3 sim/run_cm_window.py report --root "$root" > "$root/points-and-spans.json"
+```
+
+Repeat at the remaining voltages under the plan's stopping rule. Build a
+bisection with `build --uv 568750`, for example, using the same root.
+`--intermediate-temps` on build and run places the two temperature midpoints
+in a separate directory to preserve the original draws. Each part retains
+its invocation, envelope and attempts. Inspect the cause of an interrupted
+job before submitting again. Preserve reruns as separate series.
+
+The report checks the committed input recipe, request and envelope hashes,
+fleet job and model identity before grading. It emits JSON on stdout,
+including incomplete cells. Its exit status reports execution. Inspect the
+cell gates and `useful_component_uv` for the measurement outcome. The
+offset table includes the 3 mV bin counts. As a model diagnostic, compare
+the fitted normal CDF at every rung boundary to the interval of observed
+fractions allowed by the excluded draws. Withhold the central-bin bound
+if the largest distance exceeds sqrt(log(2/0.05)/(2 × 256)), the 95% DKW
+threshold. The normal population model remains an assumption for review.
+
+By default every unmeasured span is unresolved. The optional
+`report --enclosures "$root/enclosures.json"` reads a JSON array. Each
+entry identifies one rectangle by `vcm_uv: [lo, hi]`,
+`temperature_c: [lo, hi]`, `process`, `supply_v` and `row`
+(`offset`, `decision` or `residue`). Supply `per_volt`, `per_degree` and
+`error` in the row's units (mV, ns or µV), plus `source` and
+`source_sha256` for a derivation file inside the series root. Cite the
+range over which the derivation bounds the response and establishes the
+validity gates. The program checks that file's digest and applies the
+inequality in the plan. The EE reviewer must assess the derivation,
+including the latent-offset model, before using the conditional endpoints.
+
+Store the staged series and a dated summary using
+`python3 sim/run_store_evidence.py comparator-offset-cm-band <run-id> "$root" --summary <summary.md>`.
+Verify its manifest, restore its entries under a fresh root and regenerate
+the report with the same enclosures. Compare both JSON files byte for byte.
+The [stored-evidence procedure](../README.md#stored-evidence) describes
+object verification and retrieval.
