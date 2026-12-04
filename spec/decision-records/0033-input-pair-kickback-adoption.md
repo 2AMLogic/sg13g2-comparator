@@ -23,7 +23,8 @@
   `manifests/` changes** — the build is
   [#481](https://github.com/2AMLogic/sg13g2-comparator/issues/481), parked
   pending exactly this record.
-- **Date**: 2026-11-21, revised 2026-12-03 after the Row 2 studies
+- **Date**: 2026-11-21, revised 2026-12-03 after the Row 2 studies and
+  2026-12-04 after EE review of the kickback comparison
 - **Decided by**: Builder agent, issue
   [#476](https://github.com/2AMLogic/sg13g2-comparator/issues/476),
   drafting only. The adoption decision itself is the operator's (see "The
@@ -265,7 +266,10 @@ draws within the corner, we bounded the variance with a one-sided χ² limit
 variance before computing 3σ. The **95% upper bound is 16.67 mV** at this
 corner (α = 0.05). With a Bonferroni adjustment for simultaneous 95%
 coverage over 45 corners (α = 0.05/45), the upper bound **at the same
-corner is 19.46 mV**. Both exceed 15 mV. Under #481 the implemented 8 µm
+corner is 19.46 mV**. Both exceed 15 mV. The 12 µm edge report flags
+departures from normality at all 45 corners and treats those bounds as
+indicative. The 8 µm grade reports no normality test, so its bounds are
+conditional on that assumption. Under #481 the implemented 8 µm
 pair needs its own N = 200 offset population, per-corner and simultaneous
 upper bounds at every corner, and a comparison of the worst bound with
 15 mV. [12 µm edge report, interval method](../../sim/klt-yield/campaigns/20261201-577-vcm-p050-n200/edge-report.md#interval-method)
@@ -300,15 +304,23 @@ or the netlist would carry two input-pair sizes. #481's netlist
 regeneration owns the sub-model, and its Row 2 density characterization
 must be re-run on the regenerated sub-model.
 
-**Sibling precedent.** The same lever was considered and rejected on a
-different PDK: sky130-comparator's
-[DR-003](https://github.com/2AMLogic/sky130-comparator/blob/main/spec/decision-records/DR-003-kickback-slew-limited-clock.md)
-measured "input-pair shrink (`W_in` 10 → 5 µm): kickback tracks ≈ ∝ W" —
-the same law found here (Q_kick ratio 0.674 measured vs 8/12 = 0.667) — and
-declined it because closing its 29× gap needed `W_in` ≈ 0.35 µm, where the
-offset row's Pelgrom basis (σ ∝ 1/√(W·L)) collapses first. Here the required
-reduction is only 1.26× so the departure is defensible, but the offset
-margin that DR-003 says collapses is exactly what thins to 1.07 mV above.
+**Sibling precedent.** Both schematics showed less kickback with a narrower
+input pair. On SKY130 at TT/27 °C, narrowing the pair from 10 to 5 µm
+reduced the negative peak input excursion from −144.6 to −92.5 mV with a
+1 kΩ source. SKY130 rejected the resize because closing the 29× voltage
+gap by width alone would require an estimated 0.35 µm input width and compromise
+its offset budget. [SKY130 DR-003](https://github.com/2AMLogic/sky130-comparator/blob/714a37b35f709239e975c1dc0ac770e863d84702/spec/decision-records/DR-003-kickback-slew-limited-clock.md)
+
+Recovering injected charge from a resistively driven pin's voltage requires
+both the change in capacitor charge and the signed integral of current from
+the pin through the source resistor over the same interval. SG13G2 measures
+Row 4a by integrating each input pin's current directly. At FF/125 °C/1.32 V,
+narrowing the pair from 12 to 8 µm reduced peak charge from 31.4623 to
+21.2025 fC/side. The charge ratio of 0.674 is specific to this SG13G2
+comparison (width ratio 8/12 ≈ 0.667). The 8 µm pair clears the 25 fC/side
+Target. Its observed offset headroom is 1.07 mV (see the Row 1 caveat).
+[SG13G2 kickback bench](../../sim/klt-corner-verification/campaigns/20261009-issue92/full_w8_l034/kickback.body.spice)
+
 The GF180 study protected offset and noise by adding cascodes to isolate
 the input-pair drains in its 3.3 V preamp. SG13G2's 1.2 V DR-0001 latch
 has no such preamp. The SG13G2 pair-only option retains that topology,
