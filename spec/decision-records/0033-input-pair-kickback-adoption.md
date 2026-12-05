@@ -197,11 +197,21 @@ fixed-injection measurement grades Row 2. The timing cost binds at
   including a median −7.8 % change in the positive excursion. On GF180,
   routing parasitics increased the nominal positive excursion by 32 %.
   Neither excursion measurement establishes injected charge on a resized
-  SG13G2 layout. Its Row 4a margin needs a direct post-layout charge
-  measurement. [SG13G2 extracted grid](../../sim/comparator-pex/reports/batch-extracted-grid.kickback.20261031.md)
+  SG13G2 layout. The 25 fC Target over the 21.2025 fC binding charge absorbs
+  only **+17.9 %** of added injected charge, against the **+32 %** GF180
+  post-layout datum. SG13G2's −7.8 % median is an excursion, and added pin
+  capacitance shrinks an excursion at constant charge, so it is not
+  reassurance about charge. If SG13G2 routing parasitics added charge as
+  GF180's did, the 8 µm pair could miss Row 4a on the adopted layout. Its
+  Row 4a margin needs a direct post-layout charge measurement. [SG13G2 extracted grid](../../sim/comparator-pex/reports/batch-extracted-grid.kickback.20261031.md)
   · [GF180 kickback evidence](https://github.com/2AMLogic/gf180-comparator/blob/667da3a7d2c45c4bd845f1eb5315579358e04994/spec/evidence-ledger.md#kickback)
 - Row 1 margin thins from 2.91 mV to **1.07 mV** under the 15 mV Target
-  (not statistically resolved; see "Row 1 caveat"). Row 2's bench grid
+  (not statistically resolved; see "Row 1 caveat"). #481's N = 200
+  population closes Row 1 only if its sample σ at the binding corner lands
+  near or below 4.65 mV (per-corner 95 % bound, 2.3 % under the observed
+  4.763 mV) or 4.31 mV (simultaneous bound over 45 corners, about 9.5 %
+  under observed). At the observed σ the same method gives 15.36 mV
+  per-corner and 16.63 mV simultaneous, both over 15 mV. Row 2's bench grid
   means are 1.289 and 1.338 mV rms; both fail the unchanged 1.0 mV Target,
   and the 3.8 % difference is unresolved (not a demonstrated worsening).
   Both grids use the same injected 36.27 nV/√Hz density, the 12 µm front
@@ -320,6 +330,22 @@ narrowing the pair from 12 to 8 µm reduced peak charge from 31.4623 to
 comparison (width ratio 8/12 ≈ 0.667). The 8 µm pair clears the 25 fC/side
 Target. Its observed offset headroom is 1.07 mV (see the Row 1 caveat).
 [SG13G2 kickback bench](../../sim/klt-corner-verification/campaigns/20261009-issue92/full_w8_l034/kickback.body.spice)
+
+**Divergence from both siblings on the offset and noise axis.** Both sibling
+records rejected input-pair downsizing on offset and noise grounds. SKY130
+DR-003 wrote that "the offset row's own Pelgrom basis (σ ∝ 1/√(W·L))
+collapses first" for a 29× reduction. GF180 DR-0004 wrote that downsizing
+"trades directly against the offset-σ and noise rows". The gap-magnitude
+and preamp-topology differences above explain why a 1.5× narrowing is
+not the 29× reduction SKY130 ruled out. They do not show that offset and noise
+survive it, and on that axis this record's own evidence is weakest. A
+1.5× narrowing predicts about +22 % pair offset σ (√1.5) at a fixed
+bias. Row 1 binding 3σ rose from 12.09 to 13.93 mV, taken at different
+corners, and its 95 % upper bounds exceed 15 mV (Row 1 caveat). Row 2 projects
++20.6 % (1.289 to 1.555 mV rms) and fails either way. The record therefore
+proposes the resize as a measured trade of both rows' margin for Row 4a,
+not as a resolved divergence from the siblings. The operator is asked
+to weigh that trade knowingly.
 
 The GF180 study protected offset and noise by adding cascodes to isolate
 the input-pair drains in its 3.3 V preamp. SG13G2's 1.2 V DR-0001 latch
