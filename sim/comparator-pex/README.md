@@ -636,7 +636,7 @@ report changed; `sim/` stays append-only.
 
 ## Update 2026-12-05: offset Monte Carlo grid complete at 45 of 45 points, via the released client (issue #61)
 
-`reports/batch-extracted-grid.offset-mc.20261205.md`: the 25 offset grid points that had no record, plus re-runs of
+`reports/batch-extracted-grid.offset-mc.20261205.md`: the 24 offset grid points that had no record, plus re-runs of
 the 10 points whose record was missing samples (including the failed tt / -40 C / 1.32 V run), measured on the batch
 fleet with the released client `klt 0.9.2` (the `manifests/klt-pin.json` build; runner klt 0.9.0, `match`); nothing
 ran locally. A bounded 3-sample probe ran first and reproduces the 2026-10-31 probe value for value

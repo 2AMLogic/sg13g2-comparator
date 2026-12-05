@@ -1,4 +1,4 @@
-# Extracted whole-latch offset Monte Carlo: the 25 missing grid points and 10 re-runs, via the released client on batch, 2026-12-05 (issue #61, acceptance rows 1 and 3, partial)
+# Extracted whole-latch offset Monte Carlo: the 24 missing grid points and 10 re-runs, via the released client on batch, 2026-12-05 (issue #61, acceptance rows 1 and 3, partial)
 
 The 45-point offset Monte Carlo grid now has data at **45 of 45** points, each compared on **60 of 60** samples
 (`reports/mc-rollup.20261205.md`). Before this record 20 points had data, 9 of them with samples missing. Two things
@@ -51,8 +51,9 @@ supply-minor, so the corner order of each run is:
 | `tt-125c-108-132` | tt | 125 | 1.08, 1.32 | 2 | 120 | 4 | `5d4fb0b34cd5` |
 | `tt-108-m40-27` | tt | -40, 27 | 1.08 | 2 | 120 | 4 | `983c6c3d9aa4` |
 
-The first five runs cover the 25 points that had no record. The last five re-run the 10 points whose earlier record
-was missing samples (45, 48 or 57 of 60, and the failed tt / -40 C / 1.32 V run). The 11 points already complete at
+The 34 points are 24 that had no record plus 10 re-runs of points whose earlier record was missing samples (the failed
+tt / -40 C / 1.32 V run, and 45, 48 or 57 of 60 on the other nine). The first five runs cover 25 points: the 24 that had
+no record and the failed tt / -40 C / 1.32 V re-run (the first run). The last five re-run the other 9 points. The 11 points already complete at
 60 of 60 were **not** re-run. The full sha256 of each submitted request is in every per-point record
 (`provenance.request_sha256`).
 
@@ -109,7 +110,7 @@ corner order under `provenance.monte_carlo_seeding`. Two consequences, both visi
   client difference. Across the 45 grid points, two points with the same corner index agree on a median 44 % of
   their quantized samples (0 to 100 %); two points with different indices agree on a median 23 % (10 to 40 %).
 
-| point | superseded record | old compared | corner index now | sigma sch / ext, old (on its compared samples) | sigma sch / ext, new (all 60) |
+| point | superseded record | old compared | corner index now (0-based) | sigma sch / ext, old (on its compared samples) | sigma sch / ext, new (all 60) |
 |---|---|---|---|---|---|
 | ff/-40C/1.32V | `batch-mc-offset-ff-40c-n60.20261031.json` | 57/60 | 0 of 2 | 2.93 / 3.34 | 2.93 / 3.27 |
 | ff/125C/1.32V | `batch-mc-offset-ff-125c-132v-n60.20261101.json` | 45/60 | 1 of 2 | 3.15 / 3.42 | 2.95 / 2.95 |
@@ -131,7 +132,7 @@ value at all.) The superseded files are kept unchanged and the roll-up lists the
 Per point, `vos_mv` in mV. `mean` is over the 60 samples of that side; `same` counts samples whose two sides fall on
 one 3 mV step (within half a step of each other).
 
-| point | compared | sigma sch | sigma ext | ratio | 3 sigma sch | 3 sigma ext | mean sch | mean ext | same | corner index |
+| point | compared | sigma sch | sigma ext | ratio | 3 sigma sch | 3 sigma ext | mean sch | mean ext | same | corner index (1-based) |
 |---|---|---|---|---|---|---|---|---|---|---|
 | ff/-40C/1.08V | 60/60 | 3.13 | 3.36 | 1.08 | 9.39 | 10.09 | +0.65 | -0.35 | 14/60 | 1 of 6 |
 | ff/-40C/1.20V | 60/60 | 2.84 | 3.01 | 1.06 | 8.51 | 9.02 | -0.20 | -0.75 | 19/60 | 2 of 6 |
