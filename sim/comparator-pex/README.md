@@ -633,3 +633,27 @@ cannot ingest its own output. Bare `spec_row` names still need `--bench` (issue 
 Tests: `tests/test_delta_table.py` (`DerivedExtract`), including the committed grid file
 (540 rows, `pvt_grid_points` 45, non-null provenance) and a CLI run of it. No committed
 report changed; `sim/` stays append-only.
+
+## Update 2026-12-05: offset Monte Carlo grid complete at 45 of 45 points, via the released client (issue #61)
+
+`reports/batch-extracted-grid.offset-mc.20261205.md`: the 24 offset grid points that had no record, plus re-runs of
+the 10 points whose record was missing samples (including the failed tt / -40 C / 1.32 V run), measured on the batch
+fleet with the released client `klt 0.9.2` (the `manifests/klt-pin.json` build; runner klt 0.9.0, `match`); nothing
+ran locally. A bounded 3-sample probe ran first and reproduces the 2026-10-31 probe value for value
+(`reports/batch-mc-probe.offset_mc.20261205.json`). Ten `klt pex --backend batch` runs, 136 shard jobs at 30 units
+per job (a 30-unit job of this bench ran in 14 to 64 s; the earlier points used 3 units per job), all `done` exit 0,
+no lost shard, no capacity refusal. Every point: 60 of 60 samples compared, envelope `pass`.
+
+`reports/mc-rollup.20261205.{md,json}` regenerates the per-point roll-up (45 offset and 11 noise points with data of
+45); `mc-rollup.20261103-g.*` is kept unchanged as history, and `tests/test_mc_rollup.py` checks the newer one. Over
+the grid, per-point schematic sigma is 2.68 to 3.84 mV and extracted sigma 2.95 to 3.78 mV (ratio 0.85 to 1.17, above
+1 at 37 of 45 points); the largest extracted 3 sigma is 11.34 mV. These are single-point sigmas with about 9 %
+relative uncertainty: **no DR-0002 verdict**, no bound changed, item 7 stays `unmet`.
+
+Two things to know when reading the records. (1) **Seed scope.** The requests do not declare
+`monte_carlo.seed_scope`, so klt's default `per_corner` keys each sample's mismatch draw on the point's position in
+the submitted request's corner list. The 6 re-runs that were first in their request reproduce the superseded record
+exactly; the 4 that were second are a different 60-die draw of the same point. Each new record states its corner
+index. (2) 11 offset points keep their development-client records and were not re-run. The transient-noise grid (11
+of 45 points with a fit), the DR-0002 verdicts, `td_c` and the item-7 citation, hash and signoff regeneration remain
+open.
