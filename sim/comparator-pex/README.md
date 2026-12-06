@@ -921,3 +921,45 @@ figures. With this record every DR-0002 row has been measured on the extracted n
 `unmet` / `check_failed`. Friction filed with this run:
 [klayout-tools#9142](https://github.com/2AMLogic/klayout-tools/issues/9142), an errored `delta[]` row embeds its
 leg's whole `fleet[]` block.
+
+## Update 2026-12-06 (one client): the 11 offset points on development clients, re-measured with the released client (issue #61)
+
+`reports/20261206-issue61-offsetmc.md` is the run's summary. Its envelopes (the bounded probe, the 11 points and
+the refused first attempt of one of them) and the 12 submitted requests are in the artifact store under
+`manifests/artifacts/comparator-pex-20261206-issue61-offsetmc.manifest.json`, not in git, as the evidence policy of
+issue #318 requires. The 11 offset grid points that kept development-client records each ran as its own
+single-point `klt pex --backend batch` run with the released client `klt 0.9.2` (the `manifests/klt-pin.json`
+build; runner klt 0.9.0, `match`); no simulation ran locally. **60 of 60 samples at every point**, every envelope
+`pass` (180 rows, 0 failed, 0 errored); 44 shard jobs of 30 units, 17 to 70 s each.
+
+- **Each new record equals the record it supersedes value for value**: 360 values per point (3 spec rows x 60
+  samples x 2 sides), largest absolute difference 0, 3960 values in all (`make_offset_record.py --compare`). The
+  superseded records were made with eight development builds, `0.8.1.dev909` to `0.8.1.dev1275` (nine records),
+  or state no client (two). With the six points of 2026-12-05, the same-seed check of the released client against
+  development builds now stands on 17 points.
+- **The grid statement reads one client at all 45 points**: `reports/mc-rollup.20261206-b.{md,json}` and
+  `reports/mc-grid.20261206-b.{md,json}` (`Records by client: released 0.9.2: 45`; `Seed scope: per_corner: 45
+  point(s)`). Row 1 is unchanged in every number: extracted 3 sigma 8.38 to 10.94 mV, Target met at 45 of 45,
+  Stretch NOT MET at 45 of 45; schematic 7.52 to 11.12 mV, Stretch NOT MET at 43 of 45; the paired shift
+  -1.30 to -0.45 mV (mean -0.91 mV), negative at 45 of 45. Row 2 is byte-identical. No bound changed. The
+  `mc-rollup.20261206` and `mc-grid.20261206` pairs stay as history; the tests check the `-b` pair.
+- **One capacity refusal, recorded as it happened.** At ss / -40 C / 1.08 V the extracted leg's first shard was
+  refused with `batch_no_capacity` until the 600 s wait ran out (exit 4, 90 of 180 rows `lost_shard`). The same
+  run resumed with `--resume`: the extracted leg re-attached and launched the missing shard; the finished
+  schematic leg was re-run as two new jobs and equals the first attempt value for value. The record says so
+  under `provenance.note`; the refused envelope is stored beside the others.
+- **Why the new records carry the older stems.** `make_mc_rollup.py` keeps, per point, the record with the most
+  compared samples and then the later file *name*, so a record named `...-fs-m40c-120v-n60.20261206.json` sorts
+  before `...-fs-m40c-n60.20261103.json` and is never read. Each record here takes the stem of the record it
+  supersedes with its own date, and `make_offset_record.py` refuses a name an older record beside it would keep
+  out of the roll-up. A date-aware `offset_rank` would remove the trap for good; it is not changed here.
+
+Still open under #61: the small-overdrive behaviour of the extracted netlist (`td_c`, `dc_first`, any Row 2 grid
+mean), a layout or spec decision; the `monte_carlo.seed_scope` decision; DR-0003's relax-versus-redesign
+decision for Row 4; and whether Row 5 gets a Target. Item 7 stays `unmet` / `check_failed`.
+
+Tests: `tests/test_offset_record.py` (each committed record against its superseded record sample by sample,
+against the stored-evidence manifest and the committed netlists, layout and klt pin, and the generator, the
+comparison and the roll-up guard on synthetic envelopes); `tests/test_mc_rollup.py` and `tests/test_mc_grid.py`
+check the `-b` pair. `make_offset_record.py --check <record> <envelope>` needs the envelope, which
+`klt artifact get <manifest>#<name> -o <out>` fetches hash-verified.

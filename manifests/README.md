@@ -153,15 +153,18 @@ row:
   fringe shielding, no distributed RC) quoted in full in the envelope. The
   whole-latch offset and transient-noise Monte Carlo grids are not part of the
   cited report: they are per-point batch records
-  (`sim/comparator-pex/reports/mc-rollup.20261206.md`: 45 offset and 45 noise
-  points have data of 45; grids
-  `sim/comparator-pex/reports/batch-extracted-grid.offset-mc.20261205.md` and
-  `sim/comparator-pex/reports/batch-extracted-grid.noise-mc.20261206.md`, both
-  made with the released client `klt 0.9.2`). Read as grid results
-  (`sim/comparator-pex/reports/mc-grid.20261206.md`): the Row 1 offset 3 sigma
-  is within the 15 mV Target at 45 of 45 points (8.38 to 10.94 mV; Stretch not
-  met at 45 of 45), and Row 2 noise is **not established**, the designated
-  statistic having no value at 15 points. Beside the cited report,
+  (`sim/comparator-pex/reports/mc-rollup.20261206-b.md`: 45 offset and 45
+  noise points have data of 45; grids
+  `sim/comparator-pex/reports/batch-extracted-grid.offset-mc.20261205.md`,
+  `sim/comparator-pex/reports/batch-extracted-grid.noise-mc.20261206.md` and
+  `sim/comparator-pex/reports/20261206-issue61-offsetmc.md`, all made with
+  the released client `klt 0.9.2`; the offset grid reads one client at every
+  point since the 11 that kept development-client records were re-measured,
+  each its earlier record value for value). Read as grid results
+  (`sim/comparator-pex/reports/mc-grid.20261206-b.md`): the Row 1 offset 3
+  sigma is within the 15 mV Target at 45 of 45 points (8.38 to 10.94 mV;
+  Stretch not met at 45 of 45), and Row 2 noise is **not established**, the
+  designated statistic having no value at 15 points. Beside the cited report,
   `sim/comparator-pex/reports/row45-grid.pvt.20261206.md` states Rows 4 and 5
   from its node rows: the kickback residue is within its Target and its
   Stretch at 45 of 45 points, the charge clause is not certified on either
