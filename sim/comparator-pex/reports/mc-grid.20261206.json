@@ -1,0 +1,2505 @@
+{
+ "bounds_quoted": {
+  "row1_stretch_3sigma_mv": 8.0,
+  "row1_target_3sigma_mv": 15.0,
+  "row2_stretch_mv_rms": 0.6,
+  "row2_target_mv_rms": 1.0,
+  "source": "spec/decision-records/0002"
+ },
+ "issue": 61,
+ "purpose": "DR-0002 Rows 1 and 2 read as grid results on the extracted netlist, from committed per-point records; nothing simulated",
+ "row1_offset": {
+  "clients": {
+   "development 0.8.1.dev1012": 2,
+   "development 0.8.1.dev1016": 1,
+   "development 0.8.1.dev1045": 1,
+   "development 0.8.1.dev1275": 1,
+   "development 0.8.1.dev914": 1,
+   "development 0.8.1.dev981": 1,
+   "development 0.8.1.dev998": 1,
+   "not recorded": 3,
+   "released 0.9.2": 34
+  },
+  "extracted": {
+   "points_within_stretch": 0,
+   "points_within_target": 45,
+   "sample_mean_mv": {
+    "max": [
+     "ss/27C/1.20V",
+     -0.1498
+    ],
+    "min": [
+     "ff/125C/1.32V",
+     -0.9501
+    ]
+   },
+   "stretch_verdict": "NOT MET at 45 of 45 valid points (worst 10.940 mV at tt/125C/1.08V; limit 8 mV)",
+   "target_verdict": "met at every PVT grid point (worst 10.940 mV at tt/125C/1.08V, within 15 mV)",
+   "three_sigma_mv": {
+    "max": [
+     "tt/125C/1.08V",
+     10.9397
+    ],
+    "min": [
+     "ff/125C/1.32V",
+     8.3769
+    ]
+   }
+  },
+  "invalid": [],
+  "paired_shift_extracted_minus_schematic": {
+   "max_mv": -0.4496,
+   "mean_mv": -0.9124,
+   "min_mv": -1.3006,
+   "points_beyond_two_standard_errors": 3,
+   "points_negative": 45,
+   "points_positive": 0
+  },
+  "points": [
+   {
+    "client": "released 0.9.2",
+    "file": "batch-mc-offset-ff-m40c-108v-n60.20261205.json",
+    "mean_extracted_mv": -0.3511,
+    "mean_schematic_mv": 0.6522,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.6284,
+    "paired_shift_mv": -1.0033,
+    "point": "ff/-40C/1.08V",
+    "seed": 20260916,
+    "seed_scope": "per_corner",
+    "three_sigma_extracted_mv": 9.6641,
+    "three_sigma_schematic_mv": 8.9387
+   },
+   {
+    "client": "released 0.9.2",
+    "file": "batch-mc-offset-ff-m40c-120v-n60.20261205.json",
+    "mean_extracted_mv": -0.75,
+    "mean_schematic_mv": -0.2019,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.5726,
+    "paired_shift_mv": -0.548,
+    "point": "ff/-40C/1.20V",
+    "seed": 20260916,
+    "seed_scope": "per_corner",
+    "three_sigma_extracted_mv": 8.5579,
+    "three_sigma_schematic_mv": 8.0272
+   },
+   {
+    "client": "released 0.9.2",
+    "file": "batch-mc-offset-ff-m40c-132v-n60.20261205.json",
+    "mean_extracted_mv": -0.4006,
+    "mean_schematic_mv": 0.6491,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.5873,
+    "paired_shift_mv": -1.0497,
+    "point": "ff/-40C/1.32V",
+    "seed": 20260916,
+    "seed_scope": "per_corner",
+    "three_sigma_extracted_mv": 9.3626,
+    "three_sigma_schematic_mv": 8.3124
+   },
+   {
+    "client": "released 0.9.2",
+    "file": "batch-mc-offset-ff-125c-108v-n60.20261205.json",
+    "mean_extracted_mv": -0.6505,
+    "mean_schematic_mv": 0.6501,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.5676,
+    "paired_shift_mv": -1.3006,
+    "point": "ff/125C/1.08V",
+    "seed": 20260916,
+    "seed_scope": "per_corner",
+    "three_sigma_extracted_mv": 10.8484,
+    "three_sigma_schematic_mv": 10.723
+   },
+   {
+    "client": "released 0.9.2",
+    "file": "batch-mc-offset-ff-125c-120v-n60.20261205.json",
+    "mean_extracted_mv": -0.4004,
+    "mean_schematic_mv": 0.0492,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.5958,
+    "paired_shift_mv": -0.4496,
+    "point": "ff/125C/1.20V",
+    "seed": 20260916,
+    "seed_scope": "per_corner",
+    "three_sigma_extracted_mv": 9.5053,
+    "three_sigma_schematic_mv": 8.8471
+   },
+   {
+    "client": "released 0.9.2",
+    "file": "batch-mc-offset-ff-125c-132v-n60.20261205.json",
+    "mean_extracted_mv": -0.9501,
+    "mean_schematic_mv": -0.0008,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.5546,
+    "paired_shift_mv": -0.9493,
+    "point": "ff/125C/1.32V",
+    "seed": 20260916,
+    "seed_scope": "per_corner",
+    "three_sigma_extracted_mv": 8.3769,
+    "three_sigma_schematic_mv": 8.3782
+   },
+   {
+    "client": "released 0.9.2",
+    "file": "batch-mc-offset-ff-27c-108v-n60.20261205.json",
+    "mean_extracted_mv": -0.3007,
+    "mean_schematic_mv": 0.8014,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.7058,
+    "paired_shift_mv": -1.1021,
+    "point": "ff/27C/1.08V",
+    "seed": 20260916,
+    "seed_scope": "per_corner",
+    "three_sigma_extracted_mv": 9.5388,
+    "three_sigma_schematic_mv": 10.5044
+   },
+   {
+    "client": "released 0.9.2",
+    "file": "batch-mc-offset-ff-27c-120v-n60.20261205.json",
+    "mean_extracted_mv": -0.8499,
+    "mean_schematic_mv": -0.0013,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.5884,
+    "paired_shift_mv": -0.8486,
+    "point": "ff/27C/1.20V",
+    "seed": 20260916,
+    "seed_scope": "per_corner",
+    "three_sigma_extracted_mv": 10.2077,
+    "three_sigma_schematic_mv": 9.439
+   },
+   {
+    "client": "development 0.8.1.dev1016",
+    "file": "batch-mc-offset-ff-27c-132v-n60.20261101.json",
+    "mean_extracted_mv": -0.4502,
+    "mean_schematic_mv": 0.6493,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.6049,
+    "paired_shift_mv": -1.0995,
+    "point": "ff/27C/1.32V",
+    "seed": 20260916,
+    "seed_scope": "not recorded",
+    "three_sigma_extracted_mv": 9.7661,
+    "three_sigma_schematic_mv": 8.3125
+   },
+   {
+    "client": "released 0.9.2",
+    "file": "batch-mc-offset-fs-m40c-108v-n60.20261205.json",
+    "mean_extracted_mv": -0.3491,
+    "mean_schematic_mv": 0.5972,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.6398,
+    "paired_shift_mv": -0.9463,
+    "point": "fs/-40C/1.08V",
+    "seed": 20260916,
+    "seed_scope": "per_corner",
+    "three_sigma_extracted_mv": 9.6644,
+    "three_sigma_schematic_mv": 9.2659
+   },
+   {
+    "client": "development 0.8.1.dev1275",
+    "file": "batch-mc-offset-fs-m40c-n60.20261103.json",
+    "mean_extracted_mv": -0.2515,
+    "mean_schematic_mv": 0.7016,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.6113,
+    "paired_shift_mv": -0.9531,
+    "point": "fs/-40C/1.20V",
+    "seed": 20260916,
+    "seed_scope": "not recorded",
+    "three_sigma_extracted_mv": 9.692,
+    "three_sigma_schematic_mv": 8.4378
+   },
+   {
+    "client": "released 0.9.2",
+    "file": "batch-mc-offset-fs-m40c-132v-n60.20261205.json",
+    "mean_extracted_mv": -0.8497,
+    "mean_schematic_mv": -0.1001,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.5688,
+    "paired_shift_mv": -0.7495,
+    "point": "fs/-40C/1.32V",
+    "seed": 20260916,
+    "seed_scope": "per_corner",
+    "three_sigma_extracted_mv": 8.6312,
+    "three_sigma_schematic_mv": 8.044
+   },
+   {
+    "client": "released 0.9.2",
+    "file": "batch-mc-offset-fs-125c-108v-n60.20261205.json",
+    "mean_extracted_mv": -0.5991,
+    "mean_schematic_mv": 0.6002,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.5932,
+    "paired_shift_mv": -1.1993,
+    "point": "fs/125C/1.08V",
+    "seed": 20260916,
+    "seed_scope": "per_corner",
+    "three_sigma_extracted_mv": 10.8747,
+    "three_sigma_schematic_mv": 11.1199
+   },
+   {
+    "client": "development 0.8.1.dev1045",
+    "file": "batch-mc-offset-fs-125c-n60.20261102.json",
+    "mean_extracted_mv": -0.4996,
+    "mean_schematic_mv": 0.6509,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.6342,
+    "paired_shift_mv": -1.1505,
+    "point": "fs/125C/1.20V",
+    "seed": 20260916,
+    "seed_scope": "not recorded",
+    "three_sigma_extracted_mv": 10.2833,
+    "three_sigma_schematic_mv": 9.2358
+   },
+   {
+    "client": "released 0.9.2",
+    "file": "batch-mc-offset-fs-125c-132v-n60.20261205.json",
+    "mean_extracted_mv": -0.4006,
+    "mean_schematic_mv": 0.1014,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.5712,
+    "paired_shift_mv": -0.502,
+    "point": "fs/125C/1.32V",
+    "seed": 20260916,
+    "seed_scope": "per_corner",
+    "three_sigma_extracted_mv": 9.2171,
+    "three_sigma_schematic_mv": 8.533
+   },
+   {
+    "client": "released 0.9.2",
+    "file": "batch-mc-offset-fs-27c-108v-n60.20261205.json",
+    "mean_extracted_mv": -0.249,
+    "mean_schematic_mv": 0.6481,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.7387,
+    "paired_shift_mv": -0.8971,
+    "point": "fs/27C/1.08V",
+    "seed": 20260916,
+    "seed_scope": "per_corner",
+    "three_sigma_extracted_mv": 9.6923,
+    "three_sigma_schematic_mv": 10.8488
+   },
+   {
+    "client": "released 0.9.2",
+    "file": "batch-mc-offset-fs-27c-120v-n60.20261205.json",
+    "mean_extracted_mv": -0.3509,
+    "mean_schematic_mv": 0.6507,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.6203,
+    "paired_shift_mv": -1.0015,
+    "point": "fs/27C/1.20V",
+    "seed": 20260916,
+    "seed_scope": "per_corner",
+    "three_sigma_extracted_mv": 9.6642,
+    "three_sigma_schematic_mv": 8.6313
+   },
+   {
+    "client": "released 0.9.2",
+    "file": "batch-mc-offset-fs-27c-132v-n60.20261205.json",
+    "mean_extracted_mv": -0.7502,
+    "mean_schematic_mv": -0.0492,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.5809,
+    "paired_shift_mv": -0.7009,
+    "point": "fs/27C/1.32V",
+    "seed": 20260916,
+    "seed_scope": "per_corner",
+    "three_sigma_extracted_mv": 10.278,
+    "three_sigma_schematic_mv": 9.1475
+   },
+   {
+    "client": "released 0.9.2",
+    "file": "batch-mc-offset-sf-m40c-108v-n60.20261205.json",
+    "mean_extracted_mv": -0.3004,
+    "mean_schematic_mv": 0.6001,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.639,
+    "paired_shift_mv": -0.9005,
+    "point": "sf/-40C/1.08V",
+    "seed": 20260916,
+    "seed_scope": "per_corner",
+    "three_sigma_extracted_mv": 9.8178,
+    "three_sigma_schematic_mv": 9.2659
+   },
+   {
+    "client": "released 0.9.2",
+    "file": "batch-mc-offset-sf-m40c-120v-n60.20261205.json",
+    "mean_extracted_mv": -0.3004,
+    "mean_schematic_mv": 0.5988,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.5979,
+    "paired_shift_mv": -0.8992,
+    "point": "sf/-40C/1.20V",
+    "seed": 20260916,
+    "seed_scope": "per_corner",
+    "three_sigma_extracted_mv": 9.5389,
+    "three_sigma_schematic_mv": 8.5063
+   },
+   {
+    "client": "released 0.9.2",
+    "file": "batch-mc-offset-sf-m40c-132v-n60.20261205.json",
+    "mean_extracted_mv": -0.85,
+    "mean_schematic_mv": -0.0507,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.5654,
+    "paired_shift_mv": -0.7993,
+    "point": "sf/-40C/1.32V",
+    "seed": 20260916,
+    "seed_scope": "per_corner",
+    "three_sigma_extracted_mv": 8.6312,
+    "three_sigma_schematic_mv": 7.8791
+   },
+   {
+    "client": "released 0.9.2",
+    "file": "batch-mc-offset-sf-125c-108v-n60.20261205.json",
+    "mean_extracted_mv": -0.65,
+    "mean_schematic_mv": 0.5992,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.5628,
+    "paired_shift_mv": -1.2493,
+    "point": "sf/125C/1.08V",
+    "seed": 20260916,
+    "seed_scope": "per_corner",
+    "three_sigma_extracted_mv": 10.8488,
+    "three_sigma_schematic_mv": 10.623
+   },
+   {
+    "client": "released 0.9.2",
+    "file": "batch-mc-offset-sf-125c-120v-n60.20261205.json",
+    "mean_extracted_mv": -0.9012,
+    "mean_schematic_mv": 0.0495,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.5771,
+    "paired_shift_mv": -0.9506,
+    "point": "sf/125C/1.20V",
+    "seed": 20260916,
+    "seed_scope": "per_corner",
+    "three_sigma_extracted_mv": 8.4266,
+    "three_sigma_schematic_mv": 8.6934
+   },
+   {
+    "client": "released 0.9.2",
+    "file": "batch-mc-offset-sf-125c-132v-n60.20261205.json",
+    "mean_extracted_mv": -0.4505,
+    "mean_schematic_mv": 0.0992,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.5592,
+    "paired_shift_mv": -0.5497,
+    "point": "sf/125C/1.32V",
+    "seed": 20260916,
+    "seed_scope": "per_corner",
+    "three_sigma_extracted_mv": 8.745,
+    "three_sigma_schematic_mv": 8.3731
+   },
+   {
+    "client": "released 0.9.2",
+    "file": "batch-mc-offset-sf-27c-108v-n60.20261205.json",
+    "mean_extracted_mv": -0.2501,
+    "mean_schematic_mv": 0.6498,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.707,
+    "paired_shift_mv": -0.8999,
+    "point": "sf/27C/1.08V",
+    "seed": 20260916,
+    "seed_scope": "per_corner",
+    "three_sigma_extracted_mv": 9.4093,
+    "three_sigma_schematic_mv": 10.4689
+   },
+   {
+    "client": "not recorded",
+    "file": "batch-mc-offset-sf-27c-n60.20261031-b.json",
+    "mean_extracted_mv": -0.3507,
+    "mean_schematic_mv": 0.5993,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.6071,
+    "paired_shift_mv": -0.9501,
+    "point": "sf/27C/1.20V",
+    "seed": null,
+    "seed_scope": "not recorded",
+    "three_sigma_extracted_mv": 9.8028,
+    "three_sigma_schematic_mv": 8.5064
+   },
+   {
+    "client": "released 0.9.2",
+    "file": "batch-mc-offset-sf-27c-132v-n60.20261205.json",
+    "mean_extracted_mv": -0.8499,
+    "mean_schematic_mv": -0.1006,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.5506,
+    "paired_shift_mv": -0.7493,
+    "point": "sf/27C/1.32V",
+    "seed": 20260916,
+    "seed_scope": "per_corner",
+    "three_sigma_extracted_mv": 10.0746,
+    "three_sigma_schematic_mv": 8.6897
+   },
+   {
+    "client": "development 0.8.1.dev1012",
+    "file": "batch-mc-offset-ss-m40c-108v-n60.20261101.json",
+    "mean_extracted_mv": -0.3499,
+    "mean_schematic_mv": 0.5496,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.639,
+    "paired_shift_mv": -0.8995,
+    "point": "ss/-40C/1.08V",
+    "seed": 20260916,
+    "seed_scope": "not recorded",
+    "three_sigma_extracted_mv": 9.6643,
+    "three_sigma_schematic_mv": 9.4381
+   },
+   {
+    "client": "released 0.9.2",
+    "file": "batch-mc-offset-ss-m40c-120v-n60.20261205.json",
+    "mean_extracted_mv": -0.2505,
+    "mean_schematic_mv": 0.6005,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.622,
+    "paired_shift_mv": -0.851,
+    "point": "ss/-40C/1.20V",
+    "seed": 20260916,
+    "seed_scope": "per_corner",
+    "three_sigma_extracted_mv": 9.5518,
+    "three_sigma_schematic_mv": 8.97
+   },
+   {
+    "client": "released 0.9.2",
+    "file": "batch-mc-offset-ss-m40c-132v-n60.20261205.json",
+    "mean_extracted_mv": -0.8505,
+    "mean_schematic_mv": -0.0994,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.5598,
+    "paired_shift_mv": -0.7511,
+    "point": "ss/-40C/1.32V",
+    "seed": 20260916,
+    "seed_scope": "per_corner",
+    "three_sigma_extracted_mv": 8.6312,
+    "three_sigma_schematic_mv": 7.5237
+   },
+   {
+    "client": "development 0.8.1.dev914",
+    "file": "batch-mc-offset-ss125-n60.20261031.json",
+    "mean_extracted_mv": -0.4004,
+    "mean_schematic_mv": 0.8014,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.6426,
+    "paired_shift_mv": -1.2018,
+    "point": "ss/125C/1.08V",
+    "seed": 20260916,
+    "seed_scope": "not recorded",
+    "three_sigma_extracted_mv": 10.8332,
+    "three_sigma_schematic_mv": 9.8408
+   },
+   {
+    "client": "released 0.9.2",
+    "file": "batch-mc-offset-ss-125c-120v-n60.20261205.json",
+    "mean_extracted_mv": -0.4994,
+    "mean_schematic_mv": 0.4499,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.5454,
+    "paired_shift_mv": -0.9493,
+    "point": "ss/125C/1.20V",
+    "seed": 20260916,
+    "seed_scope": "per_corner",
+    "three_sigma_extracted_mv": 9.6047,
+    "three_sigma_schematic_mv": 10.3043
+   },
+   {
+    "client": "released 0.9.2",
+    "file": "batch-mc-offset-ss-125c-132v-n60.20261205.json",
+    "mean_extracted_mv": -0.3507,
+    "mean_schematic_mv": 0.2505,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.5606,
+    "paired_shift_mv": -0.6012,
+    "point": "ss/125C/1.32V",
+    "seed": 20260916,
+    "seed_scope": "per_corner",
+    "three_sigma_extracted_mv": 8.9384,
+    "three_sigma_schematic_mv": 8.8168
+   },
+   {
+    "client": "development 0.8.1.dev1012",
+    "file": "batch-mc-offset-ss-27c-108v-n60.20261101.json",
+    "mean_extracted_mv": -0.3497,
+    "mean_schematic_mv": 0.6007,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.6358,
+    "paired_shift_mv": -0.9504,
+    "point": "ss/27C/1.08V",
+    "seed": 20260916,
+    "seed_scope": "not recorded",
+    "three_sigma_extracted_mv": 9.6643,
+    "three_sigma_schematic_mv": 9.2662
+   },
+   {
+    "client": "released 0.9.2",
+    "file": "batch-mc-offset-ss-27c-120v-n60.20261205.json",
+    "mean_extracted_mv": -0.1498,
+    "mean_schematic_mv": 0.5997,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.7259,
+    "paired_shift_mv": -0.7494,
+    "point": "ss/27C/1.20V",
+    "seed": 20260916,
+    "seed_scope": "per_corner",
+    "three_sigma_extracted_mv": 9.1376,
+    "three_sigma_schematic_mv": 10.8747
+   },
+   {
+    "client": "released 0.9.2",
+    "file": "batch-mc-offset-ss-27c-132v-n60.20261205.json",
+    "mean_extracted_mv": -0.7009,
+    "mean_schematic_mv": -0.0487,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.5619,
+    "paired_shift_mv": -0.6522,
+    "point": "ss/27C/1.32V",
+    "seed": 20260916,
+    "seed_scope": "per_corner",
+    "three_sigma_extracted_mv": 10.3097,
+    "three_sigma_schematic_mv": 8.6936
+   },
+   {
+    "client": "released 0.9.2",
+    "file": "batch-mc-offset-tt-m40c-108v-n60.20261205.json",
+    "mean_extracted_mv": -0.3494,
+    "mean_schematic_mv": 0.6003,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.6398,
+    "paired_shift_mv": -0.9496,
+    "point": "tt/-40C/1.08V",
+    "seed": 20260916,
+    "seed_scope": "per_corner",
+    "three_sigma_extracted_mv": 9.6643,
+    "three_sigma_schematic_mv": 9.2661
+   },
+   {
+    "client": "development 0.8.1.dev998",
+    "file": "batch-mc-offset-tt-m40c-n60.20261101.json",
+    "mean_extracted_mv": -0.3009,
+    "mean_schematic_mv": 0.6519,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.6113,
+    "paired_shift_mv": -0.9528,
+    "point": "tt/-40C/1.20V",
+    "seed": 20260916,
+    "seed_scope": "not recorded",
+    "three_sigma_extracted_mv": 9.6793,
+    "three_sigma_schematic_mv": 8.6311
+   },
+   {
+    "client": "released 0.9.2",
+    "file": "batch-mc-offset-tt-m40c-132v-n60.20261205.json",
+    "mean_extracted_mv": -0.3999,
+    "mean_schematic_mv": 0.5984,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.5909,
+    "paired_shift_mv": -0.9982,
+    "point": "tt/-40C/1.32V",
+    "seed": 20260916,
+    "seed_scope": "per_corner",
+    "three_sigma_extracted_mv": 9.3627,
+    "three_sigma_schematic_mv": 8.5064
+   },
+   {
+    "client": "released 0.9.2",
+    "file": "batch-mc-offset-tt-125c-108v-n60.20261205.json",
+    "mean_extracted_mv": -0.4493,
+    "mean_schematic_mv": 0.75,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.6426,
+    "paired_shift_mv": -1.1993,
+    "point": "tt/125C/1.08V",
+    "seed": 20260916,
+    "seed_scope": "per_corner",
+    "three_sigma_extracted_mv": 10.9397,
+    "three_sigma_schematic_mv": 9.876
+   },
+   {
+    "client": "development 0.8.1.dev981",
+    "file": "batch-mc-offset-tt-125c-n60.20261101.json",
+    "mean_extracted_mv": -0.4004,
+    "mean_schematic_mv": 0.6507,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.6331,
+    "paired_shift_mv": -1.0511,
+    "point": "tt/125C/1.20V",
+    "seed": 20260916,
+    "seed_scope": "not recorded",
+    "three_sigma_extracted_mv": 9.9225,
+    "three_sigma_schematic_mv": 9.2357
+   },
+   {
+    "client": "released 0.9.2",
+    "file": "batch-mc-offset-tt-125c-132v-n60.20261205.json",
+    "mean_extracted_mv": -0.9003,
+    "mean_schematic_mv": 0.1497,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.5607,
+    "paired_shift_mv": -1.0501,
+    "point": "tt/125C/1.32V",
+    "seed": 20260916,
+    "seed_scope": "per_corner",
+    "three_sigma_extracted_mv": 8.4267,
+    "three_sigma_schematic_mv": 8.3662
+   },
+   {
+    "client": "released 0.9.2",
+    "file": "batch-mc-offset-tt-27c-108v-n60.20261205.json",
+    "mean_extracted_mv": -0.7992,
+    "mean_schematic_mv": 0.0002,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.5874,
+    "paired_shift_mv": -0.7994,
+    "point": "tt/27C/1.08V",
+    "seed": 20260916,
+    "seed_scope": "per_corner",
+    "three_sigma_extracted_mv": 8.6742,
+    "three_sigma_schematic_mv": 8.5384
+   },
+   {
+    "client": "not recorded",
+    "file": "batch-mc-offset-nominal-n60.20261031.json",
+    "mean_extracted_mv": -0.3013,
+    "mean_schematic_mv": 0.6515,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.6196,
+    "paired_shift_mv": -0.9528,
+    "point": "tt/27C/1.20V",
+    "seed": 20260916,
+    "seed_scope": "not recorded",
+    "three_sigma_extracted_mv": 9.8177,
+    "three_sigma_schematic_mv": 8.6313
+   },
+   {
+    "client": "not recorded",
+    "file": "batch-mc-offset-tt-132v-n60.20261031.json",
+    "mean_extracted_mv": -0.4499,
+    "mean_schematic_mv": 0.649,
+    "n_compared": 60,
+    "n_requested": 60,
+    "paired_se_mv": 0.6049,
+    "paired_shift_mv": -1.0988,
+    "point": "tt/27C/1.32V",
+    "seed": null,
+    "seed_scope": "not recorded",
+    "three_sigma_extracted_mv": 9.7662,
+    "three_sigma_schematic_mv": 8.3125
+   }
+  ],
+  "points_expected": 45,
+  "points_valid": 45,
+  "schematic": {
+   "points_within_stretch": 2,
+   "points_within_target": 45,
+   "sample_mean_mv": {
+    "max": [
+     "ff/27C/1.08V",
+     0.8014
+    ],
+    "min": [
+     "ff/-40C/1.20V",
+     -0.2019
+    ]
+   },
+   "stretch_verdict": "NOT MET at 43 of 45 valid points (worst 11.120 mV at fs/125C/1.08V; limit 8 mV)",
+   "target_verdict": "met at every PVT grid point (worst 11.120 mV at fs/125C/1.08V, within 15 mV)",
+   "three_sigma_mv": {
+    "max": [
+     "fs/125C/1.08V",
+     11.1199
+    ],
+    "min": [
+     "ss/-40C/1.32V",
+     7.5237
+    ]
+   }
+  },
+  "seed_scope": {
+   "not recorded": 11,
+   "per_corner": 34
+  },
+  "seeds": [
+   "20260916"
+  ],
+  "statistic": "per point, 3 x population sigma net of the 3 mV staircase quantization (N = 60); met only if the worst point meets the bound"
+ },
+ "row2_noise": {
+  "extracted": {
+   "lenient": {
+    "above_target": true,
+    "complete_grid": false,
+    "mean_mv": 1.1307,
+    "note": "every point with a value counts, whatever its trial count, repeats or zero-rung guard; not the ratified basis, so nothing is graded from it",
+    "points_with_value": 30,
+    "range_mv": {
+     "max": [
+      "ss/-40C/1.20V",
+      14.0534
+     ],
+     "min": [
+      "tt/-40C/1.32V",
+      0.5363
+     ]
+    }
+   },
+   "stretch_verdict": "not established: 12 of 45 points valid; partial mean 0.670 mV over them, not graded (limit 0.6 mV)",
+   "target_verdict": "not established: 12 of 45 points valid; partial mean 0.670 mV over them, not graded (limit 1 mV)",
+   "three_rung_fit_not_the_designated_statistic": {
+    "mean_mv": 0.6407,
+    "points_with_resolved_slope": 42,
+    "sigma_mv": {
+     "max": [
+      "ff/125C/1.08V",
+      1.0491
+     ],
+     "min": [
+      "tt/-40C/1.32V",
+      0.433
+     ]
+    },
+    "static_threshold_mv": {
+     "max": [
+      "ss/27C/1.08V",
+      -0.0977
+     ],
+     "min": [
+      "tt/125C/1.08V",
+      -0.6979
+     ]
+    }
+   },
+   "valid": {
+    "invalid": [
+     {
+      "point": "ff/-40C/1.20V",
+      "why": [
+       "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)"
+      ]
+     },
+     {
+      "point": "ff/-40C/1.32V",
+      "why": [
+       "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)"
+      ]
+     },
+     {
+      "point": "ff/125C/1.08V",
+      "why": [
+       "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)"
+      ]
+     },
+     {
+      "point": "ff/125C/1.20V",
+      "why": [
+       "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)"
+      ]
+     },
+     {
+      "point": "ff/125C/1.32V",
+      "why": [
+       "sampling basis is not N = 80: 78 trials compared (errored: schematic 0, extracted 2)"
+      ]
+     },
+     {
+      "point": "ff/27C/1.20V",
+      "why": [
+       "sampling basis is not N = 80: 77 trials compared (errored: schematic 0, extracted 3)",
+       "saturated d_plus: 77 of 77 HIGH"
+      ]
+     },
+     {
+      "point": "ff/27C/1.32V",
+      "why": [
+       "saturated d_plus: 80 of 80 HIGH"
+      ]
+     },
+     {
+      "point": "fs/-40C/1.08V",
+      "why": [
+       "sampling basis is not N = 80: 77 trials compared (errored: schematic 0, extracted 3)"
+      ]
+     },
+     {
+      "point": "fs/125C/1.20V",
+      "why": [
+       "saturated d_plus: 80 of 80 HIGH"
+      ]
+     },
+     {
+      "point": "fs/125C/1.32V",
+      "why": [
+       "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)"
+      ]
+     },
+     {
+      "point": "fs/27C/1.08V",
+      "why": [
+       "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)"
+      ]
+     },
+     {
+      "point": "fs/27C/1.20V",
+      "why": [
+       "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)"
+      ]
+     },
+     {
+      "point": "fs/27C/1.32V",
+      "why": [
+       "sampling basis is not N = 80: 78 trials compared (errored: schematic 0, extracted 2)"
+      ]
+     },
+     {
+      "point": "sf/-40C/1.08V",
+      "why": [
+       "sampling basis is not N = 80: 77 trials compared (errored: schematic 0, extracted 3)"
+      ]
+     },
+     {
+      "point": "sf/-40C/1.32V",
+      "why": [
+       "sampling basis is not N = 80: 78 trials compared (errored: schematic 0, extracted 2)"
+      ]
+     },
+     {
+      "point": "sf/125C/1.20V",
+      "why": [
+       "saturated d_plus: 80 of 80 HIGH"
+      ]
+     },
+     {
+      "point": "sf/125C/1.32V",
+      "why": [
+       "sampling basis is not N = 80: 78 trials compared (errored: schematic 0, extracted 2)",
+       "saturated d_plus: 78 of 78 HIGH"
+      ]
+     },
+     {
+      "point": "sf/27C/1.32V",
+      "why": [
+       "sampling basis is not N = 80: 78 trials compared (errored: schematic 0, extracted 2)"
+      ]
+     },
+     {
+      "point": "ss/-40C/1.08V",
+      "why": [
+       "sampling basis is not N = 80: 78 trials compared (errored: schematic 0, extracted 2)",
+       "saturated d_minus: 0 of 78 HIGH",
+       "zero-overdrive hit fraction 0.0000 outside [0.1, 0.9]: noise not demonstrably injected"
+      ]
+     },
+     {
+      "point": "ss/-40C/1.20V",
+      "why": [
+       "sampling basis is not N = 80: 77 trials compared (errored: schematic 0, extracted 3)"
+      ]
+     },
+     {
+      "point": "ss/-40C/1.32V",
+      "why": [
+       "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)",
+       "saturated d_plus: 0 of 79 HIGH",
+       "zero-overdrive hit fraction 0.0000 outside [0.1, 0.9]: noise not demonstrably injected"
+      ]
+     },
+     {
+      "point": "ss/125C/1.08V",
+      "why": [
+       "sampling basis is not N = 80: 78 trials compared (errored: schematic 0, extracted 2)"
+      ]
+     },
+     {
+      "point": "ss/125C/1.20V",
+      "why": [
+       "saturated d_plus: 80 of 80 HIGH"
+      ]
+     },
+     {
+      "point": "ss/125C/1.32V",
+      "why": [
+       "saturated d_plus: 80 of 80 HIGH"
+      ]
+     },
+     {
+      "point": "ss/27C/1.08V",
+      "why": [
+       "sampling basis is not N = 80: 77 trials compared (errored: schematic 0, extracted 3)"
+      ]
+     },
+     {
+      "point": "ss/27C/1.20V",
+      "why": [
+       "saturated d_plus: 80 of 80 HIGH"
+      ]
+     },
+     {
+      "point": "tt/-40C/1.20V",
+      "why": [
+       "saturated d_plus: 80 of 80 HIGH"
+      ]
+     },
+     {
+      "point": "tt/-40C/1.32V",
+      "why": [
+       "sampling basis is not N = 80: 76 trials compared (errored: schematic 0, extracted 4)"
+      ]
+     },
+     {
+      "point": "tt/125C/1.20V",
+      "why": [
+       "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)",
+       "saturated d_plus: 79 of 79 HIGH"
+      ]
+     },
+     {
+      "point": "tt/125C/1.32V",
+      "why": [
+       "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)",
+       "saturated d_plus: 79 of 79 HIGH"
+      ]
+     },
+     {
+      "point": "tt/27C/1.08V",
+      "why": [
+       "saturated d_plus: 80 of 80 HIGH"
+      ]
+     },
+     {
+      "point": "tt/27C/1.20V",
+      "why": [
+       "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)"
+      ]
+     },
+     {
+      "point": "tt/27C/1.32V",
+      "why": [
+       "saturated d_plus: 80 of 80 HIGH"
+      ]
+     }
+    ],
+    "points": 12,
+    "range_mv": {
+     "max": [
+      "fs/125C/1.08V",
+      0.805
+     ],
+     "min": [
+      "ss/27C/1.32V",
+      0.5433
+     ]
+    }
+   }
+  },
+  "points": [
+   {
+    "file": "batch-mc-noise-ff-m40c-108v-n80.20261206.json",
+    "invalid_extracted": [],
+    "invalid_schematic": [],
+    "invalid_tags_extracted": [],
+    "invalid_tags_schematic": [],
+    "n_compared": 80,
+    "n_distinct_extracted": 80,
+    "n_distinct_schematic": 80,
+    "n_requested": 80,
+    "p_zero_extracted": 0.725,
+    "p_zero_schematic": 0.475,
+    "point": "ff/-40C/1.08V",
+    "three_rung_extracted_mv": 0.6173,
+    "three_rung_extracted_slope_resolved": true,
+    "three_rung_extracted_theta_mv": -0.3646,
+    "three_rung_schematic_mv": 1.2569,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": -0.0453,
+    "two_rung_extracted_mv": 0.6675,
+    "two_rung_schematic_mv": 1.2429
+   },
+   {
+    "file": "batch-mc-noise-ff-m40c-120v-n80.20261206.json",
+    "invalid_extracted": [
+     "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)"
+    ],
+    "invalid_schematic": [
+     "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)"
+    ],
+    "invalid_tags_extracted": [
+     "N"
+    ],
+    "invalid_tags_schematic": [
+     "N"
+    ],
+    "n_compared": 79,
+    "n_distinct_extracted": 79,
+    "n_distinct_schematic": 79,
+    "n_requested": 80,
+    "p_zero_extracted": 0.7722,
+    "p_zero_schematic": 0.5063,
+    "point": "ff/-40C/1.20V",
+    "three_rung_extracted_mv": 0.6763,
+    "three_rung_extracted_slope_resolved": true,
+    "three_rung_extracted_theta_mv": -0.4985,
+    "three_rung_schematic_mv": 1.3038,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": -0.0536,
+    "two_rung_extracted_mv": 0.7406,
+    "two_rung_schematic_mv": 1.301
+   },
+   {
+    "file": "batch-mc-noise-ff-m40c-132v-n80.20261206.json",
+    "invalid_extracted": [
+     "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)"
+    ],
+    "invalid_schematic": [
+     "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)"
+    ],
+    "invalid_tags_extracted": [
+     "N"
+    ],
+    "invalid_tags_schematic": [
+     "N"
+    ],
+    "n_compared": 79,
+    "n_distinct_extracted": 79,
+    "n_distinct_schematic": 79,
+    "n_requested": 80,
+    "p_zero_extracted": 0.7342,
+    "p_zero_schematic": 0.4557,
+    "point": "ff/-40C/1.32V",
+    "three_rung_extracted_mv": 0.6052,
+    "three_rung_extracted_slope_resolved": true,
+    "three_rung_extracted_theta_mv": -0.3781,
+    "three_rung_schematic_mv": 1.2277,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": 0.081,
+    "two_rung_extracted_mv": 0.6126,
+    "two_rung_schematic_mv": 1.2337
+   },
+   {
+    "file": "batch-mc-noise-ff-125c-108v-n80.20261206.json",
+    "invalid_extracted": [
+     "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)"
+    ],
+    "invalid_schematic": [
+     "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)"
+    ],
+    "invalid_tags_extracted": [
+     "N"
+    ],
+    "invalid_tags_schematic": [
+     "N"
+    ],
+    "n_compared": 79,
+    "n_distinct_extracted": 79,
+    "n_distinct_schematic": 79,
+    "n_requested": 80,
+    "p_zero_extracted": 0.7215,
+    "p_zero_schematic": 0.557,
+    "point": "ff/125C/1.08V",
+    "three_rung_extracted_mv": 1.0491,
+    "three_rung_extracted_slope_resolved": true,
+    "three_rung_extracted_theta_mv": -0.636,
+    "three_rung_schematic_mv": 1.3741,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": -0.044,
+    "two_rung_extracted_mv": 1.011,
+    "two_rung_schematic_mv": 1.3764
+   },
+   {
+    "file": "batch-mc-noise-ff-125c-120v-n80.20261206.json",
+    "invalid_extracted": [
+     "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)"
+    ],
+    "invalid_schematic": [
+     "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)"
+    ],
+    "invalid_tags_extracted": [
+     "N"
+    ],
+    "invalid_tags_schematic": [
+     "N"
+    ],
+    "n_compared": 79,
+    "n_distinct_extracted": 79,
+    "n_distinct_schematic": 79,
+    "n_requested": 80,
+    "p_zero_extracted": 0.8101,
+    "p_zero_schematic": 0.5443,
+    "point": "ff/125C/1.20V",
+    "three_rung_extracted_mv": 0.7142,
+    "three_rung_extracted_slope_resolved": true,
+    "three_rung_extracted_theta_mv": -0.612,
+    "three_rung_schematic_mv": 1.4137,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": -0.071,
+    "two_rung_extracted_mv": 0.8603,
+    "two_rung_schematic_mv": 1.4191
+   },
+   {
+    "file": "batch-mc-noise-ff-125c-132v-n80.20261206.json",
+    "invalid_extracted": [
+     "sampling basis is not N = 80: 78 trials compared (errored: schematic 0, extracted 2)"
+    ],
+    "invalid_schematic": [
+     "sampling basis is not N = 80: 78 trials compared (errored: schematic 0, extracted 2)"
+    ],
+    "invalid_tags_extracted": [
+     "N"
+    ],
+    "invalid_tags_schematic": [
+     "N"
+    ],
+    "n_compared": 78,
+    "n_distinct_extracted": 78,
+    "n_distinct_schematic": 78,
+    "n_requested": 80,
+    "p_zero_extracted": 0.7564,
+    "p_zero_schematic": 0.4744,
+    "point": "ff/125C/1.32V",
+    "three_rung_extracted_mv": 0.8186,
+    "three_rung_extracted_slope_resolved": true,
+    "three_rung_extracted_theta_mv": -0.5831,
+    "three_rung_schematic_mv": 1.0117,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": -0.0425,
+    "two_rung_extracted_mv": 0.7315,
+    "two_rung_schematic_mv": 0.9892
+   },
+   {
+    "file": "batch-mc-noise-ff-27c-108v-n80.20261206.json",
+    "invalid_extracted": [],
+    "invalid_schematic": [],
+    "invalid_tags_extracted": [],
+    "invalid_tags_schematic": [],
+    "n_compared": 80,
+    "n_distinct_extracted": 80,
+    "n_distinct_schematic": 80,
+    "n_requested": 80,
+    "p_zero_extracted": 0.7875,
+    "p_zero_schematic": 0.4625,
+    "point": "ff/27C/1.08V",
+    "three_rung_extracted_mv": 0.628,
+    "three_rung_extracted_slope_resolved": true,
+    "three_rung_extracted_theta_mv": -0.4997,
+    "three_rung_schematic_mv": 1.3265,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": -0.0295,
+    "two_rung_extracted_mv": 0.6581,
+    "two_rung_schematic_mv": 1.3134
+   },
+   {
+    "file": "batch-mc-noise-ff-27c-120v-n80.20261206.json",
+    "invalid_extracted": [
+     "sampling basis is not N = 80: 77 trials compared (errored: schematic 0, extracted 3)",
+     "saturated d_plus: 77 of 77 HIGH"
+    ],
+    "invalid_schematic": [
+     "sampling basis is not N = 80: 77 trials compared (errored: schematic 0, extracted 3)"
+    ],
+    "invalid_tags_extracted": [
+     "N",
+     "S+"
+    ],
+    "invalid_tags_schematic": [
+     "N"
+    ],
+    "n_compared": 77,
+    "n_distinct_extracted": 77,
+    "n_distinct_schematic": 77,
+    "n_requested": 80,
+    "p_zero_extracted": 0.7273,
+    "p_zero_schematic": 0.4805,
+    "point": "ff/27C/1.20V",
+    "three_rung_extracted_mv": 0.7356,
+    "three_rung_extracted_slope_resolved": true,
+    "three_rung_extracted_theta_mv": -0.4579,
+    "three_rung_schematic_mv": 1.1974,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": -0.0396,
+    "two_rung_extracted_mv": null,
+    "two_rung_schematic_mv": 1.1867
+   },
+   {
+    "file": "batch-mc-noise-ff-27c-132v-n80.20261206.json",
+    "invalid_extracted": [
+     "saturated d_plus: 80 of 80 HIGH"
+    ],
+    "invalid_schematic": [],
+    "invalid_tags_extracted": [
+     "S+"
+    ],
+    "invalid_tags_schematic": [],
+    "n_compared": 80,
+    "n_distinct_extracted": 80,
+    "n_distinct_schematic": 80,
+    "n_requested": 80,
+    "p_zero_extracted": 0.725,
+    "p_zero_schematic": 0.525,
+    "point": "ff/27C/1.32V",
+    "three_rung_extracted_mv": 0.805,
+    "three_rung_extracted_slope_resolved": true,
+    "three_rung_extracted_theta_mv": -0.5064,
+    "three_rung_schematic_mv": 1.2868,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": -0.0243,
+    "two_rung_extracted_mv": null,
+    "two_rung_schematic_mv": 1.2877
+   },
+   {
+    "file": "batch-mc-noise-fs-m40c-108v-n80.20261206.json",
+    "invalid_extracted": [
+     "sampling basis is not N = 80: 77 trials compared (errored: schematic 0, extracted 3)"
+    ],
+    "invalid_schematic": [
+     "sampling basis is not N = 80: 77 trials compared (errored: schematic 0, extracted 3)",
+     "2 trial(s) repeat another trial's outcome on the schematic side"
+    ],
+    "invalid_tags_extracted": [
+     "N"
+    ],
+    "invalid_tags_schematic": [
+     "N",
+     "R"
+    ],
+    "n_compared": 77,
+    "n_distinct_extracted": 77,
+    "n_distinct_schematic": 75,
+    "n_requested": 80,
+    "p_zero_extracted": 0.7403,
+    "p_zero_schematic": 0.5467,
+    "point": "fs/-40C/1.08V",
+    "three_rung_extracted_mv": 0.7115,
+    "three_rung_extracted_slope_resolved": true,
+    "three_rung_extracted_theta_mv": -0.4546,
+    "three_rung_schematic_mv": 1.4049,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": -0.1419,
+    "two_rung_extracted_mv": 0.7372,
+    "two_rung_schematic_mv": 1.3735
+   },
+   {
+    "file": "batch-mc-noise-fs-m40c-120v-n80.20261206.json",
+    "invalid_extracted": [],
+    "invalid_schematic": [],
+    "invalid_tags_extracted": [],
+    "invalid_tags_schematic": [],
+    "n_compared": 80,
+    "n_distinct_extracted": 80,
+    "n_distinct_schematic": 80,
+    "n_requested": 80,
+    "p_zero_extracted": 0.7375,
+    "p_zero_schematic": 0.4375,
+    "point": "fs/-40C/1.20V",
+    "three_rung_extracted_mv": 0.5612,
+    "three_rung_extracted_slope_resolved": true,
+    "three_rung_extracted_theta_mv": -0.3557,
+    "three_rung_schematic_mv": 1.2081,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": 0.1078,
+    "two_rung_extracted_mv": 0.5897,
+    "two_rung_schematic_mv": 1.22
+   },
+   {
+    "file": "batch-mc-noise-fs-m40c-132v-n80.20261206.json",
+    "invalid_extracted": [],
+    "invalid_schematic": [],
+    "invalid_tags_extracted": [],
+    "invalid_tags_schematic": [],
+    "n_compared": 80,
+    "n_distinct_extracted": 80,
+    "n_distinct_schematic": 80,
+    "n_requested": 80,
+    "p_zero_extracted": 0.725,
+    "p_zero_schematic": 0.5,
+    "point": "fs/-40C/1.32V",
+    "three_rung_extracted_mv": 0.6118,
+    "three_rung_extracted_slope_resolved": true,
+    "three_rung_extracted_theta_mv": -0.3658,
+    "three_rung_schematic_mv": 1.1573,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": 0.0128,
+    "two_rung_extracted_mv": 0.6102,
+    "two_rung_schematic_mv": 1.1569
+   },
+   {
+    "file": "batch-mc-noise-fs-125c-108v-n80.20261206.json",
+    "invalid_extracted": [],
+    "invalid_schematic": [],
+    "invalid_tags_extracted": [],
+    "invalid_tags_schematic": [],
+    "n_compared": 80,
+    "n_distinct_extracted": 80,
+    "n_distinct_schematic": 80,
+    "n_requested": 80,
+    "p_zero_extracted": 0.775,
+    "p_zero_schematic": 0.525,
+    "point": "fs/125C/1.08V",
+    "three_rung_extracted_mv": 0.7848,
+    "three_rung_extracted_slope_resolved": true,
+    "three_rung_extracted_theta_mv": -0.5896,
+    "three_rung_schematic_mv": 1.3213,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": -0.0682,
+    "two_rung_extracted_mv": 0.805,
+    "two_rung_schematic_mv": 1.3226
+   },
+   {
+    "file": "batch-mc-noise-fs-125c-120v-n80.20261206.json",
+    "invalid_extracted": [
+     "saturated d_plus: 80 of 80 HIGH"
+    ],
+    "invalid_schematic": [],
+    "invalid_tags_extracted": [
+     "S+"
+    ],
+    "invalid_tags_schematic": [],
+    "n_compared": 80,
+    "n_distinct_extracted": 80,
+    "n_distinct_schematic": 80,
+    "n_requested": 80,
+    "p_zero_extracted": 0.8125,
+    "p_zero_schematic": 0.5125,
+    "point": "fs/125C/1.20V",
+    "three_rung_extracted_mv": 0.7062,
+    "three_rung_extracted_slope_resolved": true,
+    "three_rung_extracted_theta_mv": -0.6289,
+    "three_rung_schematic_mv": 1.158,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": 0.0199,
+    "two_rung_extracted_mv": null,
+    "two_rung_schematic_mv": 1.1545
+   },
+   {
+    "file": "batch-mc-noise-fs-125c-132v-n80.20261206.json",
+    "invalid_extracted": [
+     "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)"
+    ],
+    "invalid_schematic": [
+     "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)"
+    ],
+    "invalid_tags_extracted": [
+     "N"
+    ],
+    "invalid_tags_schematic": [
+     "N"
+    ],
+    "n_compared": 79,
+    "n_distinct_extracted": 79,
+    "n_distinct_schematic": 79,
+    "n_requested": 80,
+    "p_zero_extracted": 0.7595,
+    "p_zero_schematic": 0.5063,
+    "point": "fs/125C/1.32V",
+    "three_rung_extracted_mv": 0.7457,
+    "three_rung_extracted_slope_resolved": true,
+    "three_rung_extracted_theta_mv": -0.5311,
+    "three_rung_schematic_mv": 1.1693,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": 0.0037,
+    "two_rung_extracted_mv": 0.6988,
+    "two_rung_schematic_mv": 1.1689
+   },
+   {
+    "file": "batch-mc-noise-fs-27c-108v-n80.20261206.json",
+    "invalid_extracted": [
+     "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)"
+    ],
+    "invalid_schematic": [
+     "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)"
+    ],
+    "invalid_tags_extracted": [
+     "N"
+    ],
+    "invalid_tags_schematic": [
+     "N"
+    ],
+    "n_compared": 79,
+    "n_distinct_extracted": 79,
+    "n_distinct_schematic": 79,
+    "n_requested": 80,
+    "p_zero_extracted": 0.7468,
+    "p_zero_schematic": 0.4684,
+    "point": "fs/27C/1.08V",
+    "three_rung_extracted_mv": 0.6666,
+    "three_rung_extracted_slope_resolved": true,
+    "three_rung_extracted_theta_mv": -0.4442,
+    "three_rung_schematic_mv": 1.2335,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": 0.0065,
+    "two_rung_extracted_mv": 0.6516,
+    "two_rung_schematic_mv": 1.2313
+   },
+   {
+    "file": "batch-mc-noise-fs-27c-120v-n80.20261206.json",
+    "invalid_extracted": [
+     "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)"
+    ],
+    "invalid_schematic": [
+     "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)"
+    ],
+    "invalid_tags_extracted": [
+     "N"
+    ],
+    "invalid_tags_schematic": [
+     "N"
+    ],
+    "n_compared": 79,
+    "n_distinct_extracted": 79,
+    "n_distinct_schematic": 79,
+    "n_requested": 80,
+    "p_zero_extracted": 0.8228,
+    "p_zero_schematic": 0.4684,
+    "point": "fs/27C/1.20V",
+    "three_rung_extracted_mv": 0.5554,
+    "three_rung_extracted_slope_resolved": true,
+    "three_rung_extracted_theta_mv": -0.5128,
+    "three_rung_schematic_mv": 1.2318,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": 0.0342,
+    "two_rung_extracted_mv": 0.6421,
+    "two_rung_schematic_mv": 1.2337
+   },
+   {
+    "file": "batch-mc-noise-fs-27c-132v-n80.20261206.json",
+    "invalid_extracted": [
+     "sampling basis is not N = 80: 78 trials compared (errored: schematic 0, extracted 2)"
+    ],
+    "invalid_schematic": [
+     "sampling basis is not N = 80: 78 trials compared (errored: schematic 0, extracted 2)"
+    ],
+    "invalid_tags_extracted": [
+     "N"
+    ],
+    "invalid_tags_schematic": [
+     "N"
+    ],
+    "n_compared": 78,
+    "n_distinct_extracted": 78,
+    "n_distinct_schematic": 78,
+    "n_requested": 80,
+    "p_zero_extracted": 0.7821,
+    "p_zero_schematic": 0.4615,
+    "point": "fs/27C/1.32V",
+    "three_rung_extracted_mv": 0.608,
+    "three_rung_extracted_slope_resolved": true,
+    "three_rung_extracted_theta_mv": -0.4722,
+    "three_rung_schematic_mv": 1.145,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": 0.0832,
+    "two_rung_extracted_mv": 0.6449,
+    "two_rung_schematic_mv": 1.1489
+   },
+   {
+    "file": "batch-mc-noise-sf-m40c-108v-n80.20261206.json",
+    "invalid_extracted": [
+     "sampling basis is not N = 80: 77 trials compared (errored: schematic 0, extracted 3)"
+    ],
+    "invalid_schematic": [
+     "sampling basis is not N = 80: 77 trials compared (errored: schematic 0, extracted 3)"
+    ],
+    "invalid_tags_extracted": [
+     "N"
+    ],
+    "invalid_tags_schematic": [
+     "N"
+    ],
+    "n_compared": 77,
+    "n_distinct_extracted": 77,
+    "n_distinct_schematic": 77,
+    "n_requested": 80,
+    "p_zero_extracted": 0.6234,
+    "p_zero_schematic": 0.4545,
+    "point": "sf/-40C/1.08V",
+    "three_rung_extracted_mv": 0.8416,
+    "three_rung_extracted_slope_resolved": true,
+    "three_rung_extracted_theta_mv": -0.3122,
+    "three_rung_schematic_mv": 1.0366,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": 0.0661,
+    "two_rung_extracted_mv": 0.7372,
+    "two_rung_schematic_mv": 1.043
+   },
+   {
+    "file": "batch-mc-noise-sf-m40c-120v-n80.20261206.json",
+    "invalid_extracted": [],
+    "invalid_schematic": [],
+    "invalid_tags_extracted": [],
+    "invalid_tags_schematic": [],
+    "n_compared": 80,
+    "n_distinct_extracted": 80,
+    "n_distinct_schematic": 80,
+    "n_requested": 80,
+    "p_zero_extracted": 0.725,
+    "p_zero_schematic": 0.5,
+    "point": "sf/-40C/1.20V",
+    "three_rung_extracted_mv": 0.5617,
+    "three_rung_extracted_slope_resolved": true,
+    "three_rung_extracted_theta_mv": -0.3288,
+    "three_rung_schematic_mv": 1.2203,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": 0.0135,
+    "two_rung_extracted_mv": 0.668,
+    "two_rung_schematic_mv": 1.22
+   },
+   {
+    "file": "batch-mc-noise-sf-m40c-132v-n80.20261206.json",
+    "invalid_extracted": [
+     "sampling basis is not N = 80: 78 trials compared (errored: schematic 0, extracted 2)"
+    ],
+    "invalid_schematic": [
+     "sampling basis is not N = 80: 78 trials compared (errored: schematic 0, extracted 2)"
+    ],
+    "invalid_tags_extracted": [
+     "N"
+    ],
+    "invalid_tags_schematic": [
+     "N"
+    ],
+    "n_compared": 78,
+    "n_distinct_extracted": 78,
+    "n_distinct_schematic": 78,
+    "n_requested": 80,
+    "p_zero_extracted": 0.7692,
+    "p_zero_schematic": 0.4744,
+    "point": "sf/-40C/1.32V",
+    "three_rung_extracted_mv": 0.4671,
+    "three_rung_extracted_slope_resolved": true,
+    "three_rung_extracted_theta_mv": -0.3408,
+    "three_rung_schematic_mv": 1.1182,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": 0.0252,
+    "two_rung_extracted_mv": 0.6539,
+    "two_rung_schematic_mv": 1.1194
+   },
+   {
+    "file": "batch-mc-noise-sf-125c-108v-n80.20261206.json",
+    "invalid_extracted": [],
+    "invalid_schematic": [],
+    "invalid_tags_extracted": [],
+    "invalid_tags_schematic": [],
+    "n_compared": 80,
+    "n_distinct_extracted": 80,
+    "n_distinct_schematic": 80,
+    "n_requested": 80,
+    "p_zero_extracted": 0.825,
+    "p_zero_schematic": 0.4875,
+    "point": "sf/125C/1.08V",
+    "three_rung_extracted_mv": 0.6386,
+    "three_rung_extracted_slope_resolved": true,
+    "three_rung_extracted_theta_mv": -0.5947,
+    "three_rung_schematic_mv": 1.3231,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": 0.0487,
+    "two_rung_extracted_mv": 0.6952,
+    "two_rung_schematic_mv": 1.3226
+   },
+   {
+    "file": "batch-mc-noise-sf-125c-120v-n80.20261206.json",
+    "invalid_extracted": [
+     "saturated d_plus: 80 of 80 HIGH"
+    ],
+    "invalid_schematic": [],
+    "invalid_tags_extracted": [
+     "S+"
+    ],
+    "invalid_tags_schematic": [],
+    "n_compared": 80,
+    "n_distinct_extracted": 80,
+    "n_distinct_schematic": 80,
+    "n_requested": 80,
+    "p_zero_extracted": 0.8,
+    "p_zero_schematic": 0.4625,
+    "point": "sf/125C/1.20V",
+    "three_rung_extracted_mv": 0.6585,
+    "three_rung_extracted_slope_resolved": true,
+    "three_rung_extracted_theta_mv": -0.5554,
+    "three_rung_schematic_mv": 1.1857,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": 0.03,
+    "two_rung_extracted_mv": null,
+    "two_rung_schematic_mv": 1.187
+   },
+   {
+    "file": "batch-mc-noise-sf-125c-132v-n80.20261206.json",
+    "invalid_extracted": [
+     "sampling basis is not N = 80: 78 trials compared (errored: schematic 0, extracted 2)",
+     "saturated d_plus: 78 of 78 HIGH"
+    ],
+    "invalid_schematic": [
+     "sampling basis is not N = 80: 78 trials compared (errored: schematic 0, extracted 2)"
+    ],
+    "invalid_tags_extracted": [
+     "N",
+     "S+"
+    ],
+    "invalid_tags_schematic": [
+     "N"
+    ],
+    "n_compared": 78,
+    "n_distinct_extracted": 78,
+    "n_distinct_schematic": 78,
+    "n_requested": 80,
+    "p_zero_extracted": 0.8718,
+    "p_zero_schematic": 0.4231,
+    "point": "sf/125C/1.32V",
+    "three_rung_extracted_mv": 0.5469,
+    "three_rung_extracted_slope_resolved": true,
+    "three_rung_extracted_theta_mv": -0.6201,
+    "three_rung_schematic_mv": 0.9629,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": 0.0894,
+    "two_rung_extracted_mv": null,
+    "two_rung_schematic_mv": 0.9789
+   },
+   {
+    "file": "batch-mc-noise-sf-27c-108v-n80.20261206.json",
+    "invalid_extracted": [],
+    "invalid_schematic": [],
+    "invalid_tags_extracted": [],
+    "invalid_tags_schematic": [],
+    "n_compared": 80,
+    "n_distinct_extracted": 80,
+    "n_distinct_schematic": 80,
+    "n_requested": 80,
+    "p_zero_extracted": 0.7625,
+    "p_zero_schematic": 0.4875,
+    "point": "sf/27C/1.08V",
+    "three_rung_extracted_mv": 0.635,
+    "three_rung_extracted_slope_resolved": true,
+    "three_rung_extracted_theta_mv": -0.4434,
+    "three_rung_schematic_mv": 1.1566,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": 0.0314,
+    "two_rung_extracted_mv": 0.7497,
+    "two_rung_schematic_mv": 1.1569
+   },
+   {
+    "file": "batch-mc-noise-sf-27c-120v-n80.20261206.json",
+    "invalid_extracted": [],
+    "invalid_schematic": [],
+    "invalid_tags_extracted": [],
+    "invalid_tags_schematic": [],
+    "n_compared": 80,
+    "n_distinct_extracted": 80,
+    "n_distinct_schematic": 80,
+    "n_requested": 80,
+    "p_zero_extracted": 0.8125,
+    "p_zero_schematic": 0.475,
+    "point": "sf/27C/1.20V",
+    "three_rung_extracted_mv": 0.6295,
+    "three_rung_extracted_slope_resolved": true,
+    "three_rung_extracted_theta_mv": -0.5525,
+    "three_rung_schematic_mv": 1.0411,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": 0.0249,
+    "two_rung_extracted_mv": 0.7479,
+    "two_rung_schematic_mv": 1.0423
+   },
+   {
+    "file": "batch-mc-noise-sf-27c-132v-n80.20261206.json",
+    "invalid_extracted": [
+     "sampling basis is not N = 80: 78 trials compared (errored: schematic 0, extracted 2)"
+    ],
+    "invalid_schematic": [
+     "sampling basis is not N = 80: 78 trials compared (errored: schematic 0, extracted 2)"
+    ],
+    "invalid_tags_extracted": [
+     "N"
+    ],
+    "invalid_tags_schematic": [
+     "N"
+    ],
+    "n_compared": 78,
+    "n_distinct_extracted": 78,
+    "n_distinct_schematic": 78,
+    "n_requested": 80,
+    "p_zero_extracted": 0.7564,
+    "p_zero_schematic": 0.4744,
+    "point": "sf/27C/1.32V",
+    "three_rung_extracted_mv": 0.6211,
+    "three_rung_extracted_slope_resolved": true,
+    "three_rung_extracted_theta_mv": -0.4308,
+    "three_rung_schematic_mv": 1.0593,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": 0.0494,
+    "two_rung_extracted_mv": 0.6351,
+    "two_rung_schematic_mv": 1.0612
+   },
+   {
+    "file": "batch-mc-noise-ss-m40c-108v-n80.20261206.json",
+    "invalid_extracted": [
+     "sampling basis is not N = 80: 78 trials compared (errored: schematic 0, extracted 2)",
+     "saturated d_minus: 0 of 78 HIGH",
+     "zero-overdrive hit fraction 0.0000 outside [0.1, 0.9]: noise not demonstrably injected"
+    ],
+    "invalid_schematic": [
+     "sampling basis is not N = 80: 78 trials compared (errored: schematic 0, extracted 2)"
+    ],
+    "invalid_tags_extracted": [
+     "N",
+     "S-",
+     "Z"
+    ],
+    "invalid_tags_schematic": [
+     "N"
+    ],
+    "n_compared": 78,
+    "n_distinct_extracted": 78,
+    "n_distinct_schematic": 78,
+    "n_requested": 80,
+    "p_zero_extracted": 0.0,
+    "p_zero_schematic": 0.5385,
+    "point": "ss/-40C/1.08V",
+    "three_rung_extracted_mv": 1.5953,
+    "three_rung_extracted_slope_resolved": false,
+    "three_rung_extracted_theta_mv": 3.8269,
+    "three_rung_schematic_mv": 1.1179,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": -0.0187,
+    "two_rung_extracted_mv": null,
+    "two_rung_schematic_mv": 1.1168
+   },
+   {
+    "file": "batch-mc-noise-ss-m40c-120v-n80.20261206.json",
+    "invalid_extracted": [
+     "sampling basis is not N = 80: 77 trials compared (errored: schematic 0, extracted 3)"
+    ],
+    "invalid_schematic": [
+     "sampling basis is not N = 80: 77 trials compared (errored: schematic 0, extracted 3)"
+    ],
+    "invalid_tags_extracted": [
+     "N"
+    ],
+    "invalid_tags_schematic": [
+     "N"
+    ],
+    "n_compared": 77,
+    "n_distinct_extracted": 77,
+    "n_distinct_schematic": 77,
+    "n_requested": 80,
+    "p_zero_extracted": 0.3117,
+    "p_zero_schematic": 0.4805,
+    "point": "ss/-40C/1.20V",
+    "three_rung_extracted_mv": 10.104,
+    "three_rung_extracted_slope_resolved": false,
+    "three_rung_extracted_theta_mv": 4.4959,
+    "three_rung_schematic_mv": 1.1307,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": 0.0938,
+    "two_rung_extracted_mv": 14.0534,
+    "two_rung_schematic_mv": 1.1228
+   },
+   {
+    "file": "batch-mc-noise-ss-m40c-132v-n80.20261206.json",
+    "invalid_extracted": [
+     "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)",
+     "saturated d_plus: 0 of 79 HIGH",
+     "zero-overdrive hit fraction 0.0000 outside [0.1, 0.9]: noise not demonstrably injected"
+    ],
+    "invalid_schematic": [
+     "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)"
+    ],
+    "invalid_tags_extracted": [
+     "N",
+     "S+",
+     "Z"
+    ],
+    "invalid_tags_schematic": [
+     "N"
+    ],
+    "n_compared": 79,
+    "n_distinct_extracted": 79,
+    "n_distinct_schematic": 79,
+    "n_requested": 80,
+    "p_zero_extracted": 0.0,
+    "p_zero_schematic": 0.3797,
+    "point": "ss/-40C/1.32V",
+    "three_rung_extracted_mv": 1.6843,
+    "three_rung_extracted_slope_resolved": false,
+    "three_rung_extracted_theta_mv": 5.0781,
+    "three_rung_schematic_mv": 0.9751,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": 0.1966,
+    "two_rung_extracted_mv": null,
+    "two_rung_schematic_mv": 1.0234
+   },
+   {
+    "file": "batch-mc-noise-ss-125c-108v-n80.20261206.json",
+    "invalid_extracted": [
+     "sampling basis is not N = 80: 78 trials compared (errored: schematic 0, extracted 2)"
+    ],
+    "invalid_schematic": [
+     "sampling basis is not N = 80: 78 trials compared (errored: schematic 0, extracted 2)"
+    ],
+    "invalid_tags_extracted": [
+     "N"
+    ],
+    "invalid_tags_schematic": [
+     "N"
+    ],
+    "n_compared": 78,
+    "n_distinct_extracted": 78,
+    "n_distinct_schematic": 78,
+    "n_requested": 80,
+    "p_zero_extracted": 0.8205,
+    "p_zero_schematic": 0.4487,
+    "point": "ss/125C/1.08V",
+    "three_rung_extracted_mv": 0.6882,
+    "three_rung_extracted_slope_resolved": true,
+    "three_rung_extracted_theta_mv": -0.6294,
+    "three_rung_schematic_mv": 1.1724,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": 0.1168,
+    "two_rung_extracted_mv": 0.7218,
+    "two_rung_schematic_mv": 1.1789
+   },
+   {
+    "file": "batch-mc-noise-ss-125c-120v-n80.20261206.json",
+    "invalid_extracted": [
+     "saturated d_plus: 80 of 80 HIGH"
+    ],
+    "invalid_schematic": [],
+    "invalid_tags_extracted": [
+     "S+"
+    ],
+    "invalid_tags_schematic": [],
+    "n_compared": 80,
+    "n_distinct_extracted": 80,
+    "n_distinct_schematic": 80,
+    "n_requested": 80,
+    "p_zero_extracted": 0.7875,
+    "p_zero_schematic": 0.5125,
+    "point": "ss/125C/1.20V",
+    "three_rung_extracted_mv": 0.7122,
+    "three_rung_extracted_slope_resolved": true,
+    "three_rung_extracted_theta_mv": -0.5726,
+    "three_rung_schematic_mv": 0.9399,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": -0.0077,
+    "two_rung_extracted_mv": null,
+    "two_rung_schematic_mv": 0.9398
+   },
+   {
+    "file": "batch-mc-noise-ss-125c-132v-n80.20261206.json",
+    "invalid_extracted": [
+     "saturated d_plus: 80 of 80 HIGH"
+    ],
+    "invalid_schematic": [],
+    "invalid_tags_extracted": [
+     "S+"
+    ],
+    "invalid_tags_schematic": [],
+    "n_compared": 80,
+    "n_distinct_extracted": 80,
+    "n_distinct_schematic": 80,
+    "n_requested": 80,
+    "p_zero_extracted": 0.85,
+    "p_zero_schematic": 0.4375,
+    "point": "ss/125C/1.32V",
+    "three_rung_extracted_mv": 0.5456,
+    "three_rung_extracted_slope_resolved": true,
+    "three_rung_extracted_theta_mv": -0.5649,
+    "three_rung_schematic_mv": 1.0601,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": 0.0679,
+    "two_rung_extracted_mv": null,
+    "two_rung_schematic_mv": 1.0687
+   },
+   {
+    "file": "batch-mc-noise-ss-27c-108v-n80.20261206.json",
+    "invalid_extracted": [
+     "sampling basis is not N = 80: 77 trials compared (errored: schematic 0, extracted 3)"
+    ],
+    "invalid_schematic": [
+     "sampling basis is not N = 80: 77 trials compared (errored: schematic 0, extracted 3)"
+    ],
+    "invalid_tags_extracted": [
+     "N"
+    ],
+    "invalid_tags_schematic": [
+     "N"
+    ],
+    "n_compared": 77,
+    "n_distinct_extracted": 77,
+    "n_distinct_schematic": 77,
+    "n_requested": 80,
+    "p_zero_extracted": 0.5584,
+    "p_zero_schematic": 0.4805,
+    "point": "ss/27C/1.08V",
+    "three_rung_extracted_mv": 0.6152,
+    "three_rung_extracted_slope_resolved": true,
+    "three_rung_extracted_theta_mv": -0.0977,
+    "three_rung_schematic_mv": 1.2639,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": -0.0138,
+    "two_rung_extracted_mv": 0.5948,
+    "two_rung_schematic_mv": 1.2604
+   },
+   {
+    "file": "batch-mc-noise-ss-27c-120v-n80.20261206.json",
+    "invalid_extracted": [
+     "saturated d_plus: 80 of 80 HIGH"
+    ],
+    "invalid_schematic": [],
+    "invalid_tags_extracted": [
+     "S+"
+    ],
+    "invalid_tags_schematic": [],
+    "n_compared": 80,
+    "n_distinct_extracted": 80,
+    "n_distinct_schematic": 80,
+    "n_requested": 80,
+    "p_zero_extracted": 0.8125,
+    "p_zero_schematic": 0.475,
+    "point": "ss/27C/1.20V",
+    "three_rung_extracted_mv": 0.5347,
+    "three_rung_extracted_slope_resolved": true,
+    "three_rung_extracted_theta_mv": -0.474,
+    "three_rung_schematic_mv": 1.0961,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": 0.0489,
+    "two_rung_extracted_mv": null,
+    "two_rung_schematic_mv": 1.0979
+   },
+   {
+    "file": "batch-mc-noise-ss-27c-132v-n80.20261206.json",
+    "invalid_extracted": [],
+    "invalid_schematic": [],
+    "invalid_tags_extracted": [],
+    "invalid_tags_schematic": [],
+    "n_compared": 80,
+    "n_distinct_extracted": 80,
+    "n_distinct_schematic": 80,
+    "n_requested": 80,
+    "p_zero_extracted": 0.7375,
+    "p_zero_schematic": 0.4375,
+    "point": "ss/27C/1.32V",
+    "three_rung_extracted_mv": 0.4834,
+    "three_rung_extracted_slope_resolved": true,
+    "three_rung_extracted_theta_mv": -0.3064,
+    "three_rung_schematic_mv": 1.0028,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": 0.1346,
+    "two_rung_extracted_mv": 0.5433,
+    "two_rung_schematic_mv": 1.0107
+   },
+   {
+    "file": "batch-mc-noise-tt-m40c-108v-n80.20261206.json",
+    "invalid_extracted": [],
+    "invalid_schematic": [
+     "1 trial(s) repeat another trial's outcome on the schematic side"
+    ],
+    "invalid_tags_extracted": [],
+    "invalid_tags_schematic": [
+     "R"
+    ],
+    "n_compared": 80,
+    "n_distinct_extracted": 80,
+    "n_distinct_schematic": 79,
+    "n_requested": 80,
+    "p_zero_extracted": 0.8,
+    "p_zero_schematic": 0.4684,
+    "point": "tt/-40C/1.08V",
+    "three_rung_extracted_mv": 0.4395,
+    "three_rung_extracted_slope_resolved": true,
+    "three_rung_extracted_theta_mv": -0.369,
+    "three_rung_schematic_mv": 1.1306,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": -0.038,
+    "two_rung_extracted_mv": 0.5883,
+    "two_rung_schematic_mv": 1.1008
+   },
+   {
+    "file": "batch-mc-noise-tt-m40c-120v-n80.20261206.json",
+    "invalid_extracted": [
+     "saturated d_plus: 80 of 80 HIGH"
+    ],
+    "invalid_schematic": [
+     "1 trial(s) repeat another trial's outcome on the schematic side"
+    ],
+    "invalid_tags_extracted": [
+     "S+"
+    ],
+    "invalid_tags_schematic": [
+     "R"
+    ],
+    "n_compared": 80,
+    "n_distinct_extracted": 80,
+    "n_distinct_schematic": 79,
+    "n_requested": 80,
+    "p_zero_extracted": 0.7375,
+    "p_zero_schematic": 0.4304,
+    "point": "tt/-40C/1.20V",
+    "three_rung_extracted_mv": 0.5408,
+    "three_rung_extracted_slope_resolved": true,
+    "three_rung_extracted_theta_mv": -0.3438,
+    "three_rung_schematic_mv": 1.2481,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": 0.04,
+    "two_rung_extracted_mv": null,
+    "two_rung_schematic_mv": 1.2313
+   },
+   {
+    "file": "batch-mc-noise-tt-m40c-132v-n80.20261206.json",
+    "invalid_extracted": [
+     "sampling basis is not N = 80: 76 trials compared (errored: schematic 0, extracted 4)"
+    ],
+    "invalid_schematic": [
+     "sampling basis is not N = 80: 76 trials compared (errored: schematic 0, extracted 4)"
+    ],
+    "invalid_tags_extracted": [
+     "N"
+    ],
+    "invalid_tags_schematic": [
+     "N"
+    ],
+    "n_compared": 76,
+    "n_distinct_extracted": 76,
+    "n_distinct_schematic": 76,
+    "n_requested": 80,
+    "p_zero_extracted": 0.7895,
+    "p_zero_schematic": 0.4342,
+    "point": "tt/-40C/1.32V",
+    "three_rung_extracted_mv": 0.433,
+    "three_rung_extracted_slope_resolved": true,
+    "three_rung_extracted_theta_mv": -0.348,
+    "three_rung_schematic_mv": 1.3445,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": 0.0876,
+    "two_rung_extracted_mv": 0.5363,
+    "two_rung_schematic_mv": 1.3547
+   },
+   {
+    "file": "batch-mc-noise-tt-125c-108v-n80.20261206.json",
+    "invalid_extracted": [],
+    "invalid_schematic": [],
+    "invalid_tags_extracted": [],
+    "invalid_tags_schematic": [],
+    "n_compared": 80,
+    "n_distinct_extracted": 80,
+    "n_distinct_schematic": 80,
+    "n_requested": 80,
+    "p_zero_extracted": 0.8875,
+    "p_zero_schematic": 0.4875,
+    "point": "tt/125C/1.08V",
+    "three_rung_extracted_mv": 0.5766,
+    "three_rung_extracted_slope_resolved": true,
+    "three_rung_extracted_theta_mv": -0.6979,
+    "three_rung_schematic_mv": 1.3604,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": 0.0347,
+    "two_rung_extracted_mv": 0.7231,
+    "two_rung_schematic_mv": 1.3607
+   },
+   {
+    "file": "batch-mc-noise-tt-125c-120v-n80.20261206.json",
+    "invalid_extracted": [
+     "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)",
+     "saturated d_plus: 79 of 79 HIGH"
+    ],
+    "invalid_schematic": [
+     "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)"
+    ],
+    "invalid_tags_extracted": [
+     "N",
+     "S+"
+    ],
+    "invalid_tags_schematic": [
+     "N"
+    ],
+    "n_compared": 79,
+    "n_distinct_extracted": 79,
+    "n_distinct_schematic": 79,
+    "n_requested": 80,
+    "p_zero_extracted": 0.8101,
+    "p_zero_schematic": 0.4304,
+    "point": "tt/125C/1.20V",
+    "three_rung_extracted_mv": 0.7338,
+    "three_rung_extracted_slope_resolved": true,
+    "three_rung_extracted_theta_mv": -0.6484,
+    "three_rung_schematic_mv": 1.1299,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": 0.0525,
+    "two_rung_extracted_mv": null,
+    "two_rung_schematic_mv": 1.1335
+   },
+   {
+    "file": "batch-mc-noise-tt-125c-132v-n80.20261206.json",
+    "invalid_extracted": [
+     "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)",
+     "saturated d_plus: 79 of 79 HIGH"
+    ],
+    "invalid_schematic": [
+     "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)"
+    ],
+    "invalid_tags_extracted": [
+     "N",
+     "S+"
+    ],
+    "invalid_tags_schematic": [
+     "N"
+    ],
+    "n_compared": 79,
+    "n_distinct_extracted": 79,
+    "n_distinct_schematic": 79,
+    "n_requested": 80,
+    "p_zero_extracted": 0.8608,
+    "p_zero_schematic": 0.443,
+    "point": "tt/125C/1.32V",
+    "three_rung_extracted_mv": 0.5989,
+    "three_rung_extracted_slope_resolved": true,
+    "three_rung_extracted_theta_mv": -0.6484,
+    "three_rung_schematic_mv": 1.069,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": 0.1073,
+    "two_rung_extracted_mv": null,
+    "two_rung_schematic_mv": 1.0786
+   },
+   {
+    "file": "batch-mc-noise-tt-27c-108v-n80.20261206.json",
+    "invalid_extracted": [
+     "saturated d_plus: 80 of 80 HIGH"
+    ],
+    "invalid_schematic": [],
+    "invalid_tags_extracted": [
+     "S+"
+    ],
+    "invalid_tags_schematic": [],
+    "n_compared": 80,
+    "n_distinct_extracted": 80,
+    "n_distinct_schematic": 80,
+    "n_requested": 80,
+    "p_zero_extracted": 0.7875,
+    "p_zero_schematic": 0.5125,
+    "point": "tt/27C/1.08V",
+    "three_rung_extracted_mv": 0.6596,
+    "three_rung_extracted_slope_resolved": true,
+    "three_rung_extracted_theta_mv": -0.528,
+    "three_rung_schematic_mv": 1.253,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": -0.0191,
+    "two_rung_extracted_mv": null,
+    "two_rung_schematic_mv": 1.2535
+   },
+   {
+    "file": "batch-mc-noise-tt-27c-120v-n80.20261206.json",
+    "invalid_extracted": [
+     "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)"
+    ],
+    "invalid_schematic": [
+     "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)"
+    ],
+    "invalid_tags_extracted": [
+     "N"
+    ],
+    "invalid_tags_schematic": [
+     "N"
+    ],
+    "n_compared": 79,
+    "n_distinct_extracted": 79,
+    "n_distinct_schematic": 79,
+    "n_requested": 80,
+    "p_zero_extracted": 0.7848,
+    "p_zero_schematic": 0.4304,
+    "point": "tt/27C/1.20V",
+    "three_rung_extracted_mv": 0.5518,
+    "three_rung_extracted_slope_resolved": true,
+    "three_rung_extracted_theta_mv": -0.4337,
+    "three_rung_schematic_mv": 1.1267,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": 0.0779,
+    "two_rung_extracted_mv": 0.6126,
+    "two_rung_schematic_mv": 1.1372
+   },
+   {
+    "file": "batch-mc-noise-tt-27c-132v-n80.20261206.json",
+    "invalid_extracted": [
+     "saturated d_plus: 80 of 80 HIGH"
+    ],
+    "invalid_schematic": [],
+    "invalid_tags_extracted": [
+     "S+"
+    ],
+    "invalid_tags_schematic": [],
+    "n_compared": 80,
+    "n_distinct_extracted": 80,
+    "n_distinct_schematic": 80,
+    "n_requested": 80,
+    "p_zero_extracted": 0.8,
+    "p_zero_schematic": 0.45,
+    "point": "tt/27C/1.32V",
+    "three_rung_extracted_mv": 0.5942,
+    "three_rung_extracted_slope_resolved": true,
+    "three_rung_extracted_theta_mv": -0.5,
+    "three_rung_schematic_mv": 1.2164,
+    "three_rung_schematic_slope_resolved": true,
+    "three_rung_schematic_theta_mv": 0.0352,
+    "two_rung_extracted_mv": null,
+    "two_rung_schematic_mv": 1.2176
+   }
+  ],
+  "schematic": {
+   "lenient": {
+    "above_target": true,
+    "complete_grid": true,
+    "mean_mv": 1.1818,
+    "note": "every point with a value counts, whatever its trial count, repeats or zero-rung guard; not the ratified basis, so nothing is graded from it",
+    "points_with_value": 45,
+    "range_mv": {
+     "max": [
+      "ff/125C/1.20V",
+      1.4191
+     ],
+     "min": [
+      "ss/125C/1.20V",
+      0.9398
+     ]
+    }
+   },
+   "stretch_verdict": "not established: 19 of 45 points valid; partial mean 1.188 mV over them, not graded (limit 0.6 mV)",
+   "target_verdict": "not established: 19 of 45 points valid; partial mean 1.188 mV over them, not graded (limit 1 mV)",
+   "three_rung_fit_not_the_designated_statistic": {
+    "mean_mv": 1.1815,
+    "points_with_resolved_slope": 45,
+    "sigma_mv": {
+     "max": [
+      "ff/125C/1.20V",
+      1.4137
+     ],
+     "min": [
+      "ss/125C/1.20V",
+      0.9399
+     ]
+    },
+    "static_threshold_mv": {
+     "max": [
+      "ss/-40C/1.32V",
+      0.1966
+     ],
+     "min": [
+      "fs/-40C/1.08V",
+      -0.1419
+     ]
+    }
+   },
+   "valid": {
+    "invalid": [
+     {
+      "point": "ff/-40C/1.20V",
+      "why": [
+       "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)"
+      ]
+     },
+     {
+      "point": "ff/-40C/1.32V",
+      "why": [
+       "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)"
+      ]
+     },
+     {
+      "point": "ff/125C/1.08V",
+      "why": [
+       "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)"
+      ]
+     },
+     {
+      "point": "ff/125C/1.20V",
+      "why": [
+       "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)"
+      ]
+     },
+     {
+      "point": "ff/125C/1.32V",
+      "why": [
+       "sampling basis is not N = 80: 78 trials compared (errored: schematic 0, extracted 2)"
+      ]
+     },
+     {
+      "point": "ff/27C/1.20V",
+      "why": [
+       "sampling basis is not N = 80: 77 trials compared (errored: schematic 0, extracted 3)"
+      ]
+     },
+     {
+      "point": "fs/-40C/1.08V",
+      "why": [
+       "sampling basis is not N = 80: 77 trials compared (errored: schematic 0, extracted 3)",
+       "2 trial(s) repeat another trial's outcome on the schematic side"
+      ]
+     },
+     {
+      "point": "fs/125C/1.32V",
+      "why": [
+       "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)"
+      ]
+     },
+     {
+      "point": "fs/27C/1.08V",
+      "why": [
+       "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)"
+      ]
+     },
+     {
+      "point": "fs/27C/1.20V",
+      "why": [
+       "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)"
+      ]
+     },
+     {
+      "point": "fs/27C/1.32V",
+      "why": [
+       "sampling basis is not N = 80: 78 trials compared (errored: schematic 0, extracted 2)"
+      ]
+     },
+     {
+      "point": "sf/-40C/1.08V",
+      "why": [
+       "sampling basis is not N = 80: 77 trials compared (errored: schematic 0, extracted 3)"
+      ]
+     },
+     {
+      "point": "sf/-40C/1.32V",
+      "why": [
+       "sampling basis is not N = 80: 78 trials compared (errored: schematic 0, extracted 2)"
+      ]
+     },
+     {
+      "point": "sf/125C/1.32V",
+      "why": [
+       "sampling basis is not N = 80: 78 trials compared (errored: schematic 0, extracted 2)"
+      ]
+     },
+     {
+      "point": "sf/27C/1.32V",
+      "why": [
+       "sampling basis is not N = 80: 78 trials compared (errored: schematic 0, extracted 2)"
+      ]
+     },
+     {
+      "point": "ss/-40C/1.08V",
+      "why": [
+       "sampling basis is not N = 80: 78 trials compared (errored: schematic 0, extracted 2)"
+      ]
+     },
+     {
+      "point": "ss/-40C/1.20V",
+      "why": [
+       "sampling basis is not N = 80: 77 trials compared (errored: schematic 0, extracted 3)"
+      ]
+     },
+     {
+      "point": "ss/-40C/1.32V",
+      "why": [
+       "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)"
+      ]
+     },
+     {
+      "point": "ss/125C/1.08V",
+      "why": [
+       "sampling basis is not N = 80: 78 trials compared (errored: schematic 0, extracted 2)"
+      ]
+     },
+     {
+      "point": "ss/27C/1.08V",
+      "why": [
+       "sampling basis is not N = 80: 77 trials compared (errored: schematic 0, extracted 3)"
+      ]
+     },
+     {
+      "point": "tt/-40C/1.08V",
+      "why": [
+       "1 trial(s) repeat another trial's outcome on the schematic side"
+      ]
+     },
+     {
+      "point": "tt/-40C/1.20V",
+      "why": [
+       "1 trial(s) repeat another trial's outcome on the schematic side"
+      ]
+     },
+     {
+      "point": "tt/-40C/1.32V",
+      "why": [
+       "sampling basis is not N = 80: 76 trials compared (errored: schematic 0, extracted 4)"
+      ]
+     },
+     {
+      "point": "tt/125C/1.20V",
+      "why": [
+       "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)"
+      ]
+     },
+     {
+      "point": "tt/125C/1.32V",
+      "why": [
+       "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)"
+      ]
+     },
+     {
+      "point": "tt/27C/1.20V",
+      "why": [
+       "sampling basis is not N = 80: 79 trials compared (errored: schematic 0, extracted 1)"
+      ]
+     }
+    ],
+    "points": 19,
+    "range_mv": {
+     "max": [
+      "tt/125C/1.08V",
+      1.3607
+     ],
+     "min": [
+      "ss/125C/1.20V",
+      0.9398
+     ]
+    }
+   }
+  },
+  "statistic": "per point, the two-rung probit-slope sigma 2*od_x/(PhiInv(p+) - PhiInv(p-)) at od_x = 1.0 mV (N = 80); DR-designated summary: the grid-wide mean"
+ },
+ "source_rollup": "mc-rollup.20261206.json"
+}
