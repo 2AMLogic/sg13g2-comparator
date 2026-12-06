@@ -657,3 +657,37 @@ exactly; the 4 that were second are a different 60-die draw of the same point. E
 index. (2) 11 offset points keep their development-client records and were not re-run. The transient-noise grid (11
 of 45 points with a fit), the DR-0002 verdicts, `td_c` and the item-7 citation, hash and signoff regeneration remain
 open.
+
+## Update 2026-12-06: transient-noise Monte Carlo grid complete at 45 of 45 points, one job per side (issue #61)
+
+`reports/batch-extracted-grid.noise-mc.20261206.md`: the whole transient-noise grid re-measured on
+the batch fleet with the released client `klt 0.9.2` (the `manifests/klt-pin.json` build; runner klt
+0.9.0, `match`); nothing ran locally. The run shape is what made it possible. ngspice draws each
+`trnoise()` stream from the process id, not from `monte_carlo.seed`, so the 3-trial shard jobs of
+the earlier points repeated noise streams across jobs: the 13 earlier noise records hold 19 to 50
+distinct trials of 80 per side (counted from their committed samples). One job of 80 units gives a
+distinct stream to every trial, so each point is one job per side (`--max-units-per-job 80`): 90
+jobs of 17 to 81 s, 3556 of 3600 trials compared (44 extracted trials `timestep_too_small`, kept as
+a finding), 3552 schematic and 3556 extracted trials distinct.
+
+`reports/mc-rollup.20261206.{md,json}` regenerates the per-point roll-up (45 offset and 45 noise
+points with data). It keeps the noise record with the most distinct trials per point, lists the 13
+earlier noise records as superseded and carries a `distinct` column; `mc-rollup.20261205.*` is kept
+unchanged as history, and `tests/test_mc_rollup.py` checks the newer one.
+
+Per point: schematic sigma 0.94 to 1.41 mV; extracted sigma 0.43 to 1.05 mV at the 42 points with a
+resolved slope, static threshold -0.70 to -0.10 mV (schematic -0.14 to +0.20 mV); extracted over
+schematic sigma 0.32 to 0.81. At the three ss / -40 C points the extracted latch does not follow the
+applied overdrive within 5 ns and has no slope. Read with the schematic bench's own estimator, the
+schematic leg has the ratified record's magnitude (grid mean 1.18 mV against 1.335 mV) where the
+earlier records were the outlier (0.86 mV at their 13 points). Single-point sigmas, no grid result:
+**no DR-0002 verdict**, no bound changed, item 7 stays `unmet`.
+
+New tooling: `make_noise_record.py` derives a per-point record from a collected `klt pex` envelope
+(counts, the three-rung least-squares probit fit, the bench's two-rung estimator, distinct-trial
+counts, provenance) and checks committed records: `--check-fits` reproduces the 2026-11-01 fits and
+shows the three 2026-10-31 fits had not converged, `--recount` counts distinct trials, `--shared`
+shows the outcomes two jobs of one corner share. Tests: `tests/test_noise_record.py`. Two limits
+carried in every record: the request's seed reproduces none of this noise, and jobs draw from one
+common sequence of streams, so points and sides of the grid share noise; per-point sigmas stand,
+differences between points are not independent.

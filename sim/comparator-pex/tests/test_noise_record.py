@@ -1,0 +1,236 @@
+"""Issue #61: the transient-noise per-point record derives from a `klt pex` envelope with one
+committed fit routine, and the committed grid records follow from their own counts (stdlib only;
+no PDK, ngspice or klt).
+
+    python3 -m unittest discover -s sim/comparator-pex/tests -p 'test_*.py'
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(HERE.parent))
+import make_noise_record as mnr  # noqa: E402
+
+PEX = HERE.parent
+REPORTS = PEX / "reports"
+GRID = sorted(REPORTS.glob("batch-mc-noise-*-n80.20261206.json"))
+OLD = sorted(REPORTS.glob("batch-mc-noise-*-n80.2026103*.json")) + sorted(
+    REPORTS.glob("batch-mc-noise-*-n80.20261101.json"))
+UNCONVERGED = ("batch-mc-noise-ff-40c-n80.20261031.json", "batch-mc-noise-fs-27c-n80.20261031.json",
+               "batch-mc-noise-sf-27c-n80.20261031.json")
+
+
+def load(name):
+    return json.loads((REPORTS / name).read_text())
+
+
+def load_module(path):
+    spec = importlib.util.spec_from_file_location("bench_probit", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def trial(i, schematic, extracted):
+    s = {"sample": i}
+    for rung, a, b in zip(mnr.RUNGS, schematic, extracted):
+        s[rung] = {"schematic": a, "extracted": b, "schematic_status": "pass", "extracted_status": "pass"}
+    return s
+
+
+class ProbitFit(unittest.TestCase):
+    def test_reproduces_the_committed_20261101_fits(self):
+        checked = 0
+        for path in OLD:
+            d = json.loads(path.read_text())
+            if not d.get("fit"):
+                continue
+            for side in mnr.SIDES:
+                c = mnr.compare_fit(d, side)
+                if path.name in UNCONVERGED:
+                    continue
+                self.assertEqual(c["state"], "reproduced", (path.name, side, c))
+                checked += 1
+        self.assertEqual(checked, 16)
+
+    def test_never_worse_than_a_committed_fit(self):
+        for path in OLD:
+            d = json.loads(path.read_text())
+            if not d.get("fit"):
+                continue
+            for side in mnr.SIDES:
+                c = mnr.compare_fit(d, side)
+                self.assertIn(c["state"], ("reproduced", "lower_sse"), (path.name, side, c))
+                self.assertLessEqual(c["sse_routine"], c["sse_committed"] * (1 + 1e-3) + 1e-9)
+
+    def test_three_20261031_fits_had_not_converged(self):
+        for name in UNCONVERGED:
+            d = load(name)
+            for side in mnr.SIDES:
+                c = mnr.compare_fit(d, side)
+                self.assertEqual(c["state"], "lower_sse", (name, side, c))
+                self.assertLess(c["sse_routine"], c["sse_committed"])
+
+    def test_reference_fit(self):
+        f = mnr.probit_fit([34, 75, 12], [80, 80, 80])
+        self.assertAlmostEqual(f["sigma_mv"], 0.7843, places=3)
+        self.assertAlmostEqual(f["theta_mv"], 0.0513, places=3)
+        self.assertEqual((f["clamped_rungs"], f["slope_resolved"]), ([], True))
+
+    def test_clamped_rung_is_marked_but_keeps_a_slope(self):
+        f = mnr.probit_fit([54, 80, 14], [80, 80, 80])
+        self.assertEqual(f["clamped_rungs"], ["d_plus"])
+        self.assertAlmostEqual(f["sigma_mv"], 0.698, places=3)
+        self.assertTrue(f["slope_resolved"])
+
+    def test_shallow_valley_finds_the_least_squares_optimum(self):
+        f = mnr.probit_fit([0, 15, 0], [80, 80, 80])
+        self.assertAlmostEqual(f["sigma_mv"], 0.62, places=2)
+        self.assertEqual(f["clamped_rungs"], ["d_zero", "d_minus"])
+        self.assertFalse(f["rungs_monotone"])
+        self.assertFalse(f["slope_resolved"])
+
+    def test_flat_and_one_sided_rungs_are_not_a_slope(self):
+        flat = mnr.probit_fit([24, 28, 24], [77, 77, 77])
+        self.assertTrue(flat["sigma_at_search_bound"])
+        self.assertFalse(flat["slope_resolved"])
+        low = mnr.probit_fit([0, 0, 0], [79, 79, 79])
+        self.assertEqual(low["clamped_rungs"], list(mnr.RUNGS))
+        self.assertFalse(low["rungs_monotone"])
+        self.assertFalse(low["slope_resolved"])
+
+    def test_two_rung_slope_is_the_bench_estimator(self):
+        self.assertAlmostEqual(mnr.probit(0.975), 1.959964, places=6)
+        bench = load_module(str(PEX.parent / "comparator-transient-noise" / "probit.py"))
+        for p in (0.05, 0.2, 0.5, 0.8, 0.95):
+            self.assertAlmostEqual(mnr.probit(p), bench.probit(p), places=12)
+        trials = [(1, 1, 1)] * 12 + [(1, 1, 0)] * 22 + [(0, 1, 0)] * 41 + [(0, 0, 0)] * 5
+        counts, _ = mnr.rung_counts(trials)
+        two = mnr.two_rung_slope(counts)
+        self.assertAlmostEqual(two["sigma_mv"], 0.778, places=3)
+        self.assertAlmostEqual(two["theta_mv"], -0.194, places=3)
+        self.assertIsNone(mnr.two_rung_slope({r: {"high": h, "n": 80} for r, h in
+                                              zip(mnr.RUNGS, (54, 80, 14))}))
+
+    def test_depends_on_the_counts_alone(self):
+        a = mnr.probit_fit([38, 66, 20], [80, 80, 80])
+        b = mnr.probit_fit([38, 66, 20], [80, 80, 80])
+        self.assertEqual(a, b)
+        self.assertAlmostEqual(a["sigma_mv"], 1.257, places=3)
+
+
+class DistinctTrials(unittest.TestCase):
+    def test_outcome_groups_collapse_repeats_in_first_seen_order(self):
+        samples = [trial(0, (1.0, 1.0, 0.0), (0.9, 0.9, 0.1)), trial(1, (0.0, 1.0, 0.0), (0.9, 0.9, 0.1)),
+                   trial(2, (1.0, 1.0, 0.0), (0.2, 0.3, 0.1)), trial(3, (1.0, 1.0, 0.0), (0.2, 0.3, 0.1))]
+        g = mnr.outcome_groups(samples, "schematic")
+        self.assertEqual(list(g.values()), [[0, 2, 3], [1]])
+        self.assertEqual(mnr.outcome_groups(samples, "extracted"), mnr.outcome_groups(samples, "extracted"))
+        self.assertEqual([len(v) for v in mnr.outcome_groups(samples, "extracted").values()], [2, 2])
+        st = mnr.side_statistics(samples, "schematic")
+        self.assertEqual((st["n"], st["distinct"], st["repeated"]), (4, 2, 2))
+        self.assertEqual(st["counts"]["d_zero"], {"high": 3, "n": 4, "frac_high": 0.75, "wilson95": [0.301, 0.954]})
+        self.assertEqual(st["counts_distinct"]["d_zero"]["n"], 2)
+        self.assertEqual(st["fit_distinct"], mnr.fit_of(st["counts_distinct"]))
+
+    def test_distinct_trials_prefers_the_record_block(self):
+        d = {"trials": {"schematic": {"distinct": 5}}, "samples": [trial(0, (1.0, 1.0, 1.0), (0.0, 0.0, 0.0))]}
+        self.assertEqual(mnr.distinct_trials(d, "schematic"), 5)
+        self.assertEqual(mnr.distinct_trials(d, "extracted"), 1)
+
+    def test_shared_outcomes_report_the_trial_offset(self):
+        a = {"samples": [trial(0, (1.0, 0.5, 0.0), (0.1, 0.2, 0.3)), trial(1, (0.3, 0.2, 0.1), (0.1, 0.2, 0.3))]}
+        b = {"samples": [trial(0, (0.9, 0.9, 0.9), (0.1, 0.2, 0.3)), trial(1, (1.0, 0.5, 0.0), (0.1, 0.2, 0.3)),
+                         trial(2, (0.3, 0.2, 0.1), (0.1, 0.2, 0.3)), trial(3, (1.0, 0.5, 0.0), (0.1, 0.2, 0.3))]}
+        s = mnr.shared_outcomes(a, b, "schematic")
+        self.assertEqual((s["trials"], s["shared_trials"], s["matching_pairs"]), (2, 2, 3))
+        self.assertEqual(s["offsets"], {1: 2, 3: 1})
+        e = mnr.shared_outcomes(a, b, "extracted")
+        self.assertEqual((e["shared_trials"], e["matching_pairs"]), (2, 8))
+        self.assertEqual(e["offsets"], {-1: 1, 0: 2, 1: 2, 2: 2, 3: 1})
+
+
+class CommittedGrid(unittest.TestCase):
+    def test_45_points_in_one_job_per_side_with_the_released_client(self):
+        seen = set()
+        for path in GRID:
+            d = json.loads(path.read_text())
+            p = d["point"]
+            seen.add((p["process"].split()[0], p["temperature_c"], p["vdd_v"]))
+            self.assertEqual(d["n"], 80)
+            self.assertEqual(d["n_compared"], len(d["samples"]))
+            self.assertEqual(d["envelope"]["passed"] + d["envelope"]["errored"] + d["envelope"]["failed"], 240)
+            self.assertEqual(d["klt_version"], "0.9.2")
+            pin = d["provenance"]["matches_repo_pin"]
+            self.assertEqual((pin["klt_version"], pin["klt_commit"]), (True, True))
+            self.assertTrue(pin["pin"].startswith("manifests/klt-pin.json "))
+            streams = d["provenance"]["noise_streams"]
+            self.assertEqual((streams["units_per_job"], streams["trials_of_a_side_in_one_job"]), (80, True))
+            for side in mnr.SIDES:
+                self.assertEqual(d["trials"][side]["n"], d["n_compared"])
+                self.assertGreaterEqual(d["trials"][side]["distinct"], d["n_compared"] - 5)
+                self.assertEqual(d["trials"][side]["distinct"] + d["trials"][side]["repeated"], d["n_compared"])
+                self.assertEqual(d["fit"][side], mnr.fit_of(d["counts"][side]))
+                self.assertEqual(d["fit_distinct"][side], mnr.fit_of(d["counts_distinct"][side]))
+                self.assertEqual(d["two_rung"][side], mnr.two_rung_slope(d["counts"][side]))
+                self.assertEqual(d["errored_schematic_samples"], [])
+                self.assertEqual(len(d["provenance"]["fleet"][side]["job_ids"]), 1)
+        self.assertEqual(len(seen), 45)
+        self.assertEqual(len(GRID), 45)
+
+    def test_schematic_leg_reads_like_the_ratified_record(self):
+        sigmas = []
+        for path in GRID:
+            d = json.loads(path.read_text())
+            self.assertIsNotNone(d["two_rung"]["schematic"])
+            sigmas.append(d["two_rung"]["schematic"]["sigma_mv"])
+        self.assertAlmostEqual(sum(sigmas) / len(sigmas), 1.183, places=3)
+
+    def test_three_slow_cold_points_have_no_extracted_slope(self):
+        unresolved = []
+        for path in GRID:
+            d = json.loads(path.read_text())
+            if not d["fit"]["extracted"]["slope_resolved"]:
+                p = d["point"]
+                unresolved.append((p["process"].split()[0], p["temperature_c"], p["vdd_v"]))
+        self.assertEqual(unresolved, [("ss", -40, 1.08), ("ss", -40, 1.2), ("ss", -40, 1.32)])
+
+    def test_jobs_of_one_corner_share_noise_streams(self):
+        probe = load("batch-mc-probe.noise.20261206.json")
+        one = load("batch-mc-probe.noise-onejob.20261206.json")
+        grid = load("batch-mc-noise-tt-27c-120v-n80.20261206.json")
+        self.assertEqual(probe["n"], 3)
+        s = mnr.shared_outcomes(probe, one, "schematic")
+        self.assertEqual((s["shared_trials"], s["offsets"]), (2, {1: 2}))
+        self.assertEqual(mnr.shared_outcomes(probe, one, "extracted")["shared_trials"], 0)
+        self.assertGreaterEqual(mnr.shared_outcomes(one, grid, "schematic")["shared_trials"], 40)
+        self.assertGreaterEqual(mnr.shared_outcomes(one, grid, "extracted")["shared_trials"], 30)
+
+    def test_earlier_records_repeated_streams_across_jobs(self):
+        least = min(min(mnr.distinct_trials(json.loads(p.read_text()), side) for side in mnr.SIDES) for p in OLD)
+        most = max(max(mnr.distinct_trials(json.loads(p.read_text()), side) for side in mnr.SIDES) for p in OLD)
+        self.assertEqual((least, most), (19, 50))
+        self.assertEqual(len(OLD), 13)
+
+    def test_refuses_overwrite_and_mispaired_shared(self):
+        target = REPORTS / "batch-mc-noise-tt-27c-120v-n80.20261206.json"
+        r = subprocess.run([sys.executable, str(PEX / "make_noise_record.py"), "/dev/null", "--proc", "tt",
+                            "--temp", "27", "--vdd", "1.2", "--out", str(target)], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 2)
+        other = REPORTS / "batch-mc-noise-tt-125c-120v-n80.20261206.json"
+        r = subprocess.run([sys.executable, str(PEX / "make_noise_record.py"), "--shared", str(target), str(other)],
+                           capture_output=True, text=True)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("point differs", r.stderr + r.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()
