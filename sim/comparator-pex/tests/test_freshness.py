@@ -167,6 +167,50 @@ class FreshnessTests(unittest.TestCase):
         res = self.run_gen("make_requests.py", "--check")
         self.assertNotIn("noise.mc", res.stderr)
 
+    OFFSET_TB = "sim/comparator-offset-transient-mc/testbench/tb.json"
+    OFFSET_REQUESTS = (f"{PEX}/requests/offset_mc.mc.json", f"{PEX}/requests/offset_mc.mc.probe.json")
+
+    def offset_cards(self, root: Path) -> dict:
+        return {rel: {m["name"]: m["spice"] for m in json.loads((root / rel).read_text())["measurements"]}
+                for rel in self.OFFSET_REQUESTS}
+
+    def test_offset_vos_card_follows_the_bench_expression(self):
+        self.edit(self.OFFSET_TB, "let vos = -0.048 + (lowcount - 0.5)*0.003",
+                  "let vos = -0.048 + (lowcount - 0.5)*0.004")
+        self.assert_stale("make_requests.py", *self.OFFSET_REQUESTS)
+        res = self.run_gen("make_requests.py", "--check")
+        self.assertNotIn("noise.mc", res.stderr)
+
+    def test_offset_lowcount_card_follows_the_bench_expression(self):
+        self.edit(self.OFFSET_TB, "let lowcount = 33 - (dlev0+", "let lowcount = 33 - (dlev0+dlev0+")
+        self.assert_stale("make_requests.py", *self.OFFSET_REQUESTS)
+
+    def test_offset_requests_regenerate_from_the_bench_expression(self):
+        self.edit(self.OFFSET_TB, "let vos = -0.048 + (lowcount - 0.5)*0.003",
+                  "let vos = -0.048 + (lowcount - 0.5)*0.004")
+        self.assertEqual(self.run_gen("make_requests.py").returncode, 0)
+        for cards in self.offset_cards(self.root).values():
+            self.assertEqual(cards["vos_mv"], ".meas tran vos_mv param='(-0.048+(lowcount-0.5)*0.004)*1e3'")
+        self.assert_fresh()
+
+    def test_offset_cards_are_the_bench_expressions(self):
+        tb = json.loads((REPO / self.OFFSET_TB).read_text())
+        lets = {a.split()[1]: a.partition("=")[2] for a in tb["analyses"] if a.strip().startswith("let ")}
+        rhs = {name: "".join(text.split()) for name, text in lets.items()}
+        for cards in self.offset_cards(REPO).values():
+            self.assertEqual(cards["lowcount"], f".meas tran lowcount param='{rhs['lowcount']}'")
+            self.assertEqual(cards["vos_mv"], f".meas tran vos_mv param='({rhs['vos']})*1e3'")
+
+    def test_offset_request_needs_the_bench_expressions(self):
+        tb = self.root / self.OFFSET_TB
+        data = json.loads(tb.read_text())
+        data["analyses"] = [a for a in data["analyses"] if not a.strip().startswith("let vos ")]
+        tb.write_text(json.dumps(data, indent=2) + "\n")
+        res = self.run_gen("make_requests.py", "--check")
+        self.assertNotEqual(res.returncode, 0)
+        self.assertIn("no `let vos =` card", res.stderr)
+        self.assertNotIn("Traceback", res.stderr)
+
     def test_offset_body_carries_every_level_read(self):
         # The 33 `dlevK` reads feed the request's `lowcount`; without them it
         # errors on both legs (the first 2026-10-31 probe).
