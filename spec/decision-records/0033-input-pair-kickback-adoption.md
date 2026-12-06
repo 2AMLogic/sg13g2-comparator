@@ -502,11 +502,18 @@ bias. At 125 °C and 1.08 V, comparing the two widths at the same corner
 gives a corrected whole-latch 3σ of 11.94 to 13.93 mV at TT (+16.7 %)
 and 12.09 to 13.63 mV at FF (+12.7 %), from 60 offset draws per width
 and corner. The 8 µm TT result and the 12 µm FF result are their respective
-grid maxima. The 8 µm TT upper bounds exceed 15 mV (Row 1 caveat). Row 2 projects
-+20.6 % (1.289 to 1.555 mV rms) and fails either way. The record therefore
-proposes the resize as a measured trade of both rows' margin for Row 4a,
-not as a resolved divergence from the siblings. The operator is asked
-to weigh that trade knowingly.
+grid maxima. The 8 µm TT upper bounds exceed 15 mV (Row 1 caveat). At the
+same fixed injection, the archived 45-corner Row 2 means are 1.28903 mV rms
+for 12 µm and 1.33778 mV rms for 8 µm. Both miss 1.0 mV rms. The 8 µm grade
+reports shared noise draws across corners, so the whole-latch noise
+difference between the widths remains unresolved. The 1.555 mV rms figure
+is a projection that uses the separately measured TT front-end density of
+42.16 nV/√Hz, and it puts the 8 µm design at 1.555 mV rms (+20.6 % over
+1.289 mV rms). The narrower pair has a smaller observed offset margin and
+lower measured schematic pin charge. The record therefore proposes the
+resize for Row 4a, not as a resolved divergence from the siblings, and
+does not claim a measured Row 2 cost. The operator is asked to weigh the
+offset and noise uncertainty knowingly.
 
 The GF180 study protected offset and noise by adding cascodes to isolate
 the input-pair drains in its 3.3 V preamp. SG13G2's 1.2 V DR-0001 latch
