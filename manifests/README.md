@@ -157,9 +157,17 @@ row:
   points have data of 45; grids
   `sim/comparator-pex/reports/batch-extracted-grid.offset-mc.20261205.md` and
   `sim/comparator-pex/reports/batch-extracted-grid.noise-mc.20261206.md`, both
-  made with the released client `klt 0.9.2`; single-point sigmas, no DR-0002
-  verdict; at three ss / -40 C points the extracted latch shows no noise
-  slope). Nothing ran locally. `sim/comparator-pex/tests/test_item7_citation.py`
+  made with the released client `klt 0.9.2`). Read as grid results
+  (`sim/comparator-pex/reports/mc-grid.20261206.md`): the Row 1 offset 3 sigma
+  is within the 15 mV Target at 45 of 45 points (8.38 to 10.94 mV; Stretch not
+  met at 45 of 45), and Row 2 noise is **not established**, the designated
+  statistic having no value at 15 points. Beside the cited report,
+  `sim/comparator-pex/reports/row45-grid.pvt.20261206.md` states Rows 4 and 5
+  from its node rows: the kickback residue is within its Target and its
+  Stretch at 45 of 45 points, the charge clause is not certified on either
+  leg, and the average power is not established. None of this moves the
+  item's grade, which only a passing `klt pex` report can. Nothing ran
+  locally. `sim/comparator-pex/tests/test_item7_citation.py`
   holds the citation to this contract without `klt`: the pin equals the
   envelope's hash and re-hashes the layout, every schematic-side input
   re-hashes to its recorded digest, and the envelope is at the pinned build.
