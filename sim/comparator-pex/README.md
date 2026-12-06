@@ -1,6 +1,6 @@
 # `sim/comparator-pex/` -- post-layout `klt pex` attempt (issue #61, T1 item 7)
 
-**Historical first-attempt outcome (for the current state read the updates dated 2026-12-05 and 2026-12-06 at the end of this file: the 45-corner PVT grid is one committed `klt pex` report cited for item 7, both Monte Carlo grids are complete, and every DR-0002 row has a statement on the extracted netlist, Row 4a by the direct Q_kick instrument since the last update; item 7 stays `unmet`). On that first attempt the schematic-vs-extracted spec re-run did NOT run: no spec row had an extracted-side value, so there was no delta to report,
+**Historical first-attempt outcome (for the current state read the updates dated 2026-12-05 and 2026-12-06 at the end of this file: the 45-corner PVT grid is one committed `klt pex` report cited for item 7, both Monte Carlo grids are complete, and every DR-0002 row has a statement on the extracted netlist, Row 4a by the direct Q_kick instrument and Row 5b by the full-cycle power instrument since the earlier updates; item 7 stays `unmet`). On that first attempt the schematic-vs-extracted spec re-run did NOT run: no spec row had an extracted-side value, so there was no delta to report,
 and T1 item 7 stayed
 `unmet`.** What exists is the extraction itself, a complete and reproducible
 `klt pex` setup, and the exact reasons the simulation leg cannot run on the
@@ -804,7 +804,7 @@ Q_kick instrument) run through `klt pex`; the 11 offset points on development cl
 `monte_carlo.seed_scope: "point"` for the generated requests; and a `p_avg` measurement, which the committed
 regeneration request does not carry. Item 7 stays `unmet` / `check_failed`.
 
-## Update 2026-12-06 (latest): DR-0002 Row 4a stated on the extracted netlist by the direct Q_kick instrument (issue #61)
+## Update 2026-12-06 (later still): DR-0002 Row 4a stated on the extracted netlist by the direct Q_kick instrument (issue #61)
 
 `reports/20261206-issue61-qkick.md` is the run's summary. Its two `klt pex` envelopes (the bounded probe and the
 grid) are in the artifact store under `manifests/artifacts/comparator-pex-20261206-issue61-qkick.manifest.json`,
@@ -860,3 +860,62 @@ Still open under #61: the small-overdrive behaviour of the extracted netlist (`t
 mean), a layout or spec decision; Row 5b, which needs a `p_avg` measurement; the 11 offset points on development
 clients; the `monte_carlo.seed_scope` decision; and DR-0003's relax-versus-redesign decision for Row 4, now with
 extracted numbers. Item 7 stays `unmet` / `check_failed`.
+
+## Update 2026-12-06 (latest): DR-0002 Row 5b stated on the extracted netlist by the full-cycle power instrument (issue #61)
+
+`reports/20261206-issue61-pavg.md` is the run's summary. Its two `klt pex` envelopes (the bounded probe and the
+grid) are in the artifact store under `manifests/artifacts/comparator-pex-20261206-issue61-pavg.manifest.json`,
+not in git, as the evidence policy of issue #318 requires. The klt sim port bench `regeneration`
+(`sim/kltsim/benches.py`), the one with the full-cycle average power instrument, ran through `klt pex --backend batch`
+with the released client `klt 0.9.2` (the `manifests/klt-pin.json` build; runner klt 0.9.0, `match`); nothing ran
+locally as evidence. Two generated inputs carry the port: `dut/tb_regeneration_pavg.sp` and
+`requests/regeneration_pavg.{nominal,pvt}.json` (`make_testbenches.py`, `make_requests.py`, checked for freshness
+like the others; the port has two supply sources, and both take `vdd_val`). The body is the port circuit's element
+lines verbatim behind the common prelude and wrapper; the request is the bench's own models, analysis, measurement
+cards with their units, Target limits and validity gates, and timeout. The nominal probe ran first and equals the
+klt-port record at tt / 27 C / 1.20 V on all 21 measurements.
+
+`reports/row5b-pavg.pvt.20261206.{md,json}`, made by `make_row5b_table.py` from the grid envelope (45 of 45
+corners on both sides; 945 rows, 677 passed, 88 failed, 180 errored; envelope `status: error`, from the Row 3
+quantities on the extracted side). No bound changed. This supersedes the "Row 5b ... not established" paragraph of
+the Rows 4 and 5 update above, which had only the static part.
+
+- **Row 5b, average power, one full 30 ns cycle on instance A's own supply**: extracted 29.56 to 42.47 µW, Stretch
+  <= 20 µW **NOT MET at 45 of 45 corners**, least at ss / -40 C / 1.08 V and worst at ff / 125 C / 1.32 V; every
+  point valid (instrument consistent, both supply probes and the temperature probe agreeing with the corner,
+  instance A's two decision gates correct, no engine diagnostic). DR-0002 ratifies no Target-column power bound, so
+  there is no Target verdict.
+- **The schematic leg is the instrument the decision records measured with**: 27.90 to 38.78 µW, NOT MET at 45 of 45,
+  the two figures and corners of DR-0003's Row 5; static current 20.22 and 20.83 µA at the two corners DR-0002 names;
+  and against the klt-port record 90 values (`p_avg_uw`, `i_static_ua`) with the largest relative deviation 0.0000 %.
+- **Findings.** (1) The extracted netlist draws more at 45 of 45 corners: +1.65 to +3.69 µW, a ratio of 1.058 to
+  1.097 that rises with supply. (2) All of it sits above the static current: the static part (current x supply)
+  differs by -0.24 to +0.02 µW, the cycle average above it by +1.64 to +3.93 µW, which is 49 to 118 fJ per cycle.
+  (3) The Stretch is missed on both legs, and the bias branch's static power alone is above it at its least
+  (21.84 µW).
+- **Reading the diagnostics.** Every extracted unit carries klt's `ngspice_fatal` diagnostic, `Error in netlist line
+  no. 564, new internal line no. 19:`. It is the wrapper ngspice prints around a failed `.control` command, with the
+  cause dropped (klayout-tools#6401, closed after the pinned build): the echo of the three `.meas ... param` cards
+  that depend on `td_c`. The tool classifies that wrapper by its text and treats any other diagnostic code as an
+  engine diagnostic that invalidates the point; there is none in this run.
+- Rows 3a to 3c from the same envelope, as corroboration only: `td_od50_ns` 1.338 to 2.994 ns extracted, over its
+  Target at 43 of 45; `tau_ps` and `td_od01_ns` not established on the extracted leg. The statement of record stays
+  `batch-extracted-grid.pvt.20261206.md`.
+- Row 5a coverage: the bench's two supply probes and its temperature probe agree with the corner at 45 of 45
+  points on both legs.
+
+Tests: `tests/test_row5b_table.py` (the committed table grades again to the committed statement; the bounds and
+definitions against `rows.json`, `benches.py` and the decision records' text; the record pinned to the stored bytes'
+sha256, the committed inputs and the cited envelope's extraction; the rules on synthetic envelopes) and
+`tests/test_freshness.py` (the two generated inputs follow the port's bench definition and circuit).
+`make_row5b_table.py --check` needs the envelope, which `klt artifact get <manifest>#<name> -o <out>` fetches
+hash-verified.
+
+Still open under #61: the small-overdrive behaviour of the extracted netlist (`td_c`, `dc_first`, any Row 2 grid
+mean), a layout or spec decision; the 11 offset points on development clients; the `monte_carlo.seed_scope`
+decision; DR-0003's relax-versus-redesign decision for Row 4; and whether Row 5 gets a Target, now with extracted
+figures. With this record every DR-0002 row has been measured on the extracted netlist; the rows without a verdict
+(3b, 3c and the Row 2 grid mean) wait on the small-overdrive behaviour of the extracted latch. Item 7 stays
+`unmet` / `check_failed`. Friction filed with this run:
+[klayout-tools#9142](https://github.com/2AMLogic/klayout-tools/issues/9142), an errored `delta[]` row embeds its
+leg's whole `fleet[]` block.
