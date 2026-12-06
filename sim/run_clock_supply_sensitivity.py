@@ -115,9 +115,7 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--condition", action="append", choices=names)
     r.add_argument("--kind", choices=KINDS)
     r.add_argument("--klt", default=default_klt)
-    r.add_argument("--retry-refused", type=int, default=0)
-    r.add_argument("--retry-wait", type=int, default=120)
-    r.add_argument("--force", action="store_true", help=argparse.SUPPRESS)
+    kcli.add_submit_args(r, force_flag=True)
     r.set_defaults(func=cmd_run)
 
     s = sub.add_parser("smoke")

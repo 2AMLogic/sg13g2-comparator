@@ -553,13 +553,11 @@ def main(argv: list[str] | None = None) -> int:
 
     def submit_opts(p, *, build_only: bool = True):
         p.add_argument("--klt", default=default_klt)
-        p.add_argument("--retry-refused", type=int, default=3)
-        p.add_argument("--retry-wait", type=int, default=120)
+        kcli.add_submit_args(p, retry_refused=3)
         p.add_argument("--parallel", type=int, default=3,
                        help="concurrent klt sim submissions (each runs on the batch fleet)")
         if build_only:
             p.add_argument("--build-only", action="store_true")
-        p.set_defaults(force=False)
 
     a = sub.add_parser("auto")
     a.add_argument("--series", required=True)
