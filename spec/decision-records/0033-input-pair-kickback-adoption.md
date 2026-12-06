@@ -8,12 +8,13 @@
   (whole-latch path; the graded candidate's geometry override was
   `XM1.w=8u XM2.w=8u`) and `XM1A`/`XM2A` (loop-broken
   `comparator_dut_analog` sub-model, still `w=12u` at this head and not
-  exercised by any graded number — see "Scope caveat"). Everything else — including the 20 µA tail-bias reference `dut_ib` and
-  `dut_vcm = 0.6 V` in [`sim/dut.json`](../../sim/dut.json) — unchanged),
-  because the schematic candidate's measured charge stays under the Row 4a
-  kickback Target that the committed pair exceeds (decision-qualified
-  coverage of that measurement is incomplete; see "Row 4a decision
-  coverage"). Adoption was expressly reserved to a separate
+  exercised by any graded number — see "Scope caveat"). The proposal keeps
+  the 20 µA tail-bias reference `dut_ib` and `dut_vcm = 0.6 V`.
+  [Bias and common-mode settings](../../sim/dut.json)
+  Narrowing the pair reduced peak schematic pin charge from 31.4623 to 21.2025 fC/side. Of the
+  45 candidate corners, 44 used ordinary initialization and one required a
+  fallback. All 45 lack evidence of a fresh decision during the charge
+  measurement. Adoption was expressly reserved to a separate
   decision record by the operator's 2026-10-15 ruling on
   [#92](https://github.com/2AMLogic/sg13g2-comparator/issues/92) ("Adoption
   and changes to ratified bounds or DR-0001 require a separate decision
@@ -132,7 +133,7 @@ DR-0002 bounds.
 
 | Row (DR-0002 bound, unchanged) | Baseline, 12 µm pair | Candidate, 8 µm pair (`full_w8_l034`) |
 |---|---|---|
-| 4a peak injected charge at 1 kΩ / 100 fF, Target ≤ 25 fC/side | **FAIL** — 23.58 … 31.46 fC, binding `ff_125c_1.32v` (31.46); **39/45 corners over** (envelope 6 pass / 39 fail / 0 error) | **Archived bench grade PASS. Decision coverage incomplete.** All 45 charges are under 25 fC (15.65 … 21.2 fC/side, same binding corner). The measured schematic peak is 3.8 fC below the Target. See “Row 4a decision coverage.” Stretch ≤ 8 fC still FAIL both. |
+| 4a peak injected charge at 1 kΩ / 100 fF, Target ≤ 25 fC/side | **Archived FAIL.** 23.5817–31.4623 fC/side. **39/45 corners over** (6 pass / 39 fail / 0 error). One of the six passes used fallback initialization (24.588 fC/side). | **Archived PASS.** The 44 corners with ordinary initialization span **16.2411–21.2025 fC/side**. The fallback printed 15.6459 fC/side. Both widths peak at `ff_125c_1.32v`. Neither original grid pairs any integral with a verified fresh decision. Both fail the 8 fC Stretch. |
 | 1 offset 3σ, Target ≤ 15 mV (MC N = 60/point, shipped mismatch models) | PASS — 6.913 … 12.09 mV, binding `ff_125c_1.08v` | **PASS** on the DR-0002 statistic. The corrected 3σ estimates span 8.955 … 13.93 mV over **45/45 valid points**. The worst is at `tt_125c_1.08v`, 1.07 mV below Target. The EE key requests stronger evidence for that margin (see "Row 1 caveat"). Both designs fail the ≤ 8 mV Stretch. |
 | 2 noise, Target ≤ 1 mV rms grid mean (probit, N = 80/rung) | FAIL — grid mean 1.289 mV rms (same injected 36.27 nV/√Hz density, `vn_na=5.735e-3`, `vn_ts=2e-11`) | **FAIL; difference from baseline unresolved** — grid mean 1.338 mV rms (vs 1.289) at the same injected 36.27 nV/√Hz density (`vn_na=5.735e-3`, `vn_ts=2e-11` in both committed bodies; worst point `ff_125c_1.08v`, 1.764). The grade's shared-draw caveat (1669/3600 samples repeat a raw draw at another grid point) applies as documented. The geometry study declines to infer a trend from the 3.8 % difference (sampling scatter, shared noise draws across corners). The injected density is the 12 µm front end's, not the 8 µm pair's own; the **TT-density projection** (not a measured grid result) is **1.555 mV rms** — see "Row 2 caveat" below. |
 | 3a / 3b / 3c schematic strobe-to-decision time at 50 mV, regeneration τ, strobe-to-decision time at 0.1 mV | PASS | PASS — 0.8664 ns / 168.7 ps / 1.705 ns worst (`ss_125c_1.32v`, `ss_-40c_1.08v`, `ss_-40c_1.08v`); all 45/45 valid |
@@ -141,24 +142,26 @@ DR-0002 bounds.
 | 5a PVT coverage (five process corners, 1.08–1.32 V, −40 to 125 °C) | PASS as graded for grid execution. Decision-qualified kickback coverage remains incomplete. | **PASS for grid execution.** The candidate grade records regeneration, kickback, offset MC and transient noise at all 45 points. **Decision-qualified kickback coverage is incomplete.** Fresh decisions still need verification across the grid. Row 4b has one confirmed invalid point (`ss_-40c_1.08v`) and 44 awaiting qualification. |
 | 5b average power at 33.3 MHz including the tail-bias reference, Stretch ≤ 20 µW (no Target) | FAIL — worst 38.78 µW | FAIL — worst 37.61 µW, or 1.13 pJ/decision at one decision per clock |
 
-**Row 4a decision coverage.** The Row 4a charge is an integral of each input
-pin's current, and it is measured at all 45 corners (15.6459 … 21.2025 fC per
-side, all under the 25 fC Target). The kickback bench is meant to disturb a
-comparator that is making a fresh decision, and the archive does not show that
-at every corner. At `ss_-40c_1.08v`, the archived log
-([`ngspice.log`](../../sim/klt-corner-verification/campaigns/20261009-issue92/full_w8_l034/artifacts/kickback/mos_ss_1p080V_n40C/ngspice.log))
-starts with all three outputs at the 1.08 V rail in the initial solution and
-ends with them at 1.0 (normalized) again. The bench samples only the final
-level, so no pre-strobe output state or rising crossing exists to show the
-latch decided at the strobe. That corner's 15.6459 fC is kept as a measured
-charge, and **decision coverage of Row 4a is incomplete**: this record claims
-"all 45 charges measured under 25 fC", not "45/45 qualified decisions".
-The branch A fixture (1 kΩ / 100 fF) integrates the current at each pin.
-All 45 candidate logs lack its 29 ns output and post-strobe rising crossing.
-A repeat at SS/−40 °C/1.08 V could qualify that corner. A full-grid claim
-requires a decision trace paired with the two pin-current integrals at each
-corner, using the initialized bench described in the
-[strobe qualification study](../../sim/comparator-kickback-cm-band/campaigns/20261130-578-sfcold.md).
+**Row 4a decision coverage.** At SS/−40 °C/1.08 V, dynamic gmin stepping,
+true gmin stepping and source stepping all failed. Ngspice then completed
+transient operating-point initialization and printed **15.6459 fC/side** for
+the 1 kΩ / 100 fF branch. All three outputs began at the 1.08 V rail. The
+floating 1 mV arm reached only 0.018214 mV at 29 ns. Excluding this fallback,
+the other 44 candidate charges span **16.2411–21.2025 fC/side**, all below
+25 fC/side. [8 µm fallback log](../../sim/klt-corner-verification/campaigns/20261009-issue92/full_w8_l034/artifacts/kickback/mos_ss_1p080V_n40C/ngspice.log)
+
+Across the six 45-corner kickback grids, only one other log shows this
+fallback. The 12 µm baseline printed **24.588 fC/side** at SF/−40 °C/1.20 V.
+A later initialized run at that same corner verified the transition and gave
+**24.5862 fC/side**. The fallback occurred at zero corners in `w10` and the
+three lower-bias finalists. [12 µm fallback log](../../sim/klt-corner-verification/campaigns/20261009-d73a9ac/artifacts/kickback/mos_sf_1p200V_n40C/ngspice.log)
+· [Initialized baseline measurement](../../sim/comparator-kickback-cm-band/campaigns/20261130-578-sfcold.md)
+
+Even at the peak-charge corner, the original 12 and 8 µm logs sample the
+branch A output only at 55 ns. **Zero of 45 corners in each original grid**
+pair the two pin-current integrals with a pre-strobe LOW at 29 ns and a
+rising crossing after the 30 ns strobe. A decision-qualified comparison
+requires those measurements together at every corner on both widths.
 
 **Row 4b coverage.** The candidate's archived kickback logs give the realized
 29 ns input-pin differentials at every corner (`bd0` for the 1 mV arm, `cd0`
@@ -278,9 +281,10 @@ Stretch. At its own TT density of 33.758 nV/√Hz, `w10` projects below
 
 **Adopt now (ratify this record).**
 
-- The 8 µm schematic measures Row 4a charge under the 25 fC Target at all 45
-  corners. The archive leaves branch A’s strobe transition unverified across
-  the grid (see "Row 4a decision coverage"). Ratification
+- The 44 ordinarily initialized 8 µm corners give 16.2411–21.2025 fC/side
+  against the 25 fC Target. The remaining corner printed 15.6459 fC/side
+  after fallback initialization. All 45 still need a verified branch A
+  decision (see "Row 4a decision coverage"). Ratification
   authorizes #481. The [committed signoff report](../../manifests/t1-signoff-report.json)
   records, for the current 12 µm baseline, `failed_rows = [4a, 4b]`
   (the failing kickback envelope, with 39 failed corners) and
@@ -304,6 +308,8 @@ Stretch. At its own TT density of 33.758 nV/√Hz, `w10` projects below
   positive pin excursion. The GF180 sibling reports a 32 % increase in
   nominal peak positive pin voltage. Inferring charge from either voltage
   excursion would also require the time integral of source-resistor current.
+  DR-0002 estimates that using peak voltage × 100 fF alone can understate
+  charge by a factor of 1.3–2.9 for its modeled pulse durations.
   The newer SG13G2 extracted grid likewise identifies its peak-voltage ×
   100 fF figure as an estimate. The EE key requests matched charge integrals
   on the existing 12 µm schematic and layout before adoption. #61 and #481
@@ -456,7 +462,20 @@ input pair. On SKY130 at TT/27 °C, narrowing the pair from 10 to 5 µm
 reduced the negative peak input excursion from −144.6 to −92.5 mV with a
 1 kΩ source. SKY130 rejected the resize because closing the 29× voltage
 gap by width alone would require an estimated 0.35 µm input width and compromise
-its offset budget. [SKY130 DR-003](https://github.com/2AMLogic/sky130-comparator/blob/714a37b35f709239e975c1dc0ac770e863d84702/spec/decision-records/DR-003-kickback-slew-limited-clock.md)
+its offset budget. SKY130 instead adopted an internal clock slew limiter
+(RC ≈ 250 ps). At TT/27 °C, 1 kΩ and 50 mV overdrive, peak input excursion
+fell from 144.6 to 85.7 mV (40.7 %), still above its 5 mV limit.
+[SKY130 DR-003](https://github.com/2AMLogic/sky130-comparator/blob/714a37b35f709239e975c1dc0ac770e863d84702/spec/decision-records/DR-003-kickback-slew-limited-clock.md)
+
+On the existing 12 µm SG13G2 design, the `edge-2n` characterization applied
+2 ns clock edges. Both polarities decided correctly at 50, 1 and 0.1 mV at
+all 45 timing corners. The mean paired offset shift was **+0.131 ± 0.112 mV**
+(standard error, 320 paired draws across 20 corners). A slower edge can spread
+a current pulse over time and reduce peak pin voltage. Its effect on the
+integrated pin charge remains unknown. Testing slew as an alternative to
+resizing would require measuring both pin-current integrals during verified
+decisions and comparing them with the ratified 100 ps clock condition.
+[SG13G2 clock-edge timing and offset characterization](../../sim/comparator-clock-supply-sensitivity/campaigns/20261011-ce8cb93/comparison.md)
 
 Recovering injected charge from a resistively driven pin's voltage requires
 both the change in capacitor charge and the signed integral of current from
@@ -464,9 +483,10 @@ the pin through the source resistor over the same interval. SG13G2 measures
 Row 4a by integrating each input pin's current directly. At FF/125 °C/1.32 V,
 narrowing the pair from 12 to 8 µm reduced peak charge from 31.4623 to
 21.2025 fC/side. The charge ratio of 0.674 is specific to this SG13G2
-comparison (width ratio 8/12 ≈ 0.667). The 8 µm pair's measured charge
-is under the 25 fC/side Target at every corner; decision coverage of that
-measurement is incomplete (see "Row 4a decision coverage"). Its observed offset headroom is 1.07 mV (see the Row 1 caveat).
+comparison (width ratio 8/12 ≈ 0.667). The 44 candidate corners with
+ordinary initialization span 16.2411–21.2025 fC/side. The 15.6459 fC/side
+minimum used the fallback, and all 45 lack a verified decision. The
+candidate’s observed offset headroom is 1.07 mV (see the Row 1 caveat).
 [SG13G2 kickback bench](../../sim/klt-corner-verification/campaigns/20261009-issue92/full_w8_l034/kickback.body.spice)
 
 **Divergence from both siblings on the offset and noise axis.** Both sibling
@@ -478,8 +498,11 @@ and preamp-topology differences above explain why a 1.5× narrowing is
 not the 29× reduction SKY130 ruled out. They do not show that offset and noise
 survive it, and on that axis this record's own evidence is weakest. A
 1.5× narrowing predicts about +22 % pair offset σ (√1.5) at a fixed
-bias. Row 1 binding 3σ rose from 12.09 to 13.93 mV, taken at different
-corners, and its 95 % upper bounds exceed 15 mV (Row 1 caveat). Row 2 projects
+bias. At 125 °C and 1.08 V, comparing the two widths at the same corner
+gives a corrected whole-latch 3σ of 11.94 to 13.93 mV at TT (+16.7 %)
+and 12.09 to 13.63 mV at FF (+12.7 %), from 60 offset draws per width
+and corner. The 8 µm TT result and the 12 µm FF result are their respective
+grid maxima. The 8 µm TT upper bounds exceed 15 mV (Row 1 caveat). Row 2 projects
 +20.6 % (1.289 to 1.555 mV rms) and fails either way. The record therefore
 proposes the resize as a measured trade of both rows' margin for Row 4a,
 not as a resolved divergence from the siblings. The operator is asked
@@ -498,8 +521,8 @@ with a 13.93 mV observed offset maximum and a measured Row 2 FAIL. [GF180 DR-000
 | Extracted charge on the existing layout | **Open before adoption.** The EE key requested a direct charge integral on each pin of the committed 12 µm extracted layout. Its PVT report gives voltage excursions. A matched schematic/extracted measurement would quantify the layout contribution on that geometry. The resized 8 µm layout needs its own measurement under #61 if adopted. |
 | 8 µm offset and yield evidence | **Open before adoption.** The 8 µm grade has N = 60 and both conditional upper bounds exceed 15 mV. The EE key requests an N = 200 population on the proposed geometry, yield, distribution checks and simultaneous bounds across all 45 corners before adoption. #481 schedules verification of the implemented geometry after ratification. Its future run cannot supply the requested pre-adoption evidence. |
 | How the Row 2 shortfall can be recovered | **Open.** DR-0034 identifies wider PMOS loads as a way to lower front-end noise density. The 10 µA `w10` design still measures 1.04143 mV rms and its 0.96930 mV rms projection uses one TT density. Recovery within the 1.0 mV rms Target remains unproven. The market escalation on Row 2 awaits the operator. |
-| A controlled `w10` comparison | **Deferred for adoption.** Both finalists use the 8 µm input pair. The Phase 2 load-width screen holds the other devices and bias at the 10 µA `ib10_sw20lat6` settings. The full-grid comparison to the 20 µA pair-only proposal also changes XM3/XM4, XMSW, bias and ngspice version (46 versus 47). The EE key requests a comparison on one simulator with each design's front-end noise calibrated at each corner. |
-| PDK revision for the kickback comparison | **Open.** The [8 µm kickback envelope](../../sim/klt-corner-verification/campaigns/20261009-issue92/full_w8_l034/kickback.envelope.json) records the model library hash and leaves the PDK version null. The EE key requests a verifiable revision for the archived run or a qualifying rerun with a recorded PDK pin. The repository specifies the release and archive checksum in [the PDK pin](../../sim/pdk.json). |
+| A controlled `w10` comparison | **Deferred for adoption.** Both finalists use the 8 µm input pair. The Phase 2 load-width screen holds the other devices and bias at the 10 µA `ib10_sw20lat6` settings. The full-grid comparison to the 20 µA pair-only proposal also changes XM3/XM4, XMSW, bias and ngspice version (46 versus 47). The EE key requests one simulator version, each design’s measured density at each corner and uncertainty accounting for shared noise draws. |
+| PDK revision and simulated geometry | **PDK revision open.** The grade hashes the committed 12 µm design. The 8 µm envelope separately hashes the simulated bench (`73d54549df40…`), which sets `XM1` and `XM2` to 8 µm. Both sizing envelopes record the same `cornerMOSlv.lib` hash as IHP release v0.3.0 (`03d505847c88…`). Only `w10` records `fetched:0.3.0`. The 8 µm version field is null and the top-level library includes other model files. Verifying the full model set or recording the PDK revision on the qualifying rerun remains open. [8 µm envelope](../../sim/klt-corner-verification/campaigns/20261009-issue92/full_w8_l034/kickback.envelope.json) · [`w10` envelope](../../sim/klt-corner-verification/campaigns/20261121-issue498/full_w10/kickback.envelope.json) · [IHP v0.3.0 library](https://github.com/IHP-GmbH/IHP-Open-PDK/blob/v0.3.0/ihp-sg13g2/libs.tech/ngspice/models/cornerMOSlv.lib) · [Repository PDK pin](../../sim/pdk.json) |
 
 The EE key has the schematic charge measurements, N = 60 offset population,
 fixed-injection noise grades and schematic timing margins for its decision.
