@@ -30,6 +30,7 @@ HERE = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True  # --check must leave the tree untouched
 sys.path.insert(0, str(HERE))  # also under `python3 -I`
 from make_noise_record import distinct_trials  # noqa: E402
+from report_writer import write_pair  # noqa: E402
 
 REPORTS = HERE / "reports"
 OFFSET_TARGET_3SIGMA_MV = 15.0   # DR-0002 Row 1 ratified Target (quoted, not changed)
@@ -239,20 +240,7 @@ def main(argv):
         print(__doc__, file=sys.stderr)
         return 2
     stem = Path(args[0])
-    r = build()
-    js = json.dumps(r, indent=1, sort_keys=True) + "\n"
-    md = render_md(r, stem.name)
-    jp, mp = stem.parent / (stem.name + ".json"), stem.parent / (stem.name + ".md")
-    if check:
-        ok = jp.exists() and mp.exists() and jp.read_text() == js and mp.read_text() == md
-        print("fresh" if ok else "STALE")
-        return 0 if ok else 1
-    if jp.exists() or mp.exists():
-        print("refusing to overwrite", jp, mp, file=sys.stderr)
-        return 2
-    jp.write_text(js)
-    mp.write_text(md)
-    return 0
+    return write_pair(build(), render_md, stem, check)
 
 
 if __name__ == "__main__":

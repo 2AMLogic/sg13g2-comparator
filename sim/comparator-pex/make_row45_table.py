@@ -34,7 +34,6 @@ Row 5. 5b, the average power, is not established: the committed regeneration req
 restated as the static part alone. 5a coverage is the points each bench exercised, with the supply
 probe the regeneration bench carries (neither request probes the temperature).
 """
-import json
 import sys
 from pathlib import Path
 
@@ -43,6 +42,7 @@ sys.dont_write_bytecode = True  # --check must leave the tree untouched
 sys.path.insert(0, str(HERE))  # also under `python3 -I`
 from make_delta_table import FIELDS, canonical, in_grid, load  # noqa: E402
 from make_mc_grid import bound_verdict  # noqa: E402
+from report_writer import write_pair  # noqa: E402
 
 LEGS = ("schematic", "extracted")
 C_IN_F = 100e-15  # branch A's node capacitance, `.param cin=100f` in dut/tb_kickback.sp (1 mV on it is 0.1 fC)
@@ -376,19 +376,7 @@ def main(argv):
     except (OSError, ValueError, KeyError, TypeError) as e:
         print(f"error: {src}: {type(e).__name__}: {e}", file=sys.stderr)
         return 2
-    js = json.dumps(r, indent=1, sort_keys=True) + "\n"
-    md = render_md(r, stem.name)
-    jp, mp = stem.parent / (stem.name + ".json"), stem.parent / (stem.name + ".md")
-    if check:
-        ok = jp.exists() and mp.exists() and jp.read_text() == js and mp.read_text() == md
-        print("fresh" if ok else "STALE")
-        return 0 if ok else 1
-    if jp.exists() or mp.exists():
-        print("refusing to overwrite", jp, mp, file=sys.stderr)
-        return 2
-    jp.write_text(js)
-    mp.write_text(md)
-    return 0
+    return write_pair(r, render_md, stem, check)
 
 
 if __name__ == "__main__":
