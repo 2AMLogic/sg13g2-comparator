@@ -12,6 +12,13 @@ Target is 3 sigma <= 15 mV, Row 2 Target is <= 1.0 mV rms. A single point is a M
 roll-up lists the points covered out of the 45-point grid and does not claim the grid. Per-point offset sigma is
 quantized by the 3 mV `lowcount` staircase and the per-point noise fit has about 13 % 1-sigma scatter at N = 80, so
 the roll-up reports a difference only as a ratio and marks nothing as established.
+
+A noise record also states how many of its trials are distinct (`trials`, else counted from its samples by
+`make_noise_record.distinct_trials`): ngspice seeds each `trnoise()` stream from the process id, so trials run in
+different batch jobs can repeat one outcome. Per point the roll-up keeps the noise record with the most distinct
+trials (then the most compared trials, then the later file) and lists the others as superseded. A fit whose rungs
+do not rise with overdrive, or whose sigma sits on the edge of the search range, is `not resolved`: its sigma is a
+least-squares compromise and the `within` column does not compare it.
 """
 import json
 import re
@@ -20,6 +27,10 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.dont_write_bytecode = True  # --check must leave the tree untouched
+sys.path.insert(0, str(HERE))  # also under `python3 -I`
+from make_noise_record import distinct_trials  # noqa: E402
+
 REPORTS = HERE / "reports"
 OFFSET_TARGET_3SIGMA_MV = 15.0   # DR-0002 Row 1 ratified Target (quoted, not changed)
 NOISE_TARGET_MV = 1.0            # DR-0002 Row 2 ratified Target (quoted, not changed)
@@ -87,40 +98,66 @@ def noise_entry(path):
     proc = p["process"].split()[0]
     key = point_key(proc, p["temperature_c"], p["vdd_v"])
     n_req = d["n"]
-    n_cmp = d.get("n_compared", n_req if "n_compared" not in d else None)
     fit = d.get("fit")
+    e = {"file": path.name, "point": key, "n_requested": n_req,
+         "n_compared": d.get("n_compared", len(d.get("samples", []))),
+         "n_distinct_schematic": distinct_trials(d, "schematic"),
+         "n_distinct_extracted": distinct_trials(d, "extracted")}
     if fit is None:
-        return {"file": path.name, "point": key, "n_requested": n_req, "n_compared": n_cmp, "usable": False}
-    e = {"file": path.name, "point": key, "n_requested": n_req, "n_compared": n_cmp,
-         "sigma_sch_mv": round(fit["schematic"]["sigma_mv"], 2),
-         "sigma_ext_mv": round(fit["extracted"]["sigma_mv"], 2),
-         "clamped_rungs_sch": fit["schematic"]["clamped_rungs"],
-         "clamped_rungs_ext": fit["extracted"]["clamped_rungs"],
-         "envelope_status": d["envelope"]["status"], "usable": True}
-    e["ext_fit_rough"] = bool(e["clamped_rungs_ext"])
-    e["sch_fit_rough"] = bool(e["clamped_rungs_sch"])
-    e["within_1mv_target_both"] = max(e["sigma_sch_mv"], e["sigma_ext_mv"]) <= NOISE_TARGET_MV
+        e["usable"] = False
+        return e
+    sch, ext = fit["schematic"], fit["extracted"]
+    e.update({
+        "sigma_sch_mv": round(sch["sigma_mv"], 2),
+        "sigma_ext_mv": round(ext["sigma_mv"], 2),
+        "clamped_rungs_sch": sch["clamped_rungs"],
+        "clamped_rungs_ext": ext["clamped_rungs"],
+        "envelope_status": d["envelope"]["status"], "usable": True})
+    e["sch_slope_resolved"] = sch.get("slope_resolved", True)
+    e["ext_slope_resolved"] = ext.get("slope_resolved", True)
+    e["ext_fit_rough"] = bool(e["clamped_rungs_ext"]) or not e["ext_slope_resolved"]
+    e["sch_fit_rough"] = bool(e["clamped_rungs_sch"]) or not e["sch_slope_resolved"]
+    e["within_1mv_target_both"] = None
+    if e["sch_slope_resolved"] and e["ext_slope_resolved"]:
+        e["within_1mv_target_both"] = max(e["sigma_sch_mv"], e["sigma_ext_mv"]) <= NOISE_TARGET_MV
     return e
 
 
-def best_per_point(entries):
-    """One entry per point: most compared samples wins, later file name breaks ties; the rest are listed superseded."""
+def slope_text(resolved, clamped):
+    if not resolved:
+        return "not resolved"
+    return "rough: " + ", ".join(clamped) if clamped else "resolved"
+
+
+def noise_rank(e):
+    return (e["usable"], min(e.get("n_distinct_schematic", 0), e.get("n_distinct_extracted", 0)),
+            e.get("n_compared") or 0, e["file"])
+
+
+def offset_rank(e):
+    return (e["n_compared"] or 0, e["file"])
+
+
+def best_per_point(entries, rank):
+    """One entry per point: the rank key's last entry wins; the rest are listed superseded."""
     by = {}
     for e in entries:
         by.setdefault(e["point"], []).append(e)
     chosen, superseded = [], []
     for k in sorted(by):
-        c = sorted(by[k], key=lambda x: (x["n_compared"] or 0, x["file"]))
+        c = sorted(by[k], key=rank)
         chosen.append(c[-1])
-        superseded += [{"point": k, "file": x["file"], "n_compared": x["n_compared"]} for x in c[:-1]]
+        superseded += [{"point": k, "file": x["file"], "n_compared": x.get("n_compared"),
+                        "n_distinct_schematic": x.get("n_distinct_schematic"),
+                        "n_distinct_extracted": x.get("n_distinct_extracted")} for x in c[:-1]]
     return chosen, superseded
 
 
 def build():
     off = [offset_entry(p) for p in sorted(REPORTS.glob("batch-mc-offset-*-n60.*.json"))]
     noi = [noise_entry(p) for p in sorted(REPORTS.glob("batch-mc-noise-*-n80.*.json"))]
-    off_c, off_s = best_per_point(off)
-    noi_c, noi_s = best_per_point(noi)
+    off_c, off_s = best_per_point(off, offset_rank)
+    noi_c, noi_s = best_per_point(noi, noise_rank)
     return {
         "issue": 61,
         "purpose": "roll-up of committed per-point extracted whole-latch Monte Carlo reports; no new simulation",
@@ -128,7 +165,9 @@ def build():
                           "noise_target_mv_rms": NOISE_TARGET_MV, "source": "spec/decision-records/0002"},
         "grid_points": GRID_POINTS,
         "offset": {"points": off_c, "superseded": off_s, "points_with_data": sum(e["usable"] for e in off_c)},
-        "noise": {"points": noi_c, "superseded": noi_s, "points_with_data": sum(e["usable"] for e in noi_c)},
+        "noise": {"points": noi_c, "superseded": noi_s, "points_with_data": sum(e["usable"] for e in noi_c),
+                  "points_with_resolved_slopes": sum(e["usable"] and e["sch_slope_resolved"]
+                                                     and e["ext_slope_resolved"] for e in noi_c)},
     }
 
 
@@ -143,8 +182,14 @@ def render_md(r, stem):
          f"data, out of {GRID_POINTS} grid points.",
          "- Offset sigma is the sample (N-1) sigma over samples with a value on both sides, quantized by the 3 mV "
          "staircase, with about 9 % relative uncertainty at N = 60. A ratio near 1 establishes no difference.",
-         "- Noise is the probit-fit sigma of the committed report; a fit with a clamped rung is rough and is marked. "
-         "About 13 % 1-sigma scatter at N = 80.",
+         "- Noise is the probit-fit sigma of the committed report over the trials compared on both sides. `distinct` "
+         "counts the trials of a side with different outcomes, a lower bound on its distinct noise streams: ngspice "
+         "seeds each `trnoise()` stream from the process id, not from `monte_carlo.seed`, so trials that ran in "
+         "different batch jobs can repeat one outcome. About 13 % 1-sigma scatter at N = 80, more when `distinct` is "
+         "below N.",
+         "- A noise fit with a clamped rung is `rough`. A fit whose rungs do not rise with overdrive, or whose sigma "
+         "sits on the edge of its search range, is `not resolved`: it is a least-squares compromise, and the `within` "
+         "column does not compare it.",
          "- The DR-0002 Targets are quoted unchanged (offset 3 sigma <= 15 mV, noise <= 1.0 mV rms). The `within` column "
          "only restates that comparison for this point; it is **not** a DR-0002 verdict, because the rows require every "
          "grid point (offset) or the ratified compliance statistic (noise) and neither is complete here.", "",
@@ -160,21 +205,28 @@ def render_md(r, stem):
         else:
             L.append(f"| {e['point']} | {e['n_compared']}/{e['n_requested']} | - | - | - | - | - | no data | - | `{e['file']}` |")
     L += ["", "## Transient noise (DR-0002 Row 2), N = 80 trials per rung requested", "",
-          "| point | trials compared | sigma sch | sigma ext | clamped rungs ext | both <= 1.0 mV | envelope | file |",
-          "|---|---|---|---|---|---|---|---|"]
+          "| point | trials compared | distinct sch / ext | sigma sch | sigma ext | ext slope | both <= 1.0 mV | envelope | file |",
+          "|---|---|---|---|---|---|---|---|---|"]
     for e in r["noise"]["points"]:
         if e["usable"]:
-            L.append(f"| {e['point']} | {e['n_compared']}/{e['n_requested']} | {e['sigma_sch_mv']:.2f} | "
-                     f"{e['sigma_ext_mv']:.2f} | {', '.join(e['clamped_rungs_ext']) or 'none'} | "
-                     f"{'yes' if e['within_1mv_target_both'] else 'NO'} | {e['envelope_status']} | `{e['file']}` |")
+            within = "n/a" if e["within_1mv_target_both"] is None else ("yes" if e["within_1mv_target_both"] else "NO")
+            L.append(f"| {e['point']} | {e['n_compared']}/{e['n_requested']} | "
+                     f"{e['n_distinct_schematic']} / {e['n_distinct_extracted']} | {e['sigma_sch_mv']:.2f} | "
+                     f"{e['sigma_ext_mv']:.2f} | {slope_text(e['ext_slope_resolved'], e['clamped_rungs_ext'])} | "
+                     f"{within} | {e['envelope_status']} | `{e['file']}` |")
         else:
-            L.append(f"| {e['point']} | {e['n_compared']}/{e['n_requested']} | - | - | - | no fit | - | `{e['file']}` |")
-    for name in ("offset", "noise"):
-        if r[name]["superseded"]:
-            L += ["", f"Superseded {name} files for a point that has a better record (kept, not edited): "
-                  + ", ".join(f"`{s['file']}` ({s['point']}, {s['n_compared']} compared)" for s in r[name]["superseded"])]
+            L.append(f"| {e['point']} | {e.get('n_compared', 0)}/{e['n_requested']} | - | - | - | no fit | - | - | "
+                     f"`{e['file']}` |")
+    if r["offset"]["superseded"]:
+        L += ["", "Superseded offset files for a point that has a better record (kept, not edited): "
+               + ", ".join(f"`{s['file']}` ({s['point']}, {s['n_compared']} compared)" for s in r["offset"]["superseded"])]
+    if r["noise"]["superseded"]:
+        L += ["", "Superseded noise files for a point that has a better record (kept, not edited; compared trials, "
+               "distinct trials schematic / extracted): "
+               + ", ".join(f"`{s['file']}` ({s['point']}, {s['n_compared']} compared, {s['n_distinct_schematic']} / "
+                           f"{s['n_distinct_extracted']} distinct)" for s in r["noise"]["superseded"])]
     L += ["", "## Not established", "",
-          "The remaining grid points, any DR-0002 offset or noise verdict, `td_c` (no extracted value at any corner; see "
+          "Any DR-0002 offset or noise verdict, `td_c` (no extracted value at any corner; see "
           "`batch-extracted-grid.regeneration.20261031.md`), and the item-7 citation: `klt signoff` accepts only a `klt "
           "pex` report for item 7, and the committed one is the single-corner run. Item 7 stays `unmet`.", ""]
     return "\n".join(L)

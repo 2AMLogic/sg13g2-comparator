@@ -148,17 +148,22 @@ row:
   #417: all three `ss` / 125 C corners on both sides, 36 rows, 33 passed /
   0 failed / 3 errored, the errored rows all `td_c`); and the latest
   per-point Monte Carlo roll-up
-  (`sim/comparator-pex/reports/mc-rollup.20261103-g.md`: "20 offset and 11
-  noise points have data, out of 45 grid points" — 25 offset and 34 noise
-  points missing). The three batch records state development `klt` clients
+  (`sim/comparator-pex/reports/mc-rollup.20261206.md`: 45 offset and 45
+  noise points have data, out of 45 grid points; the offset grid is
+  `sim/comparator-pex/reports/batch-extracted-grid.offset-mc.20261205.md`
+  and the transient-noise grid is
+  `sim/comparator-pex/reports/batch-extracted-grid.noise-mc.20261206.md`,
+  both made with the released client `klt 0.9.2`; at three ss / -40 C
+  points the extracted latch shows no noise slope). The three batch grid
+  records state development `klt` clients
   (`0.8.1.dev897+ga42d9de8d98d` kickback, `0.8.1.dev887+g2e9ee1aa66cf`
   regeneration, `0.9.2.dev1024+g8da9718f0cb6` ss/125 C; all out of pin,
   tracked in #416) and that nothing ran locally. What remains before a
-  full-grid `klt pex` report can be cited: the missing Monte Carlo points
-  (tracked in #61), a single 45-corner grid record — "three corners are
-  not a grid result", so the split evidence above does not provide one —
-  and the updated item-7 citation, `content_hash` and regenerated signoff
-  report. Dated history, 2026-10-10, since superseded: the batch fleet
+  full-grid `klt pex` report can be cited (tracked in #61): a single
+  45-corner grid record — "three corners are not a grid result", so the
+  split evidence above does not provide one — and the updated item-7
+  citation, `content_hash` and regenerated signoff report. Dated history,
+  2026-10-10, since superseded: the batch fleet
   first refused the submit (`batch_no_capacity`, 30 pools); when capacity
   was granted (job `klt-sim-f07e181de148`, record
   `sim/comparator-pex/reports/batch-probe.pvt.20261010-c.md`), every
