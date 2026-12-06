@@ -10,8 +10,10 @@
   `comparator_dut_analog` sub-model, still `w=12u` at this head and not
   exercised by any graded number — see "Scope caveat"). Everything else — including the 20 µA tail-bias reference `dut_ib` and
   `dut_vcm = 0.6 V` in [`sim/dut.json`](../../sim/dut.json) — unchanged),
-  because the measured candidate closes the Row 4a kickback Target that the
-  committed pair fails. Adoption was expressly reserved to a separate
+  because the schematic candidate's measured charge stays under the Row 4a
+  kickback Target that the committed pair exceeds (decision-qualified
+  coverage of that measurement is incomplete; see "Row 4a decision
+  coverage"). Adoption was expressly reserved to a separate
   decision record by the operator's 2026-10-15 ruling on
   [#92](https://github.com/2AMLogic/sg13g2-comparator/issues/92) ("Adoption
   and changes to ratified bounds or DR-0001 require a separate decision
@@ -79,7 +81,8 @@ The original sizing proposal drew on two studies:
    then three finalists on the full 45-point grid with Monte-Carlo Rows 1 and
    2 (N = 60 per point, N = 80 per rung, seeds committed in each request).
    The finalist `w8_l034` met every bounded Target row it reports except
-   Row 2.
+   Row 2, as graded; this record's audit of the archived logs leaves the
+   Row 4a decision coverage and the Row 4b count open (below).
 2. **Bias/latch study** (#92 / PR #446, campaigns
    [`20261115-issue92-bias`](../../sim/klt-corner-verification/campaigns/20261115-issue92-bias/sizesweep-final.md)
    and the stored MC evidence
@@ -124,36 +127,83 @@ DR-0002 bounds.
 
 | Row (DR-0002 bound, unchanged) | Baseline, 12 µm pair | Candidate, 8 µm pair (`full_w8_l034`) |
 |---|---|---|
-| 4a peak injected charge at 1 kΩ / 100 fF, Target ≤ 25 fC/side | **FAIL** — 23.58 … 31.46 fC, binding `ff_125c_1.32v` (31.46); **39/45 corners over** (envelope 6 pass / 39 fail / 0 error) | **PASS** — 15.65 … 21.2 fC, same binding corner (21.2); **45/45 under** (envelope 45 pass / 0 fail / 0 error). Margin 3.8 fC at the binding corner. Stretch ≤ 8 fC still FAIL both. |
+| 4a peak injected charge at 1 kΩ / 100 fF, Target ≤ 25 fC/side | **FAIL** — 23.58 … 31.46 fC, binding `ff_125c_1.32v` (31.46); **39/45 corners over** (envelope 6 pass / 39 fail / 0 error) | **PASS as graded; decision coverage incomplete** — 15.65 … 21.2 fC, same binding corner (21.2); the grade's envelope is 45 pass / 0 fail / 0 error and all 45 charges are under 25 fC, but the archive does not establish a fresh latch decision at every corner (see "Row 4a decision coverage"). Margin 3.8 fC at the binding corner. Stretch ≤ 8 fC still FAIL both. |
 | 1 offset 3σ, Target ≤ 15 mV (MC N = 60/point, shipped mismatch models) | PASS — 6.913 … 12.09 mV, binding `ff_125c_1.08v` | **PASS but thinner** — 8.955 … 13.93 mV, binding moves to `tt_125c_1.08v`; **45/45 points valid**, 1.07 mV under the Target. Stretch ≤ 8 mV FAIL both. **Not statistically resolved at this N** — see "Row 1 caveat" below. |
 | 2 noise, Target ≤ 1 mV rms grid mean (probit, N = 80/rung) | FAIL — grid mean 1.289 mV rms (same injected 36.27 nV/√Hz density, `vn_na=5.735e-3`, `vn_ts=2e-11`) | **FAIL; difference from baseline unresolved** — grid mean 1.338 mV rms (vs 1.289) at the same injected 36.27 nV/√Hz density (`vn_na=5.735e-3`, `vn_ts=2e-11` in both committed bodies; worst point `ff_125c_1.08v`, 1.764). The grade's shared-draw caveat (1669/3600 samples repeat a raw draw at another grid point) applies as documented. The geometry study declines to infer a trend from the 3.8 % difference (sampling scatter, shared noise draws across corners). The injected density is the 12 µm front end's, not the 8 µm pair's own; the **TT-density projection** (not a measured grid result) is **1.555 mV rms** — see "Row 2 caveat" below. |
 | 3a / 3b / 3c strobe-to-decision time at 50 mV, regeneration τ, strobe-to-decision time at 0.1 mV | PASS | PASS — 0.8664 ns / 168.7 ps / 1.705 ns worst (`ss_125c_1.32v`, `ss_-40c_1.08v`, `ss_-40c_1.08v`); all 45/45 valid |
-| 4b differential residue at 30 ns, 1 GΩ / 1 pF, Target ≤ 100 µV | PASS as graded; baseline coverage not re-audited here, but its `sf_-40c_1.20v` point is known to be invalid (see "Row 4b coverage" below) | **INCOMPLETE — 44/45 valid points.** Worst valid 10.29 µV (`ss_-40c_1.20v`). `ss_-40c_1.08v` reported 2.3114 µV, but its 29 ns pin differentials were 0.018214 mV and 1.82139 mV against the programmed 1 mV and 100 mV (1.82 %), so that value is not a residue measurement and does not count toward a pass. The grade's "45/45 valid" for this row is not adopted. |
+| 4b differential residue at 30 ns, 1 GΩ / 1 pF, Target ≤ 100 µV | PASS as graded; baseline coverage not re-audited here, but its `sf_-40c_1.20v` point is known to be invalid (see "Row 4b coverage" below) | **INCOMPLETE — one confirmed invalid point; the other 44 await qualification.** `ss_-40c_1.08v` reported 2.3114 µV, but its 29 ns pin differentials were 0.018214 mV and 1.82139 mV against the programmed 1 mV and 100 mV (1.82 %), so that value is not a residue measurement and does not count toward a pass. For the other 44 points the archive supports only part of the qualification (see "Row 4b coverage"), so no worst valid residue is claimed. The grade's "45/45 valid" for this row is not adopted. |
 | 4c peak single-ended excursion at 1 kΩ / 100 fF (reporting only, unbounded) | 87.66 … 143.3 mV | 62.74 … 96.03 mV |
-| 5a PVT coverage | PASS | **INCOMPLETE for kickback Row 4b** — regeneration, kickback, offset_mc and transient_noise are all exercised over the full grid per the candidate's own grade (the sizesweep roll-up cannot report Row 5a; #447), but the Row 4b point at `ss_-40c_1.08v` is invalid, so Row 4b is not covered at every corner |
+| 5a PVT coverage | PASS | **INCOMPLETE for kickback Row 4b** — regeneration, kickback, offset_mc and transient_noise are all exercised over the full grid per the candidate's own grade (the sizesweep roll-up cannot report Row 5a; #447), but Row 4b has one confirmed invalid point (`ss_-40c_1.08v`) and 44 unqualified points, so it is not covered at every corner |
 | 5b average power at 33.3 MHz including the tail-bias reference, Stretch ≤ 20 µW (no Target) | FAIL — worst 38.78 µW | FAIL — worst 37.61 µW, or 1.13 pJ/decision at one decision per clock |
+
+**Row 4a decision coverage.** The Row 4a charge is an integral of each input
+pin's current, and it is measured at all 45 corners (15.6459 … 21.2025 fC per
+side, all under the 25 fC Target). The kickback bench is meant to disturb a
+comparator that is making a fresh decision, and the archive does not show that
+at every corner. At `ss_-40c_1.08v`, the archived log
+([`ngspice.log`](../../sim/klt-corner-verification/campaigns/20261009-issue92/full_w8_l034/artifacts/kickback/mos_ss_1p080V_n40C/ngspice.log))
+starts with all three outputs at the 1.08 V rail in the initial solution and
+ends with them at 1.0 (normalized) again. The bench samples only the final
+level, so no pre-strobe output state or rising crossing exists to show the
+latch decided at the strobe. That corner's 15.6459 fC is kept as a measured
+charge, and **decision coverage of Row 4a is incomplete**: this record claims
+"all 45 charges measured under 25 fC", not "45/45 qualified decisions".
+Closing it needs the pin currents integrated on the initialized,
+strobe-qualified bench (the series in
+[`20261130-578-sfcold`](../../sim/comparator-kickback-cm-band/campaigns/20261130-578-sfcold.md))
+at this corner, as an additional append-only series; the committed grade is
+not edited. The same initial-solution check finds branch C already at the
+rail at `fs_*_1.08v_125C`, `fs_1.20v_125C`, `fs_1.32v_125C`, `fs_1.32v_27C` and
+`ss_1.32v_27C`; the archive has no 29 ns output or crossing for them either.
 
 **Row 4b coverage.** The candidate's archived kickback logs give the realized
 29 ns input-pin differentials at every corner (`bd0` for the 1 mV arm, `cd0`
 for the 100 mV arm; per-corner `ngspice.log` under
 [`full_w8_l034/artifacts/kickback/`](../../sim/klt-corner-verification/campaigns/20261009-issue92/full_w8_l034/artifacts/kickback/)).
-Across the 45 corners, 44 realize 95.1 % to 100.0 % of the programmed
-stimulus. `mos_ss_1p080V_n40C` realizes 0.018214 mV and 1.82139 mV, 1.82 %
-of the programmed 1 mV and 100 mV, so its 2.3114 µV residue is excluded. The
-Row 4b result is therefore **44/45 valid, coverage incomplete**, and this
-record makes no full-grid Row 4b claim. Closing it needs a re-measurement of
-that point on the initialized, strobe-qualified bench (the bench-only
-initialization phase of the
-[`20261130-578-sfcold`](../../sim/comparator-kickback-cm-band/campaigns/20261130-578-sfcold.md)
-series), as an additional append-only series; the committed grade is not
-edited. The same series found the 12 µm baseline's `sf_-40c_1.20v` point
-invalid (stimulus 55.2 % of programmed) and published a strobe-qualified
-correction of 10.2953 µV for it; any baseline-versus-candidate Row 4b
-comparison must use that correction, not the original grid value. The
-missing point is a coverage gap, not a measured failure: the 44 valid
-corners have a worst residue of 10.29 µV against the 100 µV Target. Row 4a's
-charge is measured by a separate integral and is not affected by this
-finding.
+The qualification rules in
+[`20261130-578-sfcold`](../../sim/comparator-kickback-cm-band/campaigns/20261130-578-sfcold.md#qualification-rules-stated-before-grading-in-simkltsimkickback_init_probepy)
+require, at the 30 ns strobe, (i) the applied differential within ±2 % of the
+programmed 1 mV / 100 mV, (ii) all three outputs LOW before the strobe, and
+(iii) a subsequent rising 0.5 crossing of each output. The archive supports
+the following, and no more:
+
+- **Stimulus at 29 ns** (the archived sample; the rule is stated at 30 ns).
+  `mos_ss_1p080V_n40C` realizes 1.82 % of the programmed differential
+  (0.018214 mV and 1.82139 mV), a confirmed invalid point whose 2.3114 µV
+  residue is excluded. Five more corners are also outside ±2 % at 29 ns:
+  `ff_1.08v_125C` (97.9 %), `ff_1.20v_125C` (96.8 %), `ff_1.32v_125C`
+  (95.1 %, the lowest of the five), `ff_1.32v_27C` (97.7 %) and
+  `fs_1.32v_125C` (97.5 %). **Six candidate corners** are therefore outside
+  the band at 29 ns. Whether they pass at 30 ns is not archived.
+- **Pre-strobe output state.** The archive holds the initial solution and the
+  final sample only. In the initial solution branch C is already at the rail
+  at `fs_1.08v_125C`, `fs_1.20v_125C`, `fs_1.32v_125C`, `fs_1.32v_27C` and
+  `ss_1.32v_27C`, and branches A, B and C are at the rail at
+  `ss_1.08v_-40C`. All six end at the rail, which an initial-state or
+  final-state sample alone cannot distinguish from a latch that never
+  switched. At `fs_1.08v_125C` the input was 98.9856 mV at 29 ns (inside the
+  band) yet the output read 0.999988 at both ends. No 29 ns output is
+  archived for any corner.
+- **Rising crossing.** Not archived at any corner.
+
+Row 4b is therefore reported as **one confirmed invalid point
+(`ss_-40c_1.08v`) and 44 points awaiting qualification**, with the six
+stimulus-band corners and the five initially-high corners above (ten distinct
+corners in all, counting `ss_-40c_1.08v` once) flagged by the archive's partial
+checks. The record claims no worst valid residue and no count of qualified
+residues; the unqualified values for the 44 range up to 10.29 µV
+(`ss_-40c_1.20v`) against the 100 µV Target, which is informative, not
+graded. Rerunning one point does not close coverage: qualifying the row needs
+the initialized, strobe-qualified series at every corner whose stimulus,
+pre-strobe state or crossing the archive does not establish, as additional
+append-only series; the committed grade is not edited. The same series found
+the 12 µm baseline's `sf_-40c_1.20v` point invalid (stimulus 55.2 % of
+programmed) and published a strobe-qualified correction of 10.2953 µV for it;
+any baseline-versus-candidate Row 4b comparison must use that correction, not
+the original grid value, and must apply the same checks to both geometries
+before coverage is compared. Row 4a's charge is measured by a separate
+integral, but its decision coverage has the same open qualification (see
+above).
 
 **Earlier geometry and bias finalists.** Of the three 45-point geometry
 finalists, `w8_l034` is the only one that keeps Row 1 passing:
@@ -208,12 +258,18 @@ fixed-injection measurement grades Row 2. The timing cost binds at
 
 **Adopt now (ratify this record).**
 
-- The 8 µm schematic meets Row 4a at 45/45 corners. Ratification authorizes
-  #481. The [committed signoff report](../../manifests/t1-signoff-report.json)
-  still grades item 5 against the 12 µm kickback envelope with 39 failed
-  corners. Clearing that blocker requires #481 to verify the implemented
-  design, pin its passing kickback envelope and regenerate signoff. Item 5
-  remains unmet while its declared coverage gaps for Rows 1, 2, 4b and 5a
+- The 8 µm schematic measures Row 4a charge under the 25 fC Target at all 45
+  corners (decision coverage is incomplete at `ss_-40c_1.08v` and open at
+  the corners listed under "Row 4a decision coverage"). Ratification
+  authorizes #481. The [committed signoff report](../../manifests/t1-signoff-report.json)
+  records, for the current 12 µm baseline, `failed_rows = [4a, 4b]`
+  (the failing kickback envelope, with 39 failed corners) and
+  `declared_gaps = [1, 2, 5a]`. Row 4b belongs to that failing envelope, not
+  to the declared gaps. Clearing the blocker requires #481 to verify the
+  implemented design, pin its passing kickback envelope and regenerate
+  signoff. Separately, the 8 µm candidate's own Row 4b has the measurement
+  gap described under "Row 4b coverage", which #481's qualified series must
+  close. Item 5 remains unmet while the declared gaps for Rows 1, 2 and 5a
   persist. Item 8 likewise
   retains the baseline Row 4a and Row 2 failures until #481 produces and
   pins fresh characterization and regenerates signoff. If that report
@@ -249,23 +305,32 @@ fixed-injection measurement grades Row 2. The timing cost binds at
   it is a projection, not a grid measurement.
   Both bounds stay as ratified.
 - Implementing the resize changes the GDS hash. #61's extracted evidence
-  is tied to the current layout hash. Its remaining extracted PVT and Monte-Carlo grids are
-  superseded and must re-run on the adopted layout (earlier records stay
-  committed, marked superseded — append-only evidence is not deleted).
+  is tied to the current layout hash. The evidence a new layout would
+  supersede already exists for the 12 µm layout: the item 7 extracted PVT
+  grid is pinned
+  ([`batch-extracted-grid.pvt.20261206.md`](../../sim/comparator-pex/reports/batch-extracted-grid.pvt.20261206.md)),
+  and the offset and noise roll-up has baseline data at all 45 corners
+  ([`mc-rollup.20261206.md`](../../sim/comparator-pex/reports/mc-rollup.20261206.md)).
+  That extracted design misses Row 3a at 43/45 corners and has no extracted
+  Row 3c delay at any corner
+  ([Row 3 on the extracted netlist](../../sim/comparator-pex/reports/batch-extracted-grid.pvt.20261206.md#dr-0002-row-3-on-the-extracted-netlist-the-tables-delay_compliance_extracted)).
+  These grids would all be superseded and must re-run on the adopted layout
+  (earlier records stay committed, marked superseded — append-only evidence
+  is not deleted).
   #481 then owns: schematic + netlist regeneration, layout regeneration,
   DRC/LVS/ERC/PEX re-run, a fresh 45-point campaign on Rows 1–5, a new
   N = 200 offset population and `klt yield` report (the cited
   [`20261010-n200`](../../sim/klt-yield/campaigns/20261010-n200/index.md)
   population was measured on the 12 µm pair), a re-minted characterization
   report, and the manifest repins.
-- This proposal isolates the pair change and preserves 295 ps of schematic
-  Row 3c headroom. DR-0034 keeps the topology and `w10` keeps the same
+- This proposal isolates the pair change and preserves 295 ps of **schematic**
+  Row 3c headroom (no extracted Row 3c delay exists for either layout). DR-0034 keeps the topology and `w10` keeps the same
   pair. Adopting a different latch, switch and bias later would still
   require another layout and another round of verification.
 
 **Pursue `w10` now.** A separate adoption record could weigh its lower observed
 offset maximum (13.37 vs 13.93 mV; comparison without uncertainty), lower projected noise,
-kickback and power against the 23 ps timing margin and its
+kickback and power against the 23 ps **schematic** timing margin and its
 larger layout change. Choosing it first could avoid regenerating and
 qualifying two layouts in succession. It would still need extracted
 timing and charge verification, new corner and yield evidence, and
@@ -281,7 +346,7 @@ and #481 parked pending separate authorization for that sizing.
   layout/DRC/LVS/yield/characterization work is spent on a geometry that a
   later noise decision might change.
 - The operator can wait for a sizing that meets Row 2 or for further
-  evidence on `w10`'s timing margin. DR-0034 supplies the direction for
+  evidence on `w10`'s timing margin (23 ps of **schematic** Row 3c headroom for `w10`). DR-0034 supplies the direction for
   that work. The current 12 µm layout remains the reference in the interim.
 
 A decision to defer keeps #481 parked.
@@ -356,8 +421,9 @@ the pin through the source resistor over the same interval. SG13G2 measures
 Row 4a by integrating each input pin's current directly. At FF/125 °C/1.32 V,
 narrowing the pair from 12 to 8 µm reduced peak charge from 31.4623 to
 21.2025 fC/side. The charge ratio of 0.674 is specific to this SG13G2
-comparison (width ratio 8/12 ≈ 0.667). The 8 µm pair clears the 25 fC/side
-Target. Its observed offset headroom is 1.07 mV (see the Row 1 caveat).
+comparison (width ratio 8/12 ≈ 0.667). The 8 µm pair's measured charge
+is under the 25 fC/side Target at every corner; decision coverage of that
+measurement is incomplete (see "Row 4a decision coverage"). Its observed offset headroom is 1.07 mV (see the Row 1 caveat).
 [SG13G2 kickback bench](../../sim/klt-corner-verification/campaigns/20261009-issue92/full_w8_l034/kickback.body.spice)
 
 **Divergence from both siblings on the offset and noise axis.** Both sibling
@@ -380,6 +446,22 @@ The GF180 study protected offset and noise by adding cascodes to isolate
 the input-pair drains in its 3.3 V preamp. SG13G2's 1.2 V DR-0001 latch
 has no such preamp. The SG13G2 pair-only option retains that topology,
 with a 13.93 mV observed offset maximum and a measured Row 2 FAIL. [GF180 DR-0004](https://github.com/2AMLogic/gf180-comparator/blob/667da3a7d2c45c4bd845f1eb5315579358e04994/spec/decision-records/DR-0004-preamp-input-cascode-kickback.md)
+
+## Disposition of earlier review requests
+
+| Request | Disposition in this record |
+|---|---|
+| Extracted charge on the existing layout | **Not measured, deferred.** Only raw excursions exist for the 12 µm layout, and they do not give charge ("Cost of each answer"). #61 must integrate each pin's current on the resized extracted layout. |
+| 8 µm offset and yield evidence | **N = 60 grade and conditional bounds only** ("Row 1 caveat"). The N = 200 population is #481's, after ratification. |
+| How the Row 2 shortfall can be recovered | **Not shown.** No full-grid design meets 1.0 mV rms. `w10` projects 0.9693 mV rms at its own TT density, a projection, not a grid result. DR-0034 owns the direction. |
+| A controlled `w10` comparison | **Deferred.** The comparison above changes the load, switch and bias together with the pair. No run isolates a single change. |
+
+**For the EE key's adoption decision** the evidence in this record is the
+schematic Row 4a charge (with its decision-coverage gap), the N = 60 Row 1
+and fixed-injection Row 2 grades, and the schematic timing margins. **Adoption
+would authorize** #481's layout, extracted charge, qualified Row 4a/4b
+series, N = 200 offset population and signoff regeneration; it does not
+authorize any change to a ratified bound.
 
 ## What this record does not do
 
