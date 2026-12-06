@@ -158,6 +158,16 @@ class DistinctTrials(unittest.TestCase):
         self.assertEqual(e["offsets"], {-1: 1, 0: 2, 1: 2, 2: 2, 3: 1})
 
 
+class PointEnvelope(unittest.TestCase):
+    def test_point_counts_failed_and_errored_measurements(self):
+        rows = [{"status": "pass"} for _ in range(239)] + [{"status": "fail"}]
+        self.assertEqual(mnr.point_status(rows), "fail")
+        keys = ("status", "passed", "failed", "errored")
+        self.assertEqual(tuple(mnr.point_counts(rows)[k] for k in keys), ("fail", 239, 1, 0))
+        rows[1]["status"] = "error"
+        self.assertEqual(tuple(mnr.point_counts(rows)[k] for k in keys), ("error", 238, 1, 1))
+
+
 class CommittedGrid(unittest.TestCase):
     def assert_two_rung_equal(self, recorded, recomputed):
         """The recorded slope is a float computed through `erf`, whose last bits differ between
