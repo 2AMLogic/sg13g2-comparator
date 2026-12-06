@@ -40,7 +40,6 @@ corroboration only: their statement of record is batch-extracted-grid.pvt.202612
 bench's supply and temperature probes.
 """
 import hashlib
-import json
 import re
 import sys
 from collections import Counter
@@ -53,6 +52,7 @@ from make_delta_table import canonical, load  # noqa: E402
 from make_mc_grid import bound_verdict  # noqa: E402
 from make_row4a_table import gather, jobs, points  # noqa: E402
 from make_row45_table import split  # noqa: E402
+from report_writer import write_pair  # noqa: E402
 
 ROOT = HERE.parents[1]
 LEGS = (("schematic", "schematic_value", "schematic_status"),
@@ -608,19 +608,7 @@ def main(argv):
     except (OSError, ValueError, KeyError, TypeError) as e:
         print(f"error: {src}: {type(e).__name__}: {e}", file=sys.stderr)
         return 2
-    js = json.dumps(r, indent=1, sort_keys=True) + "\n"
-    md = render_md(r, stem.name)
-    jp, mp = stem.parent / (stem.name + ".json"), stem.parent / (stem.name + ".md")
-    if check:
-        ok = jp.exists() and mp.exists() and jp.read_text() == js and mp.read_text() == md
-        print("fresh" if ok else "STALE")
-        return 0 if ok else 1
-    if jp.exists() or mp.exists():
-        print("refusing to overwrite", jp, mp, file=sys.stderr)
-        return 2
-    jp.write_text(js)
-    mp.write_text(md)
-    return 0
+    return write_pair(r, render_md, stem, check)
 
 
 if __name__ == "__main__":
