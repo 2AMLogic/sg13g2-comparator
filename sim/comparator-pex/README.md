@@ -1,6 +1,6 @@
 # `sim/comparator-pex/` -- post-layout `klt pex` attempt (issue #61, T1 item 7)
 
-**Historical first-attempt outcome (see "Update 2026-10-09 (later)" below for the current state: a single-corner extracted run now works). On that first attempt the schematic-vs-extracted spec re-run did NOT run: no spec row had an extracted-side value, so there was no delta to report,
+**Historical first-attempt outcome (for the current state read the updates dated 2026-12-05 and 2026-12-06 at the end of this file: the 45-corner PVT grid is one committed `klt pex` report cited for item 7, and both Monte Carlo grids are complete; item 7 stays `unmet`). On that first attempt the schematic-vs-extracted spec re-run did NOT run: no spec row had an extracted-side value, so there was no delta to report,
 and T1 item 7 stayed
 `unmet`.** What exists is the extraction itself, a complete and reproducible
 `klt pex` setup, and the exact reasons the simulation leg cannot run on the
@@ -691,3 +691,38 @@ shows the outcomes two jobs of one corner share. Tests: `tests/test_noise_record
 carried in every record: the request's seed reproduces none of this noise, and jobs draw from one
 common sequence of streams, so points and sides of the grid share noise; per-point sigmas stand,
 differences between points are not independent.
+
+## Update 2026-12-06 (later): the 45-corner PVT grid as one `klt pex` report, cited for item 7 (issue #61)
+
+`reports/batch-extracted-grid.pvt.20261206.md`: one `klt pex` run of the committed `requests/regeneration.pvt.json`
+and `requests/kickback.pvt.json`, unmodified and in place, on the batch fleet with the released client `klt 0.9.2`
+(the `manifests/klt-pin.json` build; runner klt 0.9.0, `match`); nothing ran locally. The envelope is committed
+whole as `reports/pex.grid.pvt.20261206.json` (1.8 MB) and is the file `manifests/sg13g2-comparator.json` cites for
+item 7. All 45 corners are compared on both sides for both benches: 1350 rows, 1305 passed, 0 failed, 45 errored.
+Every errored row is `regeneration.pvt.td_c`; the envelope is `status: error`, so item 7 renders `unmet` /
+`check_failed` and the frozen signoff report is byte-identical to a fresh render.
+
+A bounded probe ran first (`reports/pex.batch-probe.nominal.20261206.json`): the two committed nominal requests from
+the released client reproduce all 30 rows of `layout/comparator/pex_report.json` value for value. The grid likewise
+reproduces the 2026-10-31 kickback grid (810 of 810 rows), the 2026-11-14 ss / 125 C fill-in (36 of 36) and every
+row of the 2026-10-31 regeneration grid that had an extracted value.
+
+**First full-grid DR-0002 Row 3 statement on the extracted netlist**, from `make_delta_table.py` over the envelope
+(`reports/batch-extracted-grid.pvt.20261206.json`; no bound changed):
+
+- `td_a` (50 mV overdrive, Target <= 1.5 ns): extracted 1.338 to 2.994 ns against schematic 0.596 to 0.850 ns;
+  **NOT MET at 43 of 45 corners**, within at ff / 125 C / 1.08 V and 1.20 V. Decision states valid at 45 of 45.
+- `td_c` (0.1 mV overdrive, <= 2.0 ns): **not established**; no extracted value at any corner and `dc_first` wrong
+  at all 45 (the extracted `dcn` node is already high before the input flips).
+
+The kickback rows carry no DR-0002 verdict (no mapping in the renderer); part of the `td_a` excess is device
+representation, per `reports/devonly-attribution.20261011.md`. The Monte Carlo grids of 2026-12-05 and 2026-12-06
+are unchanged: per-point records, not part of the cited report.
+
+Tests: `tests/test_delta_table.py` (`CommittedFullGrid`: the envelope renders whole, the committed table is that
+render, the nominal corner equals the single-corner report) and `tests/test_item7_citation.py` (the item-7 pin
+equals the envelope's layout hash and re-hashes the GDS; every schematic-side input re-hashes; the envelope is at
+the pinned build). Still open under #61: any extracted kickback or power verdict, the Row 1 and Row 2 statistics as
+grid results, and the cause of the `td_c` finding; item 7 stays `unmet`. Friction filed with this run:
+[klayout-tools#9107](https://github.com/2AMLogic/klayout-tools/issues/9107), an unsharded `klt pex --submit-only`
+that carried `--wait-for-capacity` cannot be collected by a flag-less `--attach` in 0.9.2 (sharded submits collect).

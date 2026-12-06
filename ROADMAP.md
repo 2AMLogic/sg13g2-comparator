@@ -22,7 +22,7 @@ pinned build `klt 0.8.0` ([`manifests/klt-pin.json`](manifests/klt-pin.json)):
 | 4 | LVS clean | met | `layout/comparator/lvs_report.json`, `match`; power and body verdicts `unchecked` |
 | 5 | Full corner verification vs the ratified spec | **unmet**, `check_failed` | the cited kickback envelope fails: Q_kick is over 25 fC/side at 39 of 45 points |
 | 6 | Monte Carlo evidence for statistical rows | met | `klt yield` report, N = 200 per PVT point |
-| 7 | Post-layout verification | **unmet**, `check_failed` | the cited `klt pex` report is one corner with one errored row; the extracted grids are partial (below) |
+| 7 | Post-layout verification | **unmet**, `check_failed` | the cited 45-corner `klt pex` report (2026-12-06) has no extracted `td_c` at any corner; extracted decision time at 50 mV is over its Target at 43 of 45 corners (below) |
 | 8 | Characterization report | **unmet**, `check_failed` | the report exists and mirrors Target compliance: Row 2 (noise) and Row 4a (Q_kick) fail |
 | 9 | Testbenches shipped | met | [`sim/README.md`](sim/README.md) cold start, pinned PDK in `sim/pdk.json` |
 | 10 | Repo hygiene | met | README, license, CI guards under `scripts/` |
@@ -43,17 +43,19 @@ sizing study (PR #121, [#92](https://github.com/2AMLogic/sg13g2-comparator/issue
 found an input pair (8u/0.34u) that closes kickback charge and no candidate
 that closes noise (1.27 to 1.34 mV grid mean).
 
-Post-layout state, from [`sim/comparator-pex/`](sim/comparator-pex/README.md):
+Post-layout state, from [`sim/comparator-pex/`](sim/comparator-pex/README.md),
+as of 2026-12-06:
 
-- Extracted kickback grid: 45/45 corners measured on both sides
-  (`reports/batch-extracted-grid.kickback.20261031.md`).
-- Extracted regeneration grid: 42/45; the three `ss`/125 C corners are
-  unmeasured (`reports/batch-extracted-grid.regeneration.20261031.md`).
-- Extracted whole-latch Monte Carlo: 20 offset and 11 noise points of 45 have
-  data; `tt`/-40 C/1.32 V offset is a recorded failed run
-  (`reports/mc-rollup.20261103-g.md`). Several points lost shards.
-- The grids ran on development `klt` clients, not the pinned release; none of
-  this is a DR-0002 verdict.
+- One 45-corner `klt pex` report, made with the released client on batch, is
+  cited for item 7 (`reports/batch-extracted-grid.pvt.20261206.md`): both PVT
+  benches on both sides at every corner. It reproduces the earlier split grid
+  records, which were made with development clients.
+- On the extracted netlist DR-0002 Row 3 at 50 mV overdrive is **NOT MET at 43
+  of 45 corners** (1.34 to 2.99 ns against 1.5 ns), and at 0.1 mV it is not
+  established: the extracted latch has no `td_c` value at any corner.
+- Extracted whole-latch Monte Carlo: 45 offset and 45 noise points of 45
+  (`reports/mc-rollup.20261206.md`), single-point sigmas; no DR-0002 verdict.
+- No extracted kickback or power verdict exists.
 
 Common-mode range: no row is ratified. The draft DR-0004 (PR
 [#166](https://github.com/2AMLogic/sg13g2-comparator/pull/166)) proposes a
@@ -79,24 +81,20 @@ Nothing below is approved for building today; see "Blocked and waiting".
    #405 probe records that the 0.9.0 runner refuses the 0.8.0 client. Done when
    `scripts/check_klt_pin.py` and `scripts/check_signoff_report.py` pass on the
    new pin with the reports re-frozen in the same change. No issue yet (seed 2).
-4. **Measure the three missing extracted regeneration corners** (`ss`/125 C at
-   1.08, 1.20, 1.32 V). Done when a new report under
-   `sim/comparator-pex/reports/` holds both-side values or a named failure for
-   each. Part of #61; no child issue yet (seed 3).
-5. **Bring the item 7 narrative in `manifests/README.md` up to date.** It still
-   names the 2026-10-10 runner-image mismatch as the open blocker. Done when it
-   cites the 2026-10-31 grids and the latest roll-up and
-   `scripts/check_signoff_report.py` still passes. No issue yet (seed 4).
 
 ## Next
 
-- **Finish the extracted Monte Carlo grid** (#61): 25 offset points (including
-  the failed `tt`/-40 C/1.32 V) and 34 noise points remain. Done when the
-  roll-up lists 45/45 for both. One point or one small group per PR, as before.
-  Easier after Now item 3, so runs use a released client.
-- **Re-cite item 7** (#61): a full-grid `klt pex` report cited in
-  `manifests/sg13g2-comparator.json`, signoff report re-frozen in the same
-  change. Needs the grid above and Now item 4. A failing verdict stays failing.
+- **Decide what the post-layout decision-time result means** (#61): the
+  extracted latch is over the Row 3 Target at 43 of 45 corners at 50 mV and has
+  no `td_c` at 0.1 mV. Item 7 reads `met` only through a passing `klt pex`
+  report. Done when a decision record or a new issue names the path: a layout
+  change, a device-representation study beyond the one-corner attribution, or a
+  spec record. No issue yet.
+- **Grade the extracted kickback rows against DR-0002 Row 4** (#61): the
+  45-corner report holds the raw values; the derived quantities and a mapping
+  in `sim/comparator-pex/make_delta_table.py` do not exist. Done when a report
+  states the Row 4 verdicts on the extracted netlist or names why it cannot.
+  No issue yet.
 - **Revise DR-0004's evidence table** on PR #166 once Now item 2 settles the two
   residue cells. The window narrows or stays unratified; it never widens.
 - **Bias and latch-device study inside the DR-0001 topology** for the noise
@@ -126,7 +124,9 @@ Nothing below is approved for building today; see "Blocked and waiting".
 - **PR #200** is parked as a duplicate of the #236 re-analysis and conflicts
   with `main`; the triage note recommends closing it as superseded.
 - **#61's stated upstream blocker**, klayout-tools#2948, was closed as not
-  planned; batch runs have worked since 2026-10-30 with development clients.
+  planned; batch runs have worked since 2026-10-30 with development clients and
+  since 2026-12-05 with the released client 0.9.2. #61 was adopted by hand on
+  2026-12-05.
 
 ## Not planned
 
