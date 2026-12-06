@@ -63,8 +63,9 @@ BOUNDS = {"charge_target_fc": 25.0, "charge_stretch_fc": 8.0, "residue_target_uv
 SIDES = (("qkick_p_fc", ("qp29", "qpmax", "qpmin")), ("qkick_n_fc", ("qn29", "qnmax", "qnmin")))
 CHARGE_GATE = "dout_1k_end"
 RESIDUE_GATES = ("dout_float_small_end", "dout_float_big_end")
-NEED = ("qkick_fc", "kick_1k_peak_mv", "kick_sigdep_uv", "kick_cm_uv", "vdd_meas", "temp_meas", "bd0", "cd0", "bc0",
-        CHARGE_GATE, *RESIDUE_GATES, *(s for s, _ in SIDES), *(n for _, nodes in SIDES for n in nodes))
+INSTRUMENT = ("qkick_fc", *(name for name, _ in SIDES), *(n for _, nodes in SIDES for n in nodes))
+NEED = (*INSTRUMENT, "kick_1k_peak_mv", "kick_sigdep_uv", "kick_cm_uv", "vdd_meas", "temp_meas",
+        "bd0", "cd0", "bc0", CHARGE_GATE, *RESIDUE_GATES)
 GRADED = ("qkick_fc", "kick_sigdep_uv", CHARGE_GATE, *RESIDUE_GATES)
 # The klt-port schematic record DR-0003 quotes for the direct Q_kick, and what its text says of it.
 PORT_RECORD = "sim/klt-corner-verification/campaigns/20261009-d73a9ac/kickback.envelope.json"
@@ -73,7 +74,7 @@ PORT_TOL = 0.002  # relative, per side per corner: the fleet's engine build is n
 BINDING = ("ff", "1.32", 125)  # DR-0003's binding point, `ff_125c_1.32v`
 QUOTED = {"qkick_fc_min": 23.58, "qkick_fc_max": 31.46, "binding_p_fc": 30.87, "binding_n_fc": 31.46,
           "points_over_target": 39, "points_over_stretch": 45}
-REMOTE = ("job_id", "instance_type", "availability_zone", "lifecycle", "state", "exit_code", "elapsed_seconds",
+REMOTE = ("job_id", "provider", "instance_type", "availability_zone", "lifecycle", "state", "exit_code", "elapsed_seconds",
           "client_submitted_at", "client_status_terminal_at")
 
 
@@ -116,32 +117,36 @@ def side_fc(x, nodes):
 
 def leg_entry(rows, cid, value, status, p, diagnostics=()):
     got = {m: rows.get(m, {}).get(cid) for m in NEED}
-    missing = [m for m, r in got.items() if r is None or r[value] is None]
-    if missing:
-        return {"problem": "no value for " + ", ".join(missing)}
-    x = {m: r[value] for m, r in got.items()}
-    if x["kick_1k_peak_mv"] <= 0:
-        return {"problem": "kick_1k_peak_mv is not positive"}
-    est = x["kick_1k_peak_mv"] * 1e-3 * C_IN_F * 1e15
+    x = {m: r[value] if r is not None else None for m, r in got.items()}
+    peak = x["kick_1k_peak_mv"]
+    est = peak * 1e-3 * C_IN_F * 1e15 if peak is not None and peak > 0 else None
+    q = x["qkick_fc"]
     gates = {g: x[g] for g in (CHARGE_GATE, *RESIDUE_GATES)}
-    return {
-        "qkick_p_fc": round(x["qkick_p_fc"], 4), "qkick_n_fc": round(x["qkick_n_fc"], 4),
-        "qkick_fc": round(x["qkick_fc"], 4),
-        "sides_consistent": abs(x["qkick_fc"] - max(x["qkick_p_fc"], x["qkick_n_fc"])) <= SIDE_TOL_FC,
-        "nodes_consistent": all(abs(x[name] - side_fc(x, nodes)) <= NODE_TOL_FC for name, nodes in SIDES),
-        "kick_1k_peak_mv": round(x["kick_1k_peak_mv"], 4), "q_kick_est_fc": round(est, 4),
-        "direct_over_estimator": round(x["qkick_fc"] / est, 4),
-        "kick_sigdep_uv": round(x["kick_sigdep_uv"], 4), "kick_cm_uv": round(x["kick_cm_uv"], 4),
-        "gates_v_over_v": {g: round(v, 6) for g, v in gates.items()},
-        "charge_gate_ok": gates[CHARGE_GATE] >= GATE_MIN,
-        "residue_gates_ok": all(gates[g] >= GATE_MIN for g in RESIDUE_GATES),
-        "supply_verified": p["vdd"] is not None and abs(x["vdd_meas"] - p["vdd"]) <= SUPPLY_TOL_V,
-        "temperature_verified": p["temp"] is not None and abs(x["temp_meas"] - p["temp"]) <= TEMP_TOL_C,
+    result = {
+        "qkick_p_fc": x["qkick_p_fc"], "qkick_n_fc": x["qkick_n_fc"], "qkick_fc": q,
+        "sides_consistent": all(x[m] is not None for m in ("qkick_fc", "qkick_p_fc", "qkick_n_fc"))
+                            and abs(q - max(x["qkick_p_fc"], x["qkick_n_fc"])) <= SIDE_TOL_FC,
+        "nodes_consistent": all(all(x[m] is not None for m in (name, *nodes))
+                                and abs(x[name] - side_fc(x, nodes)) <= NODE_TOL_FC for name, nodes in SIDES),
+        "kick_1k_peak_mv": peak, "q_kick_est_fc": est,
+        "direct_over_estimator": q / est if q is not None and est is not None else None,
+        "kick_sigdep_uv": x["kick_sigdep_uv"], "kick_cm_uv": x["kick_cm_uv"],
+        "gates_v_over_v": gates,
+        "charge_gate_ok": gates[CHARGE_GATE] is not None and gates[CHARGE_GATE] >= GATE_MIN,
+        "residue_gates_ok": all(gates[g] is not None and gates[g] >= GATE_MIN for g in RESIDUE_GATES),
+        "supply_verified": p["vdd"] is not None and x["vdd_meas"] is not None
+                           and abs(x["vdd_meas"] - p["vdd"]) <= SUPPLY_TOL_V,
+        "temperature_verified": p["temp"] is not None and x["temp_meas"] is not None
+                                and abs(x["temp_meas"] - p["temp"]) <= TEMP_TOL_C,
         "vdd_meas": x["vdd_meas"], "temp_meas": x["temp_meas"],
         "floating_inputs_v": {m: x[m] for m in ("bd0", "cd0", "bc0")},
-        "klt_status": {m: got[m][status] for m in GRADED},
+        "klt_status": {m: got[m][status] if got[m] is not None else None for m in GRADED},
         "diagnostics": sorted(diagnostics),
     }
+    missing = [m for m in NEED if x[m] is None]
+    if missing:
+        result["missing"] = missing
+    return result
 
 
 def corners(rows, sides):
@@ -155,34 +160,58 @@ def corners(rows, sides):
     return pts
 
 
+def missing_problem(x, names):
+    missing = [m for m in x.get("missing", ()) if m in names]
+    return "no value for " + ", ".join(missing) if missing else None
+
+
 def instrument_problem(x):
+    missing = missing_problem(x, INSTRUMENT)
+    if missing:
+        return missing
     if not x["sides_consistent"]:
         return "qkick_fc disagrees with the maximum of its sides"
     return None if x["nodes_consistent"] else "a side disagrees with its q nodes"
 
 
+def charge_gate_problem(x):
+    missing = missing_problem(x, (CHARGE_GATE, "vdd_meas", "temp_meas"))
+    if missing:
+        return missing
+    if not x["supply_verified"]:
+        return "supply probe disagrees with the corner"
+    if not x["temperature_verified"]:
+        return "temperature probe disagrees with the corner"
+    if not x["charge_gate_ok"]:
+        return f"decision gate {CHARGE_GATE} below {GATE_MIN}"
+    return None
+
+
 def charge_problem(x):
-    why = instrument_problem(x)
-    for ok, reason in ((x["supply_verified"], "supply probe disagrees with the corner"),
-                       (x["temperature_verified"], "temperature probe disagrees with the corner"),
-                       (x["charge_gate_ok"], f"decision gate {CHARGE_GATE} below {GATE_MIN}")):
-        why = why or (None if ok else reason)
-    return why
+    return instrument_problem(x) or charge_gate_problem(x)
 
 
 def residue_problem(x):
+    missing = missing_problem(x, ("kick_sigdep_uv", *RESIDUE_GATES))
+    if missing:
+        return missing
     failed = [g for g in RESIDUE_GATES if x["gates_v_over_v"][g] < GATE_MIN]
-    return instrument_problem(x) or (f"decision gate {', '.join(failed)} below {GATE_MIN}" if failed else None)
+    return f"decision gate {', '.join(failed)} below {GATE_MIN}" if failed else None
 
 
-def own_limit(pts, leg):
+def own_limit(ok):
     """klt's own pass or fail of `qkick_fc` against the request's limit at the charge-valid points."""
-    ok, _ = split(pts, leg, charge_problem)
     status = Counter(x["klt_status"]["qkick_fc"] for _, x in ok)
-    agrees = sum((x["qkick_fc"] > CHARGE["target_fc"]) == (x["klt_status"]["qkick_fc"] == "fail") for _, x in ok)
+    agrees = sum(x["klt_status"]["qkick_fc"] == ("fail" if x["qkick_fc"] > CHARGE["target_fc"] else "pass")
+                 for _, x in ok)
     return {"limit_fc": CHARGE["target_fc"], "pass": status["pass"], "fail": status["fail"],
             "other": len(ok) - status["pass"] - status["fail"],
             "agrees_with_the_bound_at": agrees, "of": len(ok)}
+
+
+def available_range(entries, key):
+    """Range of one measurement over the entries that supplied it."""
+    return ranged([(c, x) for c, x in entries if x[key] is not None], key)
 
 
 def row4a(pts):
@@ -190,6 +219,7 @@ def row4a(pts):
            "points_in_grid": sum(p["in_grid"] for p in pts)}
     for leg, _, _ in LEGS:
         ok, bad = split(pts, leg, charge_problem)
+        est_ok, _ = split(pts, leg, charge_gate_problem)
         q = [(c, x["qkick_fc"]) for c, x in ok]
         out[leg] = {
             "statistic": "qkick_fc = max(qkick_p_fc, qkick_n_fc), the worst side per point, at every PVT point; "
@@ -201,12 +231,12 @@ def row4a(pts):
             "stretch_verdict": bound_verdict(q, CHARGE["stretch_fc"], "fC/side") if q else "not established: no valid point",
             "points_over_target": sum(v > CHARGE["target_fc"] for _, v in q),
             "points_over_stretch": sum(v > CHARGE["stretch_fc"] for _, v in q),
-            "klt_own_limit": own_limit(pts, leg),
-            "estimator_fc": ranged(ok, "q_kick_est_fc"),
-            "direct_over_estimator": ranged(ok, "direct_over_estimator"),
+            "klt_own_limit": own_limit(ok),
+            "estimator_fc": available_range(est_ok, "q_kick_est_fc"),
+            "direct_over_estimator": available_range(ok, "direct_over_estimator"),
         }
-    paired = [(p["corner"], round(p["extracted"]["qkick_fc"] - p["schematic"]["qkick_fc"], 4)) for p in pts
-              if p["in_grid"] and all("problem" not in p[leg] and charge_problem(p[leg]) is None for leg, _, _ in LEGS)]
+    paired = [(p["corner"], p["extracted"]["qkick_fc"] - p["schematic"]["qkick_fc"]) for p in pts
+              if p["in_grid"] and all(charge_problem(p[leg]) is None for leg, _, _ in LEGS)]
     out["paired"] = {
         "statistic": "qkick_fc extracted minus schematic at the points valid on both legs, the worst side of each",
         "points": len(paired),
@@ -217,8 +247,8 @@ def row4a(pts):
 
 def binding_sides(pts, leg):
     """(qkick_p_fc, qkick_n_fc) at DR-0003's binding point on `leg`, or None."""
-    cid = f"{BINDING[0]}/novdd/{BINDING[2]}C/params:vdd_val={BINDING[1]}"
-    x = next((p[leg] for p in pts if p["corner"] == cid), {})
+    key = canonical(f"{BINDING[0]}/{BINDING[1]}V/{BINDING[2]}C")
+    x = next((p[leg] for p in pts if canonical(p["corner"]) == key), {})
     return (x["qkick_p_fc"], x["qkick_n_fc"]) if "qkick_p_fc" in x else None
 
 
@@ -228,7 +258,8 @@ def versus_dr0003(r4, pts):
     got = {"qkick_fc_min": None if s["qkick_fc"] is None else s["qkick_fc"]["min"][1],
            "qkick_fc_max": None if s["qkick_fc"] is None else s["qkick_fc"]["max"][1],
            "binding_p_fc": None if sides is None else sides[0], "binding_n_fc": None if sides is None else sides[1],
-           "points_over_target": s["points_over_target"], "points_over_stretch": s["points_over_stretch"]}
+           "points_over_target": s["points_over_target"] if s["points_valid"] else None,
+           "points_over_stretch": s["points_over_stretch"] if s["points_valid"] else None}
     return {"source": "spec/decision-records/0003-evidence-state-update-rows-1-4-5.md, Row 4",
             "binding_point": f"{BINDING[0]} / {BINDING[1]} V / {BINDING[2]} C",
             **{k: {"dr0003": QUOTED[k], "schematic_leg": v, "within": v is not None and round(v, 2) == QUOTED[k]}
@@ -253,27 +284,26 @@ def versus_port(pts, path):
     devs, outside, missing = [], [], []
     for p in pts:
         x = p["schematic"]
-        ref = rec.get((canonical(p["corner"])[0], p["vdd"], p["temp"]))
-        if "problem" in x or ref is None:
-            missing.append(p["corner"])
-            continue
-        d = {k: (x[k] - ref[k]) / ref[k] for k in ("qkick_p_fc", "qkick_n_fc")}
-        devs.append((p["corner"], d))
-        if any(abs(v) > PORT_TOL for v in d.values()):
-            outside.append({"corner": p["corner"], **{k: round(v, 6) for k, v in d.items()}})
-    worst = max(((abs(v), c, k) for c, d in devs for k, v in d.items()), default=None)
+        ref = rec.get((canonical(p["corner"])[0], p["vdd"], p["temp"])) or {}
+        absent = []
+        for side, _ in SIDES:
+            if x[side] is None or ref.get(side) in (None, 0):
+                absent.append(side)
+                continue
+            deviation = (x[side] - ref[side]) / ref[side]
+            devs.append((abs(deviation), p["corner"], side))
+            if abs(deviation) > PORT_TOL:
+                outside.append({"corner": p["corner"], "side": side, "relative_deviation": deviation})
+        if absent:
+            missing.append({"corner": p["corner"], "sides": absent})
+    worst = max(devs, default=None)
     return {"source": path.relative_to(ROOT).as_posix(),
             "source_sha256": "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest(),
-            "tolerance_relative": PORT_TOL, "sides_compared": 2 * len(devs),
-            "corners_without_a_comparison": missing, "outside_tolerance": outside,
+            "tolerance_relative": PORT_TOL, "sides_compared": len(devs),
+            "corners_without_a_comparison": [m["corner"] for m in missing if len(m["sides"]) == len(SIDES)],
+            "uncompared_sides": missing, "outside_tolerance": outside,
             "largest_relative_deviation": None if worst is None else {
-                "side": worst[2], "corner": worst[1], "value": round(worst[0], 6)}}
-
-
-def ranged_in(vals, outer, inner):
-    """`ranged` of a value one level down: the least and the greatest x[outer][inner], with their corners."""
-    pairs = [(c, x[outer][inner]) for c, x in vals]
-    return {"min": min(pairs, key=lambda t: t[1]), "max": max(pairs, key=lambda t: t[1])} if pairs else None
+                "side": worst[2], "corner": worst[1], "value": worst[0]}}
 
 
 def row4bc(pts):
@@ -281,19 +311,21 @@ def row4bc(pts):
     out = {}
     for leg, _, _ in LEGS:
         res_ok, res_bad = split(pts, leg, residue_problem)
-        all_ok, all_bad = split(pts, leg, instrument_problem)
+        entries, _ = split(pts, leg)
+        peaks, peak_bad = split(pts, leg, lambda x: missing_problem(x, ("kick_1k_peak_mv",)))
+        floating = [(c, x["floating_inputs_v"]) for c, x in entries]
         res = [(c, x["kick_sigdep_uv"]) for c, x in res_ok]
         out[leg] = {
             "residue_4b": {
                 "points_valid": len(res_ok), "invalid": res_bad, "kick_sigdep_uv": ranged(res_ok, "kick_sigdep_uv"),
                 "target_verdict": bound_verdict(res, RESIDUE["target_uv"], "uV") if res else "not established: no valid point",
                 "stretch_verdict": bound_verdict(res, RESIDUE["stretch_uv"], "uV") if res else "not established: no valid point"},
-            "peak_excursion_4c": {"kick_1k_peak_mv": ranged(all_ok, "kick_1k_peak_mv"),
-                                  "kick_cm_uv": ranged(all_ok, "kick_cm_uv"), "invalid": all_bad},
-            "floating_inputs_at_29ns_v": {m: ranged_in(all_ok, "floating_inputs_v", m)
-                                          for m in ("bd0", "cd0", "bc0")},
+            "peak_excursion_4c": {"kick_1k_peak_mv": ranged(peaks, "kick_1k_peak_mv"),
+                                  "kick_cm_uv": available_range(entries, "kick_cm_uv"),
+                                  "invalid": peak_bad},
+            "floating_inputs_at_29ns_v": {m: available_range(floating, m) for m in ("bd0", "cd0", "bc0")},
             "corners_with_a_diagnostic": [{"corner": c, "diagnostics": x["diagnostics"]}
-                                          for c, x in all_ok if x["diagnostics"]]}
+                                          for c, x in entries if x["diagnostics"]]}
     return out
 
 
@@ -302,8 +334,9 @@ def coverage(pts):
                    "the corner's supply, temp_meas (temper) against its temperature",
            "points_in_grid": sum(p["in_grid"] for p in pts)}
     for leg, _, _ in LEGS:
-        ok, _ = split(pts, leg, instrument_problem)
-        out[leg] = {"with_a_value": len(ok), "supply_verified": sum(x["supply_verified"] for _, x in ok),
+        ok, _ = split(pts, leg)
+        both = sum(x["vdd_meas"] is not None and x["temp_meas"] is not None for _, x in ok)
+        out[leg] = {"with_a_value": both, "supply_verified": sum(x["supply_verified"] for _, x in ok),
                     "temperature_verified": sum(x["temperature_verified"] for _, x in ok)}
     return out
 
@@ -315,12 +348,13 @@ def jobs(env):
         env_ = (((env["testbenches"][0].get("sides") or {}).get(leg) or {}).get("environment") or {})
         remote = env_.get("remote") or {}
         listed = remote.get("fleet") if isinstance(remote, dict) and remote.get("fleet") is not None else remote
-        fleet = [j for j in (listed if isinstance(listed, list) else [listed]) if isinstance(j, dict)]
-        out[leg] = {"jobs": [{k: j.get(k) for k in REMOTE} for j in fleet],
+        fleet = [j for j in (listed if isinstance(listed, list) else [listed]) if isinstance(j, dict) and j.get("job_id")]
+        out[leg] = {"backend": env_.get("backend"), "engine_host": env_.get("engine_host"),
+                    "jobs": [{k: j.get(k) for k in REMOTE} for j in fleet],
                     "runner_klt_version": fleet[0].get("runner_klt_version") if fleet else None,
                     "runner_compatibility": fleet[0].get("runner_compatibility") if fleet else None,
                     "request_features": (fleet[0].get("runner_request_features") or {}).get("status") if fleet else None,
-                    "engine_version": env_.get("engine_version")}
+                    "engine": env_.get("engine"), "engine_version": env_.get("engine_version")}
     return out
 
 
@@ -380,27 +414,40 @@ def span(r, unit, nd=2):
 
 def klt(entry):
     """One leg's own klt verdict of `qkick_fc`, with the engine diagnostics of that corner."""
-    return entry["klt_status"]["qkick_fc"] + (f" ({', '.join(entry['diagnostics'])})" if entry["diagnostics"] else "")
+    return (entry["klt_status"]["qkick_fc"] or "unavailable") + (f" ({', '.join(entry['diagnostics'])})" if entry["diagnostics"] else "")
 
 
 def short(cid):
-    proc, rest = cid.split("/novdd/")
-    temp, vdd = rest.split("C/params:vdd_val=")
+    point = canonical(cid)
+    if len(point) != 3:
+        return cid
+    proc, vdd, temp = point
     return f"{proc} / {vdd} V / {temp} C"
+
+
+def number(value):
+    return "-" if value is None else f"{value:.2f}"
+
+
+def gate_status(entry):
+    if entry["gates_v_over_v"][CHARGE_GATE] is None:
+        return "-"
+    return "ok" if entry["charge_gate_ok"] else "FAILED"
 
 
 def render_md(r, stem):
     r4, cov, bb = r["row4a_charge"], r["coverage_5a"], r["body_bias"]
     c = r["envelope_counts"]
+    mismatch = (" (device counts differ between the two netlists: representation effects ride in the deltas "
+                "with the parasitics)" if r["model_mismatch"] == "count_only" else "")
     L = ["# DR-0002 Row 4a on the extracted netlist: the injected charge by the direct instrument (issue #61)", "",
          f"Derived only from `{r['source_envelope']}` (sha256 `{r['source_envelope_sha256']}`); nothing was simulated "
-         "for this file and nothing ran locally. Regenerate with `python3 sim/comparator-pex/make_row4a_table.py "
+         "for this file. Regenerate with `python3 sim/comparator-pex/make_row4a_table.py "
          f"--check <fetched envelope> sim/comparator-pex/reports/{stem}`. Envelope: klt {r['klt_version']} (git "
          f"`{r['klt_git_commit']}`), status `{r['envelope_status']}`, {c['corner_count']} corners, {c['passed']} passed / "
          f"{c['failed']} failed / {c['errored']} errored, layout content hash `{r['layout_content_hash']}`, extracted "
          f"netlist sha256 `{r['extracted_netlist_sha256']}`, `body_bias` {bb['status']} ({bb['unbiased_device_count']} "
-         f"unbiased devices), `model_mismatch` `{r['model_mismatch']}` (device counts differ between the two netlists: "
-         "representation effects ride in the deltas with the parasitics).", "",
+         f"unbiased devices), `model_mismatch` `{r['model_mismatch']}`{mismatch}.", "",
          "The bench is the klt sim port `kickback` (`sim/kltsim/benches.py`) on the klt-pex body "
          "`dut/tb_kickback_qkick.sp`: each branch-A input pin is reached through a 0 V ammeter whose current is "
          "integrated onto 1 pF, so `qkick_p_fc` and `qkick_n_fc` are the peak |q(t) - q(29 ns)| x 1e3 over 30 ... 45 ns "
@@ -420,7 +467,7 @@ def render_md(r, stem):
             L.append(f"  - invalid points ({len(s['invalid'])}): "
                      + "; ".join(f"`{x['corner']}` ({x['why']})" for x in s["invalid"]) + ".")
         L.append(f"  - klt's own limit verdict on this leg agrees with the bound at {own['agrees_with_the_bound_at']} of "
-                 f"{own['of']} valid points ({own['fail']} fail, {own['pass']} pass).")
+                 f"{own['of']} valid points ({own['fail']} fail, {own['pass']} pass, {own['other']} other).")
         L.append(f"  - The estimator `kick_1k_peak_mv x 100 fF` reads {span(s['estimator_fc'], 'fC/side')}; the direct "
                  f"value is {span(s['direct_over_estimator'], 'x', 2)} of it.")
     if r4["out_of_grid"]:
@@ -430,19 +477,26 @@ def render_md(r, stem):
              f"injects more at {r4['paired']['corners_with_extracted_higher']} of them.")
     v, w = r["schematic_leg_vs_dr0003"], r["schematic_leg_vs_klt_port_record"]
     worst = w["largest_relative_deviation"]
-    L += ["", "## The schematic leg is the instrument DR-0003 measured with", "",
-          f"- Against DR-0003's own text (the schematic leg and the quoted figure, both at 0.01 fC; "
-          f"binding point {v['binding_point']}): "
-          + "; ".join(f"`{k}` {v[k]['schematic_leg']} against {v[k]['dr0003']} "
-                      f"({'within' if v[k]['within'] else 'OUTSIDE'})" for k in QUOTED) + ".",
-          f"- Against the klt-port schematic record it quotes (`{w['source']}`, {w['sides_compared']} sides at "
-          f"{w['sides_compared'] // 2} corners, tolerance {w['tolerance_relative']:g} relative): the largest deviation "
-          f"is {worst['value']:.4%} on "
-          f"`{worst['side']}` at `{worst['corner']}`; {len(w['outside_tolerance'])} sides sit outside the tolerance."
-          + (f" Without a comparison: {', '.join(w['corners_without_a_comparison'])}."
-             if w["corners_without_a_comparison"] else "")
-          + " The record was made by another client and engine build; this agreement is what makes the extracted "
-          "leg of this envelope a reading of the same instrument.", "",
+    quoted = []
+    for key in QUOTED:
+        item = v[key]
+        value = item["schematic_leg"]
+        verdict = "within" if item["within"] else "OUTSIDE"
+        comparison = f"{value} against {item['dr0003']} ({verdict})" if value is not None else "unavailable"
+        quoted.append(f"`{key}` {comparison}")
+    L += ["", "## Schematic comparison with DR-0003", "",
+          f"- Against DR-0003's own text ({r4['schematic']['points_valid']} valid schematic points, "
+          f"charges compared at 0.01 fC, binding point {v['binding_point']}): "
+          + "; ".join(quoted) + "."]
+    comparison = (f"{w['sides_compared']} sides compared, {len(w['outside_tolerance'])} outside "
+                  f"the {w['tolerance_relative']:g} relative tolerance. "
+                  f"The largest deviation is {worst['value']:.4%} on `{worst['side']}` at `{worst['corner']}`."
+                  if worst else "No schematic sides could be compared.")
+    L.append(f"- Against the klt-port schematic record (`{w['source']}`): {comparison}")
+    if w["uncompared_sides"]:
+        L.append("  - Unavailable comparisons: " + "; ".join(
+            f"`{m['corner']}` ({', '.join(m['sides'])})" for m in w["uncompared_sides"]) + ".")
+    L += ["",
           "## Rows 4b and 4c from the same envelope (corroboration; the statement of record is "
           "`row45-grid.pvt.20261206.md`)", ""]
     for leg, _, _ in LEGS:
@@ -466,26 +520,34 @@ def render_md(r, stem):
           "temperature probe.", "", "## Run", ""]
     for leg, _, _ in LEGS:
         lg = r["legs"][leg]
-        L.append(f"- **{leg}** leg: runner klt {lg['runner_klt_version']} (`{lg['runner_compatibility']}`, request "
-                 f"features `{lg['request_features']}`), engine ngspice {lg['engine_version']}; jobs "
-                 + ", ".join(f"`{j['job_id']}` {j['state']} exit {j['exit_code']} in {j['elapsed_seconds']} s "
-                             f"({j['instance_type']} {j['lifecycle']}, {j['availability_zone']})" for j in lg["jobs"])
-                 + ".")
+        location = lg["engine_host"] or ("remote" if lg["jobs"] else "unknown")
+        run = f"- **{leg}** leg: execution location `{location}`."
+        providers = sorted({j["provider"] for j in lg["jobs"] if j["provider"]})
+        backend = lg["backend"] or ", ".join(providers)
+        if backend:
+            run += f" Backend `{backend}`."
+        engine = " ".join(str(v) for v in (lg["engine"], lg["engine_version"]) if v is not None)
+        if engine:
+            run += f" Engine {engine}."
+        if lg["jobs"]:
+            run += (f" Runner klt {lg['runner_klt_version']} (`{lg['runner_compatibility']}`, request "
+                    f"features `{lg['request_features']}`), jobs "
+                    + ", ".join(f"`{j['job_id']}` {j['state']} exit {j['exit_code']} in {j['elapsed_seconds']} s "
+                                f"({j['instance_type']} {j['lifecycle']}, {j['availability_zone']})" for j in lg["jobs"])
+                    + ".")
+        L.append(run)
     L += ["", "| corner | Q + sch | Q - sch | Q sch | Q + ext | Q - ext | Q ext | peak sch / ext (mV) | direct over "
           "estimator sch / ext | charge gate sch / ext | klt's own verdict sch / ext |",
           "|---|---|---|---|---|---|---|---|---|---|---|"]
     for p in r["corners"]:
-        if any("problem" in p[leg] for leg, _, _ in LEGS):
-            L.append(f"| {short(p['corner'])} | - | - | - | - | - | - | - | - | - | "
-                     f"{p['schematic'].get('problem', 'ok')} / {p['extracted'].get('problem', 'ok')} | - |")
-            continue
         s, x = p["schematic"], p["extracted"]
-        L.append(f"| {short(p['corner'])} | {s['qkick_p_fc']:.2f} | {s['qkick_n_fc']:.2f} | {s['qkick_fc']:.2f} | "
-                 f"{x['qkick_p_fc']:.2f} | {x['qkick_n_fc']:.2f} | {x['qkick_fc']:.2f} | "
-                 f"{s['kick_1k_peak_mv']:.2f} / {x['kick_1k_peak_mv']:.2f} | "
-                 f"{s['direct_over_estimator']:.2f} / {x['direct_over_estimator']:.2f} | "
-                 f"{'ok' if s['charge_gate_ok'] else 'FAILED'} / {'ok' if x['charge_gate_ok'] else 'FAILED'} | "
-                 f"{klt(s)} / {klt(x)} |")
+        cells = [short(p["corner"])]
+        for entry in (s, x):
+            cells.extend(number(entry[key]) for key in ("qkick_p_fc", "qkick_n_fc", "qkick_fc"))
+        for key in ("kick_1k_peak_mv", "direct_over_estimator"):
+            cells.append(f"{number(s[key])} / {number(x[key])}")
+        cells.extend((f"{gate_status(s)} / {gate_status(x)}", f"{klt(s)} / {klt(x)}"))
+        L.append("| " + " | ".join(cells) + " |")
     return "\n".join(L) + "\n"
 
 

@@ -1,6 +1,6 @@
 # DR-0002 Row 4a on the extracted netlist: the injected charge by the direct instrument (issue #61)
 
-Derived only from `pex.qkick.pvt.20261206.json` (sha256 `sha256:a3347e220c323ef7b8f613b32e4c1640c4acc79609880a2a57d1fbaf07d8c050`); nothing was simulated for this file and nothing ran locally. Regenerate with `python3 sim/comparator-pex/make_row4a_table.py --check <fetched envelope> sim/comparator-pex/reports/row4a-qkick.pvt.20261206`. Envelope: klt 0.9.2 (git `046ba74652fc096bd97071fc3237f7159dd40183`), status `fail`, 45 corners, 1174 passed / 41 failed / 0 errored, layout content hash `sha256:583e99c6ee32474e0209d3aeaeb406393050e2bce9de4674bf091ee6a9e9d80d`, extracted netlist sha256 `b313a02db7afb50da9348e74baab116c9563156678d5e874564beffa27b51d47`, `body_bias` biased (0 unbiased devices), `model_mismatch` `count_only` (device counts differ between the two netlists: representation effects ride in the deltas with the parasitics).
+Derived only from `pex.qkick.pvt.20261206.json` (sha256 `sha256:a3347e220c323ef7b8f613b32e4c1640c4acc79609880a2a57d1fbaf07d8c050`); nothing was simulated for this file. Regenerate with `python3 sim/comparator-pex/make_row4a_table.py --check <fetched envelope> sim/comparator-pex/reports/row4a-qkick.pvt.20261206`. Envelope: klt 0.9.2 (git `046ba74652fc096bd97071fc3237f7159dd40183`), status `fail`, 45 corners, 1174 passed / 41 failed / 0 errored, layout content hash `sha256:583e99c6ee32474e0209d3aeaeb406393050e2bce9de4674bf091ee6a9e9d80d`, extracted netlist sha256 `b313a02db7afb50da9348e74baab116c9563156678d5e874564beffa27b51d47`, `body_bias` biased (0 unbiased devices), `model_mismatch` `count_only` (device counts differ between the two netlists: representation effects ride in the deltas with the parasitics).
 
 The bench is the klt sim port `kickback` (`sim/kltsim/benches.py`) on the klt-pex body `dut/tb_kickback_qkick.sp`: each branch-A input pin is reached through a 0 V ammeter whose current is integrated onto 1 pF, so `qkick_p_fc` and `qkick_n_fc` are the peak |q(t) - q(29 ns)| x 1e3 over 30 ... 45 ns on the + and the - input (1 kohm / 100 fF drive), and `qkick_fc` is their maximum, the worst side. The instrument was validated against known charge in `sim/klt-corner-verification/campaigns/20261009-issue78`.
 
@@ -9,17 +9,17 @@ The bench is the klt sim port `kickback` (`sim/kltsim/benches.py`) on the klt-pe
 Target <= 25 fC/side, Stretch <= 8 fC/side, at every PVT point; met only if the worst valid point meets it. No bound is changed.
 
 - **schematic**: 23.58 fC/side (ss/novdd/-40C/params:vdd_val=1.08) to 31.46 fC/side (ff/novdd/125C/params:vdd_val=1.32) at 45 valid points; + input 23.36 fC/side (ss/novdd/-40C/params:vdd_val=1.08) to 30.87 fC/side (ff/novdd/125C/params:vdd_val=1.32), - input 23.58 fC/side (ss/novdd/-40C/params:vdd_val=1.08) to 31.46 fC/side (ff/novdd/125C/params:vdd_val=1.32). **Target: NOT MET at 39 of 45 valid points (worst 31.462 fC/side at ff/novdd/125C/params:vdd_val=1.32; limit 25 fC/side). Stretch: NOT MET at 45 of 45 valid points (worst 31.462 fC/side at ff/novdd/125C/params:vdd_val=1.32; limit 8 fC/side).** Over the Target at 39 and over the Stretch at 45 of the valid points.
-  - klt's own limit verdict on this leg agrees with the bound at 45 of 45 valid points (39 fail, 6 pass).
+  - klt's own limit verdict on this leg agrees with the bound at 45 of 45 valid points (39 fail, 6 pass, 0 other).
   - The estimator `kick_1k_peak_mv x 100 fF` reads 8.77 fC/side (ss/novdd/-40C/params:vdd_val=1.08) to 14.33 fC/side (ff/novdd/125C/params:vdd_val=1.32); the direct value is 2.09 x (ff/novdd/-40C/params:vdd_val=1.32) to 2.79 x (ss/novdd/125C/params:vdd_val=1.08) of it.
 - **extracted**: 23.86 fC/side (ss/novdd/-40C/params:vdd_val=1.08) to 31.56 fC/side (ff/novdd/125C/params:vdd_val=1.32) at 45 valid points; + input 23.59 fC/side (ss/novdd/-40C/params:vdd_val=1.08) to 30.94 fC/side (ff/novdd/125C/params:vdd_val=1.32), - input 23.86 fC/side (ss/novdd/-40C/params:vdd_val=1.08) to 31.56 fC/side (ff/novdd/125C/params:vdd_val=1.32). **Target: NOT MET at 41 of 45 valid points (worst 31.564 fC/side at ff/novdd/125C/params:vdd_val=1.32; limit 25 fC/side). Stretch: NOT MET at 45 of 45 valid points (worst 31.564 fC/side at ff/novdd/125C/params:vdd_val=1.32; limit 8 fC/side).** Over the Target at 41 and over the Stretch at 45 of the valid points.
-  - klt's own limit verdict on this leg agrees with the bound at 45 of 45 valid points (41 fail, 4 pass).
+  - klt's own limit verdict on this leg agrees with the bound at 45 of 45 valid points (41 fail, 4 pass, 0 other).
   - The estimator `kick_1k_peak_mv x 100 fF` reads 7.93 fC/side (ss/novdd/-40C/params:vdd_val=1.08) to 13.38 fC/side (ff/novdd/125C/params:vdd_val=1.32); the direct value is 2.27 x (ff/novdd/-40C/params:vdd_val=1.32) to 3.07 x (ss/novdd/125C/params:vdd_val=1.08) of it.
 - Extracted minus schematic, the worst side of each, at the 45 points valid on both legs: -0.02 fC/side (sf/novdd/125C/params:vdd_val=1.08) to 0.83 fC/side (sf/novdd/-40C/params:vdd_val=1.2); the extracted netlist injects more at 44 of them.
 
-## The schematic leg is the instrument DR-0003 measured with
+## Schematic comparison with DR-0003
 
-- Against DR-0003's own text (the schematic leg and the quoted figure, both at 0.01 fC; binding point ff / 1.32 V / 125 C): `qkick_fc_min` 23.5817 against 23.58 (within); `qkick_fc_max` 31.4623 against 31.46 (within); `binding_p_fc` 30.8702 against 30.87 (within); `binding_n_fc` 31.4623 against 31.46 (within); `points_over_target` 39 against 39 (within); `points_over_stretch` 45 against 45 (within).
-- Against the klt-port schematic record it quotes (`sim/klt-corner-verification/campaigns/20261009-d73a9ac/kickback.envelope.json`, 90 sides at 45 corners, tolerance 0.002 relative): the largest deviation is 0.0491% on `qkick_n_fc` at `ff/novdd/27C/params:vdd_val=1.2`; 0 sides sit outside the tolerance. The record was made by another client and engine build; this agreement is what makes the extracted leg of this envelope a reading of the same instrument.
+- Against DR-0003's own text (45 valid schematic points, charges compared at 0.01 fC, binding point ff / 1.32 V / 125 C): `qkick_fc_min` 23.5817 against 23.58 (within); `qkick_fc_max` 31.4623 against 31.46 (within); `binding_p_fc` 30.8702 against 30.87 (within); `binding_n_fc` 31.4623 against 31.46 (within); `points_over_target` 39 against 39 (within); `points_over_stretch` 45 against 45 (within).
+- Against the klt-port schematic record (`sim/klt-corner-verification/campaigns/20261009-d73a9ac/kickback.envelope.json`): 90 sides compared, 0 outside the 0.002 relative tolerance. The largest deviation is 0.0491% on `qkick_n_fc` at `ff/novdd/27C/params:vdd_val=1.2`.
 
 ## Rows 4b and 4c from the same envelope (corroboration; the statement of record is `row45-grid.pvt.20261206.md`)
 
@@ -36,8 +36,8 @@ Target <= 25 fC/side, Stretch <= 8 fC/side, at every PVT point; met only if the 
 
 ## Run
 
-- **schematic** leg: runner klt 0.9.0 (`match`, request features `supported`), engine ngspice 47; jobs `klt-sim-34ec9f026a7a` failed exit 3 in 46 s (m6i.4xlarge spot, us-east-1b), `klt-sim-b1cabbef0552` failed exit 3 in 26 s (m6i.4xlarge spot, us-east-1b), `klt-sim-51caaba45073` failed exit 3 in 23 s (m6i.4xlarge spot, us-east-1b).
-- **extracted** leg: runner klt 0.9.0 (`match`, request features `supported`), engine ngspice 47; jobs `klt-sim-741cd305cfe8` failed exit 3 in 53 s (m6i.4xlarge spot, us-east-1b), `klt-sim-5c8d5ffad82e` failed exit 3 in 54 s (m6i.4xlarge spot, us-east-1b), `klt-sim-08255db5e4c9` failed exit 3 in 54 s (m6i.4xlarge spot, us-east-1d).
+- **schematic** leg: execution location `worker`. Backend `aws-batch-fleet`. Engine ngspice 47. Runner klt 0.9.0 (`match`, request features `supported`), jobs `klt-sim-34ec9f026a7a` failed exit 3 in 46 s (m6i.4xlarge spot, us-east-1b), `klt-sim-b1cabbef0552` failed exit 3 in 26 s (m6i.4xlarge spot, us-east-1b), `klt-sim-51caaba45073` failed exit 3 in 23 s (m6i.4xlarge spot, us-east-1b).
+- **extracted** leg: execution location `worker`. Backend `aws-batch-fleet`. Engine ngspice 47. Runner klt 0.9.0 (`match`, request features `supported`), jobs `klt-sim-741cd305cfe8` failed exit 3 in 53 s (m6i.4xlarge spot, us-east-1b), `klt-sim-5c8d5ffad82e` failed exit 3 in 54 s (m6i.4xlarge spot, us-east-1b), `klt-sim-08255db5e4c9` failed exit 3 in 54 s (m6i.4xlarge spot, us-east-1d).
 
 | corner | Q + sch | Q - sch | Q sch | Q + ext | Q - ext | Q ext | peak sch / ext (mV) | direct over estimator sch / ext | charge gate sch / ext | klt's own verdict sch / ext |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -83,6 +83,6 @@ Target <= 25 fC/side, Stretch <= 8 fC/side, at every PVT point; met only if the 
 | sf / 1.08 V / 27 C | 24.43 | 24.73 | 24.73 | 24.56 | 24.91 | 24.91 | 101.39 / 92.54 | 2.44 / 2.69 | ok / ok | pass / pass |
 | sf / 1.2 V / 27 C | 25.41 | 25.78 | 25.78 | 25.60 | 26.05 | 26.05 | 110.61 / 101.92 | 2.33 / 2.56 | ok / ok | fail / fail |
 | sf / 1.32 V / 27 C | 26.35 | 26.78 | 26.78 | 26.59 | 27.12 | 27.12 | 118.20 / 109.86 | 2.27 / 2.47 | ok / ok | fail / fail |
-| sf / 1.08 V / 125 C | 25.61 | 26.03 | 26.03 | 25.57 | 26.00 | 26.00 | 104.68 / 95.77 | 2.49 / 2.71 | ok / ok | fail / fail |
+| sf / 1.08 V / 125 C | 25.61 | 26.03 | 26.03 | 25.57 | 26.00 | 26.00 | 104.68 / 95.77 | 2.49 / 2.72 | ok / ok | fail / fail |
 | sf / 1.2 V / 125 C | 26.57 | 27.07 | 27.07 | 26.59 | 27.11 | 27.11 | 113.41 / 104.62 | 2.39 / 2.59 | ok / ok | fail / fail |
 | sf / 1.32 V / 125 C | 27.50 | 28.07 | 28.07 | 27.56 | 28.16 | 28.16 | 120.76 / 112.18 | 2.32 / 2.51 | ok / ok | fail / fail |

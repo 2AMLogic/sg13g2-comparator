@@ -189,16 +189,22 @@ class Committed(unittest.TestCase):
             self.assertEqual((leg["klt_own_limit"]["agrees_with_the_bound_at"], leg["klt_own_limit"]["of"]), (45, 45))
             self.assertEqual(leg["klt_own_limit"]["limit_fc"], 25.0)
 
+    def assert_range(self, actual, expected):
+        for end, (corner, value) in expected.items():
+            self.assertEqual(actual[end][0], corner)
+            self.assertAlmostEqual(actual[end][1], value, places=4)
+
     def test_extracted_injects_more_while_its_estimator_reads_less(self):
         paired = self.r4["paired"]
         self.assertEqual((paired["points"], paired["corners_with_extracted_higher"]), (45, 44))
-        self.assertEqual(paired["extracted_minus_schematic_fc"],
+        self.assert_range(paired["extracted_minus_schematic_fc"],
                          {"min": ["sf/novdd/125C/params:vdd_val=1.08", -0.0242], "max": [SF, 0.8311]})
         s, x = self.r4["schematic"], self.r4["extracted"]
-        self.assertEqual((ends(s["estimator_fc"]), ends(x["estimator_fc"])), ((8.7663, 14.3284), (7.934, 13.3787)))
-        self.assertEqual(s["direct_over_estimator"], {"min": ["ff/novdd/-40C/params:vdd_val=1.32", 2.0914],
+        for entry, low, high in ((s, 8.7663, 14.3284), (x, 7.934, 13.3787)):
+            self.assert_range(entry["estimator_fc"], {"min": (SS, low), "max": (FF, high)})
+        self.assert_range(s["direct_over_estimator"], {"min": ["ff/novdd/-40C/params:vdd_val=1.32", 2.0914],
                                                       "max": ["ss/novdd/125C/params:vdd_val=1.08", 2.7897]})
-        self.assertEqual(x["direct_over_estimator"], {"min": ["ff/novdd/-40C/params:vdd_val=1.32", 2.2736],
+        self.assert_range(x["direct_over_estimator"], {"min": ["ff/novdd/-40C/params:vdd_val=1.32", 2.2736],
                                                       "max": ["ss/novdd/125C/params:vdd_val=1.08", 3.0694]})
         for p in self.d["corners"]:
             s, x = legs_of(p)
@@ -214,8 +220,9 @@ class Committed(unittest.TestCase):
         self.assertEqual(v["binding_point"], "ff / 1.32 V / 125 C")
         w = self.d["schematic_leg_vs_klt_port_record"]
         self.assertEqual((w["sides_compared"], w["outside_tolerance"], w["corners_without_a_comparison"]), (90, [], []))
-        self.assertEqual(w["largest_relative_deviation"],
-                         {"side": "qkick_n_fc", "corner": "ff/novdd/27C/params:vdd_val=1.2", "value": 0.000491})
+        worst = w["largest_relative_deviation"]
+        self.assertEqual((worst["side"], worst["corner"]), ("qkick_n_fc", "ff/novdd/27C/params:vdd_val=1.2"))
+        self.assertAlmostEqual(worst["value"], 0.000491, places=6)
         self.assertEqual(w["source_sha256"], sha256(REPO / mqt.PORT_RECORD))
         self.assertEqual(w["tolerance_relative"], mqt.PORT_TOL)
 
@@ -230,8 +237,8 @@ class Committed(unittest.TestCase):
         self.assertEqual(c["extracted"]["residue_4b"]["invalid"], [])
         self.assertEqual(c["extracted"]["residue_4b"]["points_valid"], 45)
         self.assertTrue(c["extracted"]["residue_4b"]["stretch_verdict"].startswith("met at every PVT grid point"))
-        self.assertEqual(ends(c["schematic"]["residue_4b"]["kick_sigdep_uv"]), (2.0342, 15.6327))
-        self.assertEqual(ends(c["extracted"]["residue_4b"]["kick_sigdep_uv"]), (3.3544, 16.5416))
+        self.assertEqual(ends(c["schematic"]["residue_4b"]["kick_sigdep_uv"]), (2.03423, 15.6327))
+        self.assertEqual(ends(c["extracted"]["residue_4b"]["kick_sigdep_uv"]), (3.35443, 16.5416))
         self.assertEqual(ends(c["schematic"]["peak_excursion_4c"]["kick_1k_peak_mv"]), (87.6633, 143.284))
         self.assertEqual(ends(c["extracted"]["peak_excursion_4c"]["kick_1k_peak_mv"]), (79.3398, 133.787))
         f = c["schematic"]["floating_inputs_at_29ns_v"]
@@ -415,6 +422,126 @@ class Rules(unittest.TestCase):
                          [{"corner": SS, "diagnostics": ["nonconvergence"]}])
         self.assertEqual([j["job_id"] for j in r["legs"]["schematic"]["jobs"]], ["klt-sim-0"])
         self.assertEqual([j["job_id"] for j in r["legs"]["extracted"]["jobs"]], ["klt-sim-0", "klt-sim-1"])
+
+    def cli_report(self, env):
+        with tempfile.TemporaryDirectory() as tmp:
+            source, stem = Path(tmp) / "envelope.json", Path(tmp) / "table"
+            source.write_text(json.dumps(env))
+            proc = subprocess.run([sys.executable, "-B", str(PEX / "make_row4a_table.py"), str(source), str(stem)],
+                                  capture_output=True, text=True, timeout=120)
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            return json.loads(stem.with_suffix(".json").read_text()), stem.with_suffix(".md").read_text()
+
+    def test_grade_before_rounding_charge_residue_and_deltas(self):
+        for tier in ("target", "stretch"):
+            charge = mqt.CHARGE[tier + "_fc"]
+            residue = mqt.RESIDUE[tier + "_uv"]
+            for delta in (-0.00004, 0, 0.00004):
+                with self.subTest(tier=tier, delta=delta):
+                    rows = grid_rows(at={FF: {"q": ((7.0, charge), (7.0, charge + delta))}})
+                    for row in rows:
+                        if row["corner_id"] == FF and row["spec_row"] == "kick_sigdep_uv":
+                            row["extracted_value"] = residue + delta
+                    report = build(envelope(rows))
+                    direct = report["row4a_charge"]["extracted"]
+                    corroboration = report["row4bc_corroboration"]["extracted"]["residue_4b"]
+                    for entry in (direct, corroboration):
+                        verdict = entry[tier + "_verdict"]
+                        expected = "NOT MET at 1 of 45" if delta > 0 else "met at every PVT grid point"
+                        self.assertTrue(verdict.startswith(expected), verdict)
+                    self.assertEqual(direct["points_over_" + tier], int(delta > 0))
+                    self.assertEqual(direct["klt_own_limit"]["agrees_with_the_bound_at"], 45)
+                    self.assertEqual(report["row4a_charge"]["paired"]["corners_with_extracted_higher"], int(delta > 0))
+
+    def test_grade_unrounded_decision_gates(self):
+        for value in (0.8999996, 0.9, 0.9000004):
+            with self.subTest(value=value):
+                rows = grid_rows(at={FF: {"gate": value, "float_gates": (1.0, value)}})
+                report = build(envelope(rows))
+                valid = 44 if value < 0.9 else 45
+                self.assertEqual(report["row4a_charge"]["extracted"]["points_valid"], valid)
+                self.assertEqual(report["row4bc_corroboration"]["extracted"]["residue_4b"]["points_valid"], valid)
+
+    def test_missing_corroboration_preserves_the_only_charge_violation(self):
+        rows = grid_rows(at={FF: {"q": OVER}})
+        for row in rows:
+            if row["corner_id"] == FF and row["spec_row"] in ("dout_float_small_end", "cd0", "kick_1k_peak_mv"):
+                row["extracted_value"] = None
+        report, md = self.cli_report(envelope(rows))
+        direct = report["row4a_charge"]["extracted"]
+        self.assertEqual((direct["points_valid"], direct["points_over_target"]), (45, 1))
+        bc = report["row4bc_corroboration"]["extracted"]
+        self.assertEqual(bc["residue_4b"]["invalid"], [{"corner": FF, "why": "no value for dout_float_small_end"}])
+        self.assertEqual(bc["peak_excursion_4c"]["invalid"], [{"corner": FF, "why": "no value for kick_1k_peak_mv"}])
+        self.assertEqual(report["coverage_5a"]["extracted"]["temperature_verified"], 45)
+        self.assertIn("| ff / 1.32 V / 125 C | 24.00 | 26.00 | 26.00 | 24.00 | 26.00 | 26.00 | 100.00 / - |", md)
+
+    def test_each_quantity_uses_its_own_measurements(self):
+        rows = corner_rows(FF)
+        rows = [r for r in rows if r["spec_row"] not in ("qn29", "bc0", "kick_cm_uv")]
+        r = build(envelope(rows))
+        x, bc = r["row4a_charge"]["extracted"], r["row4bc_corroboration"]["extracted"]
+        self.assertEqual((x["points_valid"], x["estimator_fc"]["max"][0], x["direct_over_estimator"]), (0, FF, None))
+        self.assertEqual(bc["residue_4b"]["points_valid"], 1)
+        self.assertEqual(bc["peak_excursion_4c"]["kick_1k_peak_mv"]["max"][0], FF)
+        self.assertIsNone(bc["peak_excursion_4c"]["kick_cm_uv"])
+        floating = bc["floating_inputs_at_29ns_v"]
+        self.assertEqual((floating["bc0"], floating["cd0"]["max"][0], floating["bd0"]["max"][0]), (None, FF, FF))
+        self.assertEqual(r["coverage_5a"]["extracted"], {"with_a_value": 1, "supply_verified": 1, "temperature_verified": 1})
+        for row in rows:
+            if row["spec_row"] == "vdd_meas":
+                row["extracted_value"] = None
+        self.assertEqual(build(envelope(rows))["coverage_5a"]["extracted"],
+                         {"with_a_value": 0, "supply_verified": 0, "temperature_verified": 1})
+
+    def test_nonpositive_estimator_preserves_direct_charge(self):
+        rows = corner_rows(FF, q=OVER)
+        for row in rows:
+            if row["spec_row"] == "kick_1k_peak_mv":
+                row["extracted_value"] = 0
+        direct = self.charge(rows)["extracted"]
+        self.assertEqual((direct["points_over_target"], direct["estimator_fc"], direct["direct_over_estimator"]),
+                         (1, None, None))
+
+    def test_cli_renders_one_leg_and_alternate_corner_labels(self):
+        rows = grid_rows(legs=(False, True), at={FF: {"q": OVER}})
+        for row in rows:
+            if row["corner_id"] == FF:
+                row["corner_id"] = "ff/1.32V/125C"
+        report, md = self.cli_report(envelope(rows))
+        self.assertEqual(report["row4a_charge"]["extracted"]["points_valid"], 45)
+        self.assertIn("No schematic sides could be compared", md)
+        self.assertIn("| ff / 1.32 V / 125 C | - | - | - | 24.00 | 26.00 | 26.00 | - / 100.00 |", md)
+        # The alternate spelling also identifies the binding point when schematic data exist.
+        rows = corner_rows("ff/1.32V/125C", vdd=1.32, temp=125) + corner_rows("unmapped", vdd=1.2, temp=27)
+        report, md = self.cli_report(envelope(rows))
+        self.assertEqual(report["schematic_leg_vs_dr0003"]["binding_n_fc"]["schematic_leg"], WITHIN[1])
+        self.assertIn("| unmapped |", md)
+
+    def test_cli_counts_agreements_and_renders_recorded_provenance(self):
+        rows = grid_rows(at={FF: {"klt": {("extracted", "qkick_fc"): "error"}}})
+        env = envelope(rows)
+        env["testbenches"][0]["sides"]["schematic"] = {"environment": {"engine_host": "local"}}
+        r, md = self.cli_report(env)
+        self.assertIn("90 sides compared, 90 outside", md)
+        self.assertIn("44 of 45 valid points (0 fail, 44 pass, 1 other)", md)
+        self.assertIn("**schematic** leg: execution location `local`", md)
+        self.assertIn("**extracted** leg: execution location `unknown`", md)
+        self.assertEqual(r["legs"]["extracted"]["jobs"], [])
+        self.assertNotIn("nothing ran locally", md)
+        self.assertNotIn("this agreement", md)
+
+        # Only the measured side can take part in the reference comparison.
+        ref = mqt.port_record(REPO / mqt.PORT_RECORD)[("ff", 1.32, 125)]
+        for row in rows:
+            if row["corner_id"] == FF and row["spec_row"] == "qkick_p_fc":
+                row["schematic_value"] = None
+            if row["corner_id"] == FF and row["spec_row"] == "qkick_n_fc":
+                row["schematic_value"] = ref["qkick_n_fc"]
+        r, md = self.cli_report(env)
+        self.assertIn("89 sides compared, 88 outside", md)
+        self.assertEqual(r["schematic_leg_vs_klt_port_record"]["uncompared_sides"],
+                         [{"corner": FF, "sides": ["qkick_p_fc"]}])
 
     def test_cli_writes_new_files_only_and_checks_them(self):
         with tempfile.TemporaryDirectory() as tmp:
