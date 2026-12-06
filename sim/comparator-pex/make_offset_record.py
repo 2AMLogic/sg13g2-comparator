@@ -7,9 +7,9 @@ usage: make_offset_record.py <envelope.json> --proc <tt|ff|ss|fs|sf> --temp <C> 
        make_offset_record.py --compare <record.json> <other.json>      two records of one point, sample by sample
 
 `<envelope.json>` is a collected `klt pex --format json --envelope-out` report of the whole-latch offset bench
-(`dut/tb_offset_mc.sp`, `requests/offset_mc.mc.json` or a restricted copy of it): per Monte Carlo sample it holds
-`lowcount`, `vos_mv` and `vbias_mv` on the schematic and the extracted side. Nothing is simulated here and nothing
-ran locally.
+`dut/tb_offset_mc.sp`. Submit a copy of `requests/offset_mc.mc.json` restricted to one process and supply that
+exact file as `--request`. Its bytes must match the request SHA-256 in the envelope. The envelope reports
+`lowcount`, `vos_mv` and `vbias_mv` on the schematic and extracted sides for each Monte Carlo sample.
 
 The record has the layout every `batch-mc-offset-*-n60.<date>.json` record of this directory has used since
 2026-10-31, which `make_mc_rollup.py` and `make_mc_grid.py` read: the envelope's own delta rows of the named
@@ -80,8 +80,9 @@ def parse_point(record):
     return proc, int(temp[:-1]), float(vdd[:-1]), section.rstrip(")")
 
 
-def sha256_file(path):
-    return "sha256:" + hashlib.sha256(Path(path).read_bytes()).hexdigest()
+def read_hashed_json(path):
+    data = path.read_bytes()
+    return json.loads(data), "sha256:" + hashlib.sha256(data).hexdigest()
 
 
 def released_client(prov):
@@ -139,20 +140,23 @@ def envelope_corners(env):
 
 def point_status(own):
     statuses = {r["status"] for r in own}
-    for s in ("error", "failed"):
+    for s in ("error", "fail"):
         if s in statuses:
             return s
     return "pass"
 
 
-def build_record(env, proc, temp, vdd, monte_carlo, section, envelope_sha256, pin_match, request_axes=None,
-                 seed_scope=SEED_SCOPE_DEFAULT, note=None):
+def single_testbench(env):
+    if len(env["testbenches"]) != 1:
+        raise SystemExit(f"expected one testbench in the envelope, found {len(env['testbenches'])}")
+    return env["testbenches"][0]
+
+
+def build_record(env, proc, temp, vdd, monte_carlo, section, envelope_sha256, pin_match, request_axes=None, note=None):
     """The per-point record of one collected envelope. `monte_carlo` is the request's own block, `section` the
     process section the point's corner uses, `request_axes` the three axes as submitted, and `pin_match` the
     statement about `manifests/klt-pin.json` that was true when the record was written."""
-    if len(env["testbenches"]) != 1:
-        raise SystemExit(f"expected one testbench in the envelope, found {len(env['testbenches'])}")
-    tb = env["testbenches"][0]
+    tb = single_testbench(env)
     want = corner_id(proc, temp, vdd)
     corners = envelope_corners(env)
     if want not in corners:
@@ -161,13 +165,15 @@ def build_record(env, proc, temp, vdd, monte_carlo, section, envelope_sha256, pi
     n = monte_carlo["n"]
     names = tb["measurement_names"]
     held = {(int(r["corner_id"].rsplit("/mc", 1)[1]), r["spec_row"]) for r in own}
+    if len(held) != len(own):
+        raise SystemExit(f"{want}: duplicate sample and measurement in the envelope")
     if held != {(i, name) for i in range(n) for name in names}:
         raise SystemExit(f"{want}: the envelope does not hold every one of N = {n} samples for {names}")
     prov = env["provenance"]
     seeding = {
-        "seed_scope": seed_scope,
-        "seed_scope_note": SEED_SCOPE_NOTE if seed_scope == SEED_SCOPE_DEFAULT else
-                           f"declared by the request: monte_carlo.seed_scope {seed_scope!r}",
+        "seed_scope": monte_carlo.get("seed_scope", SEED_SCOPE_DEFAULT),
+        "seed_scope_note": (f"declared by the request: monte_carlo.seed_scope {monte_carlo['seed_scope']!r}"
+                            if "seed_scope" in monte_carlo else SEED_SCOPE_NOTE),
         "corner_index_in_request": corners.index(want),
         "request_corner_order": [corner_key(c) for c in corners],
         "request_axes": request_axes,
@@ -207,7 +213,7 @@ def build_record(env, proc, temp, vdd, monte_carlo, section, envelope_sha256, pi
                       ("status", "unbiased_device_count", "unbiased_nets", "unbiased_pmos_body_nets")},
         "status": point_status(own),
         "passed": sum(r["status"] == "pass" for r in own),
-        "failed": sum(r["status"] == "failed" for r in own),
+        "failed": sum(r["status"] == "fail" for r in own),
         "errored": sum(r["status"] == "error" for r in own),
         "rows": [{k: r.get(k) for k in ROW_KEYS} for r in own],
         "provenance": provenance,
@@ -219,11 +225,18 @@ def record_values(record):
     `spec_row` / `corner_id` layout, the `measurement` / `corner` / `sample` layout, or the nominal record's
     `samples` list. The record must hold one corner."""
     out = {}
+
+    def add(row, sample, schematic, extracted):
+        values = out.setdefault(row, {})
+        if sample in values:
+            raise SystemExit(f"duplicate {row} for sample {sample} in the record")
+        values[sample] = (schematic, extracted)
+
     if "samples" in record:
         for s in record["samples"]:
             for row, v in s.items():
                 if row != "sample":
-                    out.setdefault(row, {})[s["sample"]] = (v.get("schematic"), v.get("extracted"))
+                    add(row, s["sample"], v.get("schematic"), v.get("extracted"))
         return out
     corners = set()
     for r in record["rows"]:
@@ -235,10 +248,9 @@ def record_values(record):
             cid, mc = cid.rsplit("/mc", 1)
             sample = int(mc)
         corners.add(cid)
-        out.setdefault(row, {})[sample] = (r.get("schematic_value", r.get("schematic")),
-                                           r.get("extracted_value", r.get("extracted")))
-    if len(corners) > 1:
-        raise SystemExit(f"the record holds {len(corners)} corners; a per-point record holds one")
+        if len(corners) > 1:
+            raise SystemExit("the record holds multiple corners; a per-point record holds one")
+        add(row, sample, r.get("schematic_value", r.get("schematic")), r.get("extracted_value", r.get("extracted")))
     return out
 
 
@@ -323,7 +335,7 @@ def main(argv=None):
     ap.add_argument("--proc", choices=("tt", "ff", "ss", "fs", "sf"))
     ap.add_argument("--temp", type=int)
     ap.add_argument("--vdd", type=float)
-    ap.add_argument("--request", type=Path, help="the submitted request (its monte_carlo block and corner axes)")
+    ap.add_argument("--request", type=Path, help="the exact submitted single-process request file")
     ap.add_argument("--out", type=Path, help="record to write (new file only)")
     ap.add_argument("--note", help="text kept under provenance.note")
     ap.add_argument("--check", nargs=2, type=Path, metavar=("RECORD", "ENVELOPE"),
@@ -334,13 +346,16 @@ def main(argv=None):
     if a.check:
         path, envelope_path = a.check
         record = json.loads(path.read_text())
-        env = json.loads(envelope_path.read_text())
+        env, envelope_sha256 = read_hashed_json(envelope_path)
         proc, temp, vdd, section = parse_point(record)
         prov = record["provenance"]
         seeding = prov["monte_carlo_seeding"]
-        again = build_record(env, proc, temp, vdd, {"n": record["n"], "seed": record["seed"], "vary": record["vary"]},
-                             section, sha256_file(envelope_path), prov["client"]["matches_repo_pin"],
-                             seeding.get("request_axes"), seeding["seed_scope"], prov.get("note"))
+        mc = {key: record[key] for key in ("n", "seed", "vary")}
+        # Only the record carries whether the submitted request declared its scope.
+        if seeding.get("seed_scope_note") != SEED_SCOPE_NOTE:
+            mc["seed_scope"] = seeding["seed_scope"]
+        again = build_record(env, proc, temp, vdd, mc, section, envelope_sha256, prov["client"]["matches_repo_pin"],
+                             seeding.get("request_axes"), prov.get("note"))
         ok = render(again) == render(record)
         print("fresh" if ok else "STALE")
         return 0 if ok else 1
@@ -350,14 +365,16 @@ def main(argv=None):
         return 0
     if not (a.envelope and a.proc is not None and a.temp is not None and a.vdd is not None and a.request and a.out):
         ap.error("writing a record needs <envelope>, --proc, --temp, --vdd, --request and --out")
-    request = json.loads(a.request.read_text())
-    env = json.loads(a.envelope.read_text())
+    request, request_sha256 = read_hashed_json(a.request)
+    env, envelope_sha256 = read_hashed_json(a.envelope)
+    expected_sha256 = single_testbench(env).get("request_sha256")
+    if request_sha256 != expected_sha256:
+        ap.error(f"--request has digest {request_sha256}, envelope request_sha256 is {expected_sha256!r}")
     mc = request.get("monte_carlo") or {}
     if [p["name"] for p in request["corners"]["process"]] != [a.proc]:
         ap.error(f"--proc {a.proc} is not the request's one process axis")
     record = build_record(env, a.proc, a.temp, a.vdd, mc, request["corners"]["process"][0]["sections"][0],
-                          sha256_file(a.envelope), repo_pin_match(env["provenance"]), request_axes(request),
-                          mc.get("seed_scope") or SEED_SCOPE_DEFAULT, a.note)
+                          envelope_sha256, repo_pin_match(env["provenance"]), request_axes(request), a.note)
     return write(record, a.out)
 
 

@@ -101,13 +101,17 @@ def build(env, **overrides):
     return mor.build_record(env, "tt", 27, 1.2, MC, "mos_tt_mismatch", "sha256:env", None, AXES, **overrides)
 
 
-def request(dir_, proc="tt", temp=27, vdd=1.2):
-    """A single-point request file for the synthetic envelope of that point."""
+def input_files(dir_, proc="tt", temp=27, vdd=1.2, mc=MC):
+    """Write a submitted request and its matching synthetic envelope."""
     path = Path(dir_) / f"request.{proc}.{temp}.{vdd}.json"
-    path.write_text(json.dumps({"monte_carlo": MC, "corners": {
+    path.write_text(json.dumps({"monte_carlo": mc, "corners": {
         "process": [{"name": proc, "sections": [f"mos_{proc}_mismatch"]}], "temperature_c": [temp],
         "params": {"vdd_val": [vdd]}}}))
-    return path
+    env = envelope(proc, temp, vdd, n=mc["n"])
+    env["testbenches"][0]["request_sha256"] = sha256(path)
+    envelope_path = Path(dir_) / "envelope.json"
+    envelope_path.write_text(json.dumps(env))
+    return envelope_path, path
 
 
 class Committed(unittest.TestCase):
@@ -231,6 +235,22 @@ class Committed(unittest.TestCase):
 
 
 class Generator(unittest.TestCase):
+    def test_point_counts_failed_and_errored_measurements(self):
+        env = envelope()
+        env["delta"][0]["status"] = "fail"
+        result = build(env)
+        keys = ("status", "passed", "failed", "errored")
+        self.assertEqual(tuple(result[k] for k in keys), ("fail", 179, 1, 0))
+        env["delta"][1]["status"] = "error"
+        result = build(env)
+        self.assertEqual(tuple(result[k] for k in keys), ("error", 178, 1, 1))
+
+    def test_generation_rejects_a_duplicate_measurement(self):
+        env = envelope()
+        env["delta"].insert(0, dict(env["delta"][1], extracted_value=9999))
+        with self.assertRaisesRegex(SystemExit, "duplicate"):
+            build(env)
+
     def test_record_from_an_envelope(self):
         d = build(envelope())
         self.assertEqual(list(d), ["issue", "n", "seed", "vary", "point", "klt_version", "extracted_netlist_sha256",
@@ -240,6 +260,8 @@ class Generator(unittest.TestCase):
                                         "status": "pass", "schematic_value": 1.0, "extracted_value": 0.0,
                                         "delta_pct": -5.0})
         p = d["provenance"]
+        self.assertEqual(p["monte_carlo_seeding"]["seed_scope"], "per_corner")
+        self.assertIn("does not declare monte_carlo.seed_scope", p["monte_carlo_seeding"]["seed_scope_note"])
         self.assertEqual(p["monte_carlo_seeding"]["corner_index_in_request"], 0)
         self.assertEqual(p["monte_carlo_seeding"]["request_corner_order"], ["tt/27C/1.20V"])
         self.assertEqual(p["envelope_file_sha256"], "sha256:env")
@@ -280,9 +302,9 @@ class Generator(unittest.TestCase):
 
     def test_check_is_fresh_and_goes_stale_on_an_edit(self):
         with tempfile.TemporaryDirectory() as t:
-            env, out = Path(t) / "envelope.json", Path(t) / "r.json"
-            env.write_text(json.dumps(envelope()))
-            r = run(env, "--proc", "tt", "--temp", 27, "--vdd", 1.2, "--request", request(t), "--out", out,
+            env, req = input_files(t)
+            out = Path(t) / "r.json"
+            r = run(env, "--proc", "tt", "--temp", 27, "--vdd", 1.2, "--request", req, "--out", out,
                     "--note", "kept")
             self.assertEqual((r.returncode, out.exists()), (0, True))
             d = json.loads(out.read_text())
@@ -303,17 +325,44 @@ class Generator(unittest.TestCase):
 
     def test_refuses_to_overwrite_and_to_write_a_mismatched_request(self):
         with tempfile.TemporaryDirectory() as t:
-            env, out = Path(t) / "envelope.json", Path(t) / "r.json"
-            env.write_text(json.dumps(envelope()))
-            args = [env, "--proc", "tt", "--temp", 27, "--vdd", 1.2, "--request", request(t), "--out", out]
+            env, req = input_files(t)
+            out = Path(t) / "r.json"
+            args = [env, "--proc", "tt", "--temp", 27, "--vdd", 1.2, "--request", req, "--out", out]
             self.assertEqual(run(*args).returncode, 0)
             r = run(*args)
             self.assertEqual((r.returncode, "refusing to overwrite" in r.stderr), (2, True))
             r = run(env, "--proc", "tt", "--temp", 27, "--vdd", 1.2, "--out", out)  # no request
             self.assertEqual((r.returncode, "Traceback" in r.stderr), (2, False))
-            r = run(env, "--proc", "ff", "--temp", 27, "--vdd", 1.2, "--request", request(t),
+            r = run(env, "--proc", "ff", "--temp", 27, "--vdd", 1.2, "--request", req,
                     "--out", Path(t) / "x.json")  # --proc is not the request's one process axis
             self.assertEqual((r.returncode, (Path(t) / "x.json").exists()), (2, False))
+
+    def test_requires_the_submitted_request_bytes(self):
+        with tempfile.TemporaryDirectory() as t:
+            env, req = input_files(t)
+            original = load(req)
+            for change, contents in (("seed", json.dumps(dict(original, monte_carlo=dict(MC, seed=123)))),
+                                     ("whitespace", req.read_text() + "\n")):
+                with self.subTest(change=change):
+                    out = Path(t) / f"{change}.json"
+                    req.write_text(contents)
+                    r = run(env, "--proc", "tt", "--temp", 27, "--vdd", 1.2, "--request", req, "--out", out)
+                    self.assertNotEqual(r.returncode, 0)
+                    self.assertIn("request_sha256", r.stderr)
+                    self.assertFalse(out.exists())
+
+    def test_explicit_seed_scope_survives_check(self):
+        for scope in ("per_corner", "point"):
+            with self.subTest(scope=scope), tempfile.TemporaryDirectory() as t:
+                env, req = input_files(t, mc=dict(MC, seed_scope=scope))
+                out = Path(t) / "r.json"
+                r = run(env, "--proc", "tt", "--temp", 27, "--vdd", 1.2, "--request", req, "--out", out)
+                self.assertEqual(r.returncode, 0, r.stderr)
+                seeding = load(out)["provenance"]["monte_carlo_seeding"]
+                self.assertEqual(seeding["seed_scope"], scope)
+                self.assertIn("declared by the request", seeding["seed_scope_note"])
+                r = run("--check", out, env)
+                self.assertEqual((r.returncode, r.stdout.strip()), (0, "fresh"))
 
     def test_refuses_a_name_the_roll_up_would_pass_over(self):
         """A record with as many compared samples under a name that sorts before an older record of its point is
@@ -324,9 +373,8 @@ class Generator(unittest.TestCase):
             (d / older).write_text((REPORTS / older).read_text())
             (d / "batch-mc-offset-tt-m40c-n60.20261101.json").write_text(  # another point, beside it
                 (REPORTS / "batch-mc-offset-tt-m40c-n60.20261101.json").read_text())
-            env = d / "envelope.json"
-            env.write_text(json.dumps(envelope("fs", -40, 1.2)))
-            args = [env, "--proc", "fs", "--temp", -40, "--vdd", 1.2, "--request", request(t, "fs", -40, 1.2), "--out"]
+            env, req = input_files(t, "fs", -40, 1.2)
+            args = [env, "--proc", "fs", "--temp", -40, "--vdd", 1.2, "--request", req, "--out"]
             bad = d / "batch-mc-offset-fs-m40c-120v-n60.20261206.json"  # `1` sorts before the older record's `n`
             r = run(*args, bad)
             self.assertEqual((r.returncode, bad.exists()), (2, False))
@@ -352,6 +400,22 @@ class Generator(unittest.TestCase):
         two = {"rows": new["rows"] + [dict(r, corner_id=r["corner_id"].replace("sf/", "tt/")) for r in new["rows"]]}
         with self.assertRaises(SystemExit):
             mor.record_values(two)
+
+    def test_compare_rejects_duplicate_keys_in_either_input_for_each_layout(self):
+        for name, field in (("batch-mc-offset-nominal-n60.20261206.json", "rows"),
+                            ("batch-mc-offset-sf-27c-n60.20261031-b.json", "rows"),
+                            ("batch-mc-offset-nominal-n60.20261031.json", "samples")):
+            original = REPORTS / name
+            data = load(original)
+            data[field].insert(0, data[field][0].copy())
+            with self.subTest(name=name), tempfile.TemporaryDirectory() as t:
+                invalid = Path(t) / name
+                invalid.write_text(json.dumps(data))
+                for args in ((invalid, original), (original, invalid)):
+                    r = run("--compare", *args)
+                    self.assertNotEqual(r.returncode, 0)
+                    self.assertIn("duplicate", r.stderr)
+                    self.assertEqual(r.stdout, "")
 
     def test_compare_points(self):
         a = record("tt-132v")
