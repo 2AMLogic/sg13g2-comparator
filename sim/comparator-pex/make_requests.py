@@ -18,10 +18,12 @@ requests/<row>.mc.probe.json same bench, one point (mismatch tt / 27 C / 1.20 V)
 The per-sample reductions are the original bench's own (`lowcount`, `vos_mv`); the
 dlevK reads live in the body as `.meas` cards, as in the schematic klt port.
 
-The klt sim port bench `kickback` (sim/kltsim/benches.py) is a request of its own,
-because that port carries the direct Q_kick instrument of DR-0002 Row 4a:
-requests/<stem>.{nominal,pvt}.json carry the bench's own analysis, measurement cards,
-units and Target limits verbatim, on the klt-pex body make_testbenches.py derives.
+The klt sim port benches `kickback` and `regeneration` (sim/kltsim/benches.py) are
+requests of their own, because those ports carry instruments the harness benches
+lack: the direct Q_kick of DR-0002 Row 4a, and the full-cycle average power `p_avg`
+of Row 5b. requests/<stem>.{nominal,pvt}.json carry the bench's own analysis,
+measurement cards, units and Target limits verbatim, on the klt-pex body
+make_testbenches.py derives.
 
     python3 sim/comparator-pex/make_requests.py [--check]
 

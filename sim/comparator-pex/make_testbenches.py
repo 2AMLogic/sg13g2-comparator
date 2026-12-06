@@ -18,8 +18,10 @@ What changes, and why (see README.md):
 
 A klt sim port bench (sim/kltsim/benches.py; KLT_PORT below) is carried the
 same way: its circuit's element lines verbatim behind the same prelude and
-wrapper, with its supply source taking `vdd_val`. That port is where the
-direct Q_kick instrument of DR-0002 Row 4a lives (issue #61).
+wrapper, with each of its supply sources taking `vdd_val`. That port is
+where the direct Q_kick instrument of DR-0002 Row 4a lives (`kickback`),
+and where the full-cycle average power of Row 5b lives (`regeneration`),
+(issue #61).
 
     python3 sim/comparator-pex/make_testbenches.py [--check]
 
@@ -100,12 +102,11 @@ def build(name: str) -> str:
 
 
 # dut/tb_<stem>.sp -> klt sim port bench name (sim/kltsim/benches.py BENCHES)
-KLT_PORT = {"kickback_qkick": "kickback"}
+KLT_PORT = {"kickback_qkick": "kickback", "regeneration_pavg": "regeneration"}
 KLT_PORT_PRELUDE = """\
 * {stem}: klt-pex body derived from the klt sim port bench `{bench}` by make_testbenches.py
 * ({circuit}; sim/kltsim/benches.py).
-* Element lines are verbatim; only the supply source takes vdd_val, the axis the klt-pex
-* requests sweep (klt sim reaches it with `alter vsup=<V>` instead).
+* Element lines are verbatim; {supply_note}
 .include comparator.schematic.sp
 .param vdd_val=1.2
 .param dut_ib={dut_ib}
@@ -115,6 +116,15 @@ KLT_PORT_PRELUDE = """\
 """
 
 
+def supply_note(keys):
+    """How many of the port's supply sources take `vdd_val`, and how klt sim reaches them."""
+    alters = " / ".join(f"alter {k}=<V>" for k in keys)
+    what = "the supply source" if len(keys) == 1 else f"the {len(keys)} supply sources"
+    them = "it" if len(keys) == 1 else "them"
+    return (f"only {what} take{'s' if len(keys) == 1 else ''} vdd_val, the axis the klt-pex\n"
+            f"* requests sweep (klt sim reaches {them} with `{alters}` instead).")
+
+
 def build_klt_port(stem: str) -> str:
     bench = benches.BENCHES[KLT_PORT[stem]]
     circuit = f"sim/klt-corner-verification/benches/{bench.circuit}"
@@ -122,14 +132,14 @@ def build_klt_port(stem: str) -> str:
              if l.strip() and not l.lstrip().startswith("*")]
     dut = json.loads((SIM / "dut.json").read_text())["params"]
     head = KLT_PORT_PRELUDE.format(stem=stem, bench=bench.name, circuit=circuit,
-                                   dut_ib=dut["dut_ib"], dut_vcm=dut["dut_vcm"])
-    if bench.supply_keys != ("vsup",):
-        sys.exit(f"{circuit}: expected one supply source `vsup`, found {bench.supply_keys}")
-    pat = re.compile(r"(?P<head>vsup\s+\S+\s+\S+\s+dc\s+)\S+")
-    hits = [i for i, l in enumerate(lines) if pat.fullmatch(l)]
-    if len(hits) != 1:
-        sys.exit(f"{circuit}: expected exactly one `vsup ... dc <value>` line, found {len(hits)}")
-    lines[hits[0]] = pat.sub(r"\g<head>{vdd_val}", lines[hits[0]])
+                                   dut_ib=dut["dut_ib"], dut_vcm=dut["dut_vcm"],
+                                   supply_note=supply_note(bench.supply_keys))
+    for key in bench.supply_keys:
+        pat = re.compile(rf"(?P<head>{re.escape(key)}\s+\S+\s+\S+\s+dc\s+)\S+")
+        hits = [i for i, l in enumerate(lines) if pat.fullmatch(l)]
+        if len(hits) != 1:
+            sys.exit(f"{circuit}: expected exactly one `{key} ... dc <value>` line, found {len(hits)}")
+        lines[hits[0]] = pat.sub(r"\g<head>{vdd_val}", lines[hits[0]])
     return head + wrapper() + "\n".join(lines) + "\n"
 
 

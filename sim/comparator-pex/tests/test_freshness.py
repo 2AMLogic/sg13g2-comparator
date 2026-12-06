@@ -36,10 +36,15 @@ BENCHES = ("regeneration", "kickback")
 # Monte-Carlo rows (issue #61): bench directory -> (netlist fragment, dut/ stem)
 MC_BENCHES = {"offset-transient-mc": ("tb_offset_transient_mc.spice", "offset_mc"),
               "transient-noise": ("tb_transient_noise.spice", "noise")}
-# The klt sim port bench carried for DR-0002 Row 4a's direct Q_kick instrument (issue #61)
+# The klt sim port benches carried for the instruments the harness benches lack (issue #61):
+# Row 4a's direct Q_kick, and Row 5b's full-cycle average power p_avg.
 QKICK = "kickback_qkick"
 QKICK_BODY = f"{PEX}/dut/tb_{QKICK}.sp"
 QKICK_CIRCUIT = "sim/klt-corner-verification/benches/kickback.circuit.spice"
+PAVG = "regeneration_pavg"
+PAVG_BODY = f"{PEX}/dut/tb_{PAVG}.sp"
+PAVG_CIRCUIT = "sim/klt-corner-verification/benches/regeneration.circuit.spice"
+PORTS = {QKICK: (QKICK_CIRCUIT, benches.KICKBACK), PAVG: (PAVG_CIRCUIT, benches.REGENERATION)}
 
 # Everything the generators read or check, relative to the repository root.
 SOURCES = [
@@ -48,6 +53,7 @@ SOURCES = [
     "sim/kltsim/__init__.py",
     "sim/kltsim/benches.py",
     QKICK_CIRCUIT,
+    PAVG_CIRCUIT,
     *(f"sim/comparator-{b}/testbench/tb.json" for b in BENCHES),
     *(f"sim/comparator-{b}/testbench/tb_{b}.spice" for b in BENCHES),
     *(f"sim/comparator-{b}/testbench/{n}" for b, (n, _) in MC_BENCHES.items()),
@@ -61,6 +67,8 @@ OUTPUTS = [
     *(f"{PEX}/requests/{st}.mc{v}.json" for _, st in MC_BENCHES.values() for v in ("", ".probe")),
     QKICK_BODY,
     *(f"{PEX}/requests/{QKICK}.{v}.json" for v in ("nominal", "pvt")),
+    PAVG_BODY,
+    *(f"{PEX}/requests/{PAVG}.{v}.json" for v in ("nominal", "pvt")),
 ]
 
 
@@ -223,6 +231,64 @@ class FreshnessTests(unittest.TestCase):
         res = self.run_gen("make_testbenches.py", "--check")
         self.assertNotEqual(res.returncode, 0)
         self.assertIn("expected exactly one `vsup ... dc <value>` line, found 0", res.stderr)
+
+    # -- the klt sim port regeneration bench (DR-0002 Row 5b, issue #61) ---------
+
+    def test_pavg_request_is_the_klt_port_bench(self):
+        bench = benches.REGENERATION
+        for variant, grid in (("nominal", False), ("pvt", True)):
+            req = json.loads((REPO / PEX / f"requests/{PAVG}.{variant}.json").read_text())
+            self.assertEqual(req["measurements"], [m.request_entry() for m in bench.measurements])
+            self.assertEqual((req["analysis"], req["models"], req["options"]["timeout_s"]),
+                             (bench.analysis, benches.MODELS, bench.timeout_s))
+            self.assertEqual(req["netlist"], f"../dut/tb_{PAVG}.sp")
+            self.assertEqual(req["corners"]["params"], {"vdd_val": [1.2] if not grid else [1.08, 1.2, 1.32]})
+            self.assertNotIn("supply_v", req["corners"])  # the port's two `alter` keys are one param here
+            limits = {m["name"] for m in req["measurements"] if "limits" in m}
+            # Target bounds and validity gates only: Row 5b has no Target, so klt never grades the power
+            self.assertEqual(limits, {"dout_od50_first", "dout_od1_first", "dout_od01_first", "dout_od50_end",
+                                      "dout_od1_end", "dout_od01_end", "td_od50_ns", "td_od01_ns", "tau_ps"})
+            self.assertEqual(bench.supply_keys, ("vsup", "vsupa"))
+
+    def test_pavg_body_is_the_port_circuit_with_both_supplies_on_vdd_val(self):
+        lines = (REPO / PAVG_BODY).read_text().splitlines()
+        circuit = [l for l in (REPO / PAVG_CIRCUIT).read_text().splitlines()
+                   if l.strip() and not l.lstrip().startswith("*")]
+        self.assertEqual([l for l in lines if l.lower().startswith(".include")],
+                          [".include comparator.schematic.sp"])
+        self.assertIn("x1 clk dout doutb ibias vdd vinn vinp vss comparator", lines)
+        # klt sim sweeps both sources together by index; here each takes the swept param
+        self.assertEqual([l for l in lines if l.startswith(("vsup ", "vsupa "))],
+                         ["vsup  vdd  0 dc {vdd_val}", "vsupa vdda 0 dc {vdd_val}"])
+        # instance A alone is on the integrated supply, which is p_avg's own condition
+        self.assertIn("iba  vdda ibna dc {dut_ib}", lines)
+        self.assertIn("Xa   apa ana clk ibna douta doutba vdda 0 comparator_dut", lines)
+        # every other element line of the port, verbatim
+        kept = [l for l in circuit if not l.startswith(("vsup ", "vsupa "))]
+        self.assertEqual([l for l in lines if l in kept], kept)
+
+    def test_pavg_request_follows_the_port_bench_definition(self):
+        self.edit("sim/kltsim/benches.py",
+                  ".meas tran p_avg avg par('-v(vdda)*i(vsupa)') from=30n to=60n",
+                  ".meas tran p_avg avg par('-v(vdda)*i(vsupa)') from=31n to=60n")
+        self.assert_stale("make_requests.py", f"{PEX}/requests/{PAVG}.nominal.json",
+                          f"{PEX}/requests/{PAVG}.pvt.json")
+        self.assert_fresh("make_testbenches.py")  # a measurement is not the circuit
+
+    def test_pavg_body_follows_the_port_circuit(self):
+        # The placeholder DC value is not carried (it becomes vdd_val); the source's net is.
+        self.edit(PAVG_CIRCUIT, "vsupa vdda 0 dc 1.2", "vsupa vdd 0 dc 1.2")
+        self.assert_stale("make_testbenches.py", PAVG_BODY)
+        self.assert_fresh("make_requests.py")  # the circuit is not the request
+
+    def test_pavg_circuit_must_carry_every_supply_the_bench_sweeps(self):
+        # A renamed integrated supply would leave instance A on a source the corner never
+        # reaches, and p_avg would read another corner's power: refused, not carried.
+        self.edit(PAVG_CIRCUIT, "vsupa vdda 0 dc 1.2", "vsupx vdda 0 dc 1.2")
+        res = self.run_gen("make_testbenches.py", "--check")
+        self.assertNotEqual(res.returncode, 0)
+        self.assertIn("expected exactly one `vsupa ... dc <value>` line, found 0", res.stderr)
+        self.assertNotIn("Traceback", res.stderr)
 
     def test_hand_edited_pvt_request_is_stale(self):
         self.edit(f"{PEX}/requests/regeneration.pvt.json", "125", "85")
