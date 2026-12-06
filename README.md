@@ -22,10 +22,15 @@ Nothing here is post-layout or silicon. A generated layout is committed under
 [`layout/`](layout/), with a committed clean DRC report against klt's curated
 SG13G2 deck (a subset of the PDK rules; see [`layout/README.md`](layout/README.md)
 for coverage), and a committed `match` LVS report against the schematic subcircuit
-(power and body verdicts `unchecked`; see the same README). Post-layout measurement remains pending. The gap to T1 is
-graded, not hand-read: [issue #3](https://github.com/2AMLogic/sg13g2-comparator/issues/3)
-tracks it as a `klt signoff` manifest with a frozen tier-verdict report,
-re-graded on every CI run.
+(power and body verdicts `unchecked`; see the same README). Post-layout measurement
+is recorded separately for the 45-point PVT grid
+([`sim/comparator-pex/`](sim/comparator-pex/README.md)): on the extracted
+netlist the decision time at 50 mV overdrive is over its Target at 43 corners of
+the grid and has no value at 0.1 mV overdrive, so that item of the ladder stays
+unmet. The gap to T1 is graded, not hand-read:
+[issue #3](https://github.com/2AMLogic/sg13g2-comparator/issues/3) tracks it as a
+`klt signoff` manifest with a frozen tier-verdict report, re-graded on every CI
+run.
 [`spec/porting-plan.md`](spec/porting-plan.md) records what was designed
 fresh (topology, from the literature and SG13G2's own PDK models) versus
 what is referenced as methodology prior art (testbench structure, from
