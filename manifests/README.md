@@ -122,60 +122,63 @@ row:
   whose Target fails. The campaign's committed size needed an exact budget
   exception (DR-0005). See `sim/klt-yield/README.md`.
 - **Item 7 (Post-layout verification)** — an analog block's item 7 accepts
-  a `klt pex` report and nothing else. It is **cited** (since #61) at
-  `layout/comparator/pex_report.json`, `content_hash` pinned to the layout
-  revision, and it renders `unmet` / `check_failed`, deliberately: the
-  envelope is `status: error` (29 of 30 `delta[]` rows pass, 0 fail, 1
-  errored, `nothing_checked: false`). The one errored row is
-  `regeneration.nominal.td_c`, the 0.1 mV-overdrive decision delay: on the
-  extracted netlist that case never produces the post-flip rise the
-  `.meas` waits for (its output is already high before the flip, i.e. it
-  decided the other way at -0.1 mV), so the measurement has no value. That
-  is a recorded post-layout finding, not a tooling failure, and the request
-  was not edited to hide it. The cited run is **one corner only** (tt,
-  1.20 V, 27 C, deterministic transient, no Monte Carlo, no sigma); host
-  rules forbid a local grid, and the wider post-layout coverage lives in
-  separate, uncited batch records. As of 2026-11-14 those records are: the
-  extracted 45-corner kickback grid
-  (`sim/comparator-pex/reports/batch-extracted-grid.kickback.20261031.md`:
-  envelope `status: pass`, all 45 corners measured on both sides, 810 rows
-  passed / 0 failed / 0 errored); the extracted regeneration grid
-  (`sim/comparator-pex/reports/batch-extracted-grid.regeneration.20261031.md`:
-  envelope `status: error`, 42 of 45 corners compared on both sides, 462
-  rows passed / 0 failed / 78 errored); the follow-up that measured the
-  three corners that grid missed
+  a `klt pex` report and nothing else. Since 2026-12-06 it is **cited** at
+  `sim/comparator-pex/reports/pex.grid.pvt.20261206.json`: one `klt pex` run
+  of the committed 45-point regeneration and kickback PVT requests against the
+  netlist extracted from `layout/comparator/comparator.gds`, made on the batch
+  fleet by the pinned build (klt 0.9.2, fleet runner 0.9.0, `match`), with the
+  requests unmodified, so the envelope names each input as a repo file with its
+  sha256. `content_hash` is pinned to the layout revision: the envelope's own
+  `provenance.input.content_hash`, which equals the GDS's sha256 (item 3's
+  value). It renders `unmet` / `check_failed`, deliberately: the envelope is
+  `status: error` — 45 corners compared on both sides for both benches, 1350
+  `delta[]` rows, 1305 passed, 0 failed, 45 errored, and `coverage_state:
+  partial` (45 `unavailable_comparison`). Every errored row is
+  `regeneration.pvt.td_c`, the 0.1 mV-overdrive decision delay: on the
+  extracted netlist `v(dcn)` is already high before the input flips at all 45
+  corners, so the measurement has no value. That is a recorded post-layout
+  finding, not a tooling failure, and the request was not edited to hide it.
+  The same report is the first full-grid DR-0002 Row 3 statement on the
+  extracted netlist
+  (`sim/comparator-pex/reports/batch-extracted-grid.pvt.20261206.md`, graded
+  by `sim/comparator-pex/make_delta_table.py`, no bound changed): at 50 mV
+  overdrive the extracted decision time is 1.34 to 2.99 ns against the 1.5 ns
+  Target, **NOT MET at 43 of 45 corners** (within at ff / 125 C, 1.08 and
+  1.20 V) with the decision states valid everywhere; at 0.1 mV it is **not
+  established**. Item 7 can read `met` only through a passing `klt pex`
+  report, which this layout does not produce. Extraction half:
+  `body_bias.status: "biased"` (0 unbiased devices); `extraction.model` is the
+  quasi-static lumped-RC model (single series R per net, net-to-ground C plus
+  vertical-overlap coupling; no lateral coupling without `--critical-net`, no
+  fringe shielding, no distributed RC) quoted in full in the envelope. The
+  whole-latch offset and transient-noise Monte Carlo grids are not part of the
+  cited report: they are per-point batch records
+  (`sim/comparator-pex/reports/mc-rollup.20261206.md`: 45 offset and 45 noise
+  points have data of 45; grids
+  `sim/comparator-pex/reports/batch-extracted-grid.offset-mc.20261205.md` and
+  `sim/comparator-pex/reports/batch-extracted-grid.noise-mc.20261206.md`, both
+  made with the released client `klt 0.9.2`; single-point sigmas, no DR-0002
+  verdict; at three ss / -40 C points the extracted latch shows no noise
+  slope). Nothing ran locally. `sim/comparator-pex/tests/test_item7_citation.py`
+  holds the citation to this contract without `klt`: the pin equals the
+  envelope's hash and re-hashes the layout, every schematic-side input
+  re-hashes to its recorded digest, and the envelope is at the pinned build.
+  Dated history, kept as written. Until 2026-12-06 the citation was the
+  single-corner run `layout/comparator/pex_report.json` (tt, 1.20 V, 27 C,
+  deterministic transient, klt 0.7.0 with a local engine, `status: error`,
+  29 of 30 rows passed and 1 errored); it is unchanged and no longer cited,
+  and its 30 rows equal the grid's nominal corner value for value. Before one
+  grid record existed the post-layout coverage was split across batch records
+  made with development `klt` clients: the 45-corner kickback grid
+  (`sim/comparator-pex/reports/batch-extracted-grid.kickback.20261031.md`), the
+  42-corner regeneration grid
+  (`sim/comparator-pex/reports/batch-extracted-grid.regeneration.20261031.md`)
+  and the three-corner ss / 125 C fill-in
   (`sim/comparator-pex/reports/batch-extracted-ss125.regeneration.20261114.md`,
-  #417: all three `ss` / 125 C corners on both sides, 36 rows, 33 passed /
-  0 failed / 3 errored, the errored rows all `td_c`); and the latest
-  per-point Monte Carlo roll-up
-  (`sim/comparator-pex/reports/mc-rollup.20261206.md`: 45 offset and 45
-  noise points have data, out of 45 grid points; the offset grid is
-  `sim/comparator-pex/reports/batch-extracted-grid.offset-mc.20261205.md`
-  and the transient-noise grid is
-  `sim/comparator-pex/reports/batch-extracted-grid.noise-mc.20261206.md`,
-  both made with the released client `klt 0.9.2`; at three ss / -40 C
-  points the extracted latch shows no noise slope). The three batch grid
-  records state development `klt` clients
-  (`0.8.1.dev897+ga42d9de8d98d` kickback, `0.8.1.dev887+g2e9ee1aa66cf`
-  regeneration, `0.9.2.dev1024+g8da9718f0cb6` ss/125 C; all out of pin,
-  tracked in #416) and that nothing ran locally. What remains before a
-  full-grid `klt pex` report can be cited (tracked in #61): a single
-  45-corner grid record — "three corners are not a grid result", so the
-  split evidence above does not provide one — and the updated item-7
-  citation, `content_hash` and regenerated signoff report. Dated history,
-  2026-10-10, since superseded: the batch fleet
-  first refused the submit (`batch_no_capacity`, 30 pools); when capacity
-  was granted (job `klt-sim-f07e181de148`, record
-  `sim/comparator-pex/reports/batch-probe.pvt.20261010-c.md`), every
-  corner failed with `batch_runner_version_mismatch` (fleet runner klt
-  0.5.0, client 0.7.0) — then the open blocker; the 2026-11-14 run records
-  `runner_klt_version: 0.9.0`, `runner_compatibility: match`. Extraction
-  half: `body_bias.status: "biased"` (0 unbiased devices); `extraction.model` is
-  the quasi-static lumped-RC model (single series R per net, net-to-ground
-  C plus vertical-overlap coupling; no lateral coupling without
-  `--critical-net`, no fringe shielding, no distributed RC) quoted in full
-  in the envelope. Per-row deltas: `sim/comparator-pex/reports/delta-nominal-20261009.{md,json}`;
-  discussion and what closes the gap: `sim/comparator-pex/README.md`. The
+  #417). The cited grid reproduces all three value for value and adds the
+  corners they lacked. Per-row deltas of the single-corner run:
+  `sim/comparator-pex/reports/delta-nominal-20261009.{md,json}`; discussion
+  and what closes the gap: `sim/comparator-pex/README.md`. The
   earlier errored attempt
   (`sim/comparator-pex/reports/pex.attempt-20261009.json`) is kept as history.
 - **Item 8 (Characterization report)** — cited since #64; see "Item 8" below.
@@ -522,8 +525,12 @@ fails if any machine-read copy disagrees with it: every `ci.yml` install
 line (`klayout-tools==<klt_version>`; the git form `@<sha>` is still
 accepted for a dev-build pin) and its `klayout==` pin, `layout/run_flow.sh` `KLT_PIN`/`KLAYOUT_PIN`,
 this report's `build.git_commit`/`build.version`, and the `provenance`
-block of the DRC, LVS and ERC reports under `layout/comparator/`.
-`pex_report.json` is deliberately on a different build and is not checked.
+block of the DRC, LVS and ERC reports under `layout/comparator/`. The cited
+item-7 report is at the pinned build too; `sim/comparator-pex/tests/test_item7_citation.py`
+(run in the `harness-unit-tests` job) holds it to the pin; `check_klt_pin.py`
+does not list it among the reports it checks. The older
+`layout/comparator/pex_report.json` is deliberately on a different build, is
+no longer cited, and is not checked.
 
 ```bash
 klt signoff --manifest manifests/sg13g2-comparator.json --format json > /tmp/fresh.json
@@ -565,6 +572,7 @@ not committed around.
 | `../layout/comparator/erc_report.json`, `../layout/comparator/erc_supply_spec.json` | the cited item 11 `klt erc` evidence and its derived request, regenerated by `layout/run_flow.sh` (item 11 also cites `lvs_report.json`) |
 | `../sim/klt-yield/campaigns/20261010-n200/` | the cited item 6 evidence (`offset.yield.json`, N = 200 per point, pinned by the sha256 of `inputs/offset.samples.json`) and the index; regenerated by `sim/run_klt_yield.py generate --offset-n 200 --rows offset` (the superseded N = 60 campaign `20261010-d73a9ac`, with its uncited noise report, stays committed and checkable) |
 | `../sim/characterization/20261009-d73a9ac-schematic-r5/` | the cited item 8 evidence (`envelope.json`, generic) with `report.md`/`report.json` and the hashed `input-index.json`, regenerated by `sim/characterize.sh report` |
+| `../sim/comparator-pex/reports/pex.grid.pvt.20261206.json` | the cited item 7 evidence (`klt pex` envelope: 45 corners, the regeneration and kickback PVT requests, both sides), with its graded table and record beside it (`batch-extracted-grid.pvt.20261206.{json,md}`); re-run with `klt pex` as `sim/comparator-pex/README.md` records, never regenerated in place (`sim/` is append-only) |
 | `evidence/` | the four generic envelopes for items 1, 2, 9, 10 plus the testbench inventory and hygiene checklist they bind |
 | `t1-signoff-report.json` | `klt signoff --manifest sg13g2-comparator.json --format json` output, frozen at the pinned `klt`; CI diff-checks a fresh render against it |
 | `README.md` | this claim document — kind basis, citation rationale and the disclosure of the uncited rows, the regeneration contract |
