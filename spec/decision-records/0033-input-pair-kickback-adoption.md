@@ -133,12 +133,12 @@ DR-0002 bounds.
 | Row (DR-0002 bound, unchanged) | Baseline, 12 µm pair | Candidate, 8 µm pair (`full_w8_l034`) |
 |---|---|---|
 | 4a peak injected charge at 1 kΩ / 100 fF, Target ≤ 25 fC/side | **FAIL** — 23.58 … 31.46 fC, binding `ff_125c_1.32v` (31.46); **39/45 corners over** (envelope 6 pass / 39 fail / 0 error) | **Archived bench grade PASS. Decision coverage incomplete.** All 45 charges are under 25 fC (15.65 … 21.2 fC/side, same binding corner). The measured schematic peak is 3.8 fC below the Target. See “Row 4a decision coverage.” Stretch ≤ 8 fC still FAIL both. |
-| 1 offset 3σ, Target ≤ 15 mV (MC N = 60/point, shipped mismatch models) | PASS — 6.913 … 12.09 mV, binding `ff_125c_1.08v` | **PASS but thinner** — 8.955 … 13.93 mV, binding moves to `tt_125c_1.08v`; **45/45 points valid**, 1.07 mV under the Target. Stretch ≤ 8 mV FAIL both. **Not statistically resolved at this N** — see "Row 1 caveat" below. |
+| 1 offset 3σ, Target ≤ 15 mV (MC N = 60/point, shipped mismatch models) | PASS — 6.913 … 12.09 mV, binding `ff_125c_1.08v` | **PASS** on the DR-0002 statistic. The corrected 3σ estimates span 8.955 … 13.93 mV over **45/45 valid points**. The worst is at `tt_125c_1.08v`, 1.07 mV below Target. The EE key requests stronger evidence for that margin (see "Row 1 caveat"). Both designs fail the ≤ 8 mV Stretch. |
 | 2 noise, Target ≤ 1 mV rms grid mean (probit, N = 80/rung) | FAIL — grid mean 1.289 mV rms (same injected 36.27 nV/√Hz density, `vn_na=5.735e-3`, `vn_ts=2e-11`) | **FAIL; difference from baseline unresolved** — grid mean 1.338 mV rms (vs 1.289) at the same injected 36.27 nV/√Hz density (`vn_na=5.735e-3`, `vn_ts=2e-11` in both committed bodies; worst point `ff_125c_1.08v`, 1.764). The grade's shared-draw caveat (1669/3600 samples repeat a raw draw at another grid point) applies as documented. The geometry study declines to infer a trend from the 3.8 % difference (sampling scatter, shared noise draws across corners). The injected density is the 12 µm front end's, not the 8 µm pair's own; the **TT-density projection** (not a measured grid result) is **1.555 mV rms** — see "Row 2 caveat" below. |
 | 3a / 3b / 3c schematic strobe-to-decision time at 50 mV, regeneration τ, strobe-to-decision time at 0.1 mV | PASS | PASS — 0.8664 ns / 168.7 ps / 1.705 ns worst (`ss_125c_1.32v`, `ss_-40c_1.08v`, `ss_-40c_1.08v`); all 45/45 valid |
 | 4b differential residue over the decision cycle (29 ns reference, 55 ns endpoint), 1 GΩ / 1 pF, Target ≤ 100 µV | PASS as graded. The original grid leaves decision coverage open. A later qualified run at `sf_-40c_1.20v` measured 10.2953 µV (see "Row 4b coverage"). | **INCOMPLETE — one confirmed invalid point; the other 44 await qualification.** `ss_-40c_1.08v` reported 2.3114 µV, but its 29 ns pin differentials were 0.018214 mV and 1.82139 mV against the programmed 1 mV and 100 mV (1.82 %), so that value is not a residue measurement and does not count toward a pass. For the other 44 points the archive supports only part of the qualification (see "Row 4b coverage"), so no worst valid residue is claimed. The grade's "45/45 valid" for this row is not adopted. |
 | 4c peak single-ended excursion at 1 kΩ / 100 fF (reporting only, unbounded) | 87.66 … 143.3 mV | 62.74 … 96.03 mV |
-| 5a PVT coverage (five process corners, 1.08–1.32 V, −40 to 125 °C) | PASS as graded for grid execution. Decision-qualified kickback coverage remains incomplete. | **INCOMPLETE for decision-qualified kickback** — regeneration, kickback, offset_mc and transient_noise are all exercised over the full grid per the candidate's own grade (the sizesweep roll-up cannot report Row 5a; #447), but Row 4b has one confirmed invalid point (`ss_-40c_1.08v`) and 44 unqualified points, so it is not covered at every corner |
+| 5a PVT coverage (five process corners, 1.08–1.32 V, −40 to 125 °C) | PASS as graded for grid execution. Decision-qualified kickback coverage remains incomplete. | **PASS for grid execution.** The candidate grade records regeneration, kickback, offset MC and transient noise at all 45 points. **Decision-qualified kickback coverage is incomplete.** Fresh decisions still need verification across the grid. Row 4b has one confirmed invalid point (`ss_-40c_1.08v`) and 44 awaiting qualification. |
 | 5b average power at 33.3 MHz including the tail-bias reference, Stretch ≤ 20 µW (no Target) | FAIL — worst 38.78 µW | FAIL — worst 37.61 µW, or 1.13 pJ/decision at one decision per clock |
 
 **Row 4a decision coverage.** The Row 4a charge is an integral of each input
@@ -311,20 +311,22 @@ Stretch. At its own TT density of 33.758 nV/√Hz, `w10` projects below
   [SG13G2 extracted kickback comparison](../../sim/comparator-pex/reports/batch-extracted-grid.kickback.20261031.md)
   · [Extracted-grid Row 4a estimator](../../sim/comparator-pex/reports/row45-grid.pvt.20261206.md)
   · [GF180 kickback evidence](https://github.com/2AMLogic/gf180-comparator/blob/667da3a7d2c45c4bd845f1eb5315579358e04994/spec/evidence-ledger.md#kickback)
-- Row 1 margin thins from 2.91 mV to **1.07 mV** under the 15 mV Target
-  (not statistically resolved; see "Row 1 caveat"). #481's N = 200
-  population closes Row 1 only if its sample σ at the binding corner lands
-  near or below 4.65 mV (per-corner 95 % bound, 2.3 % under the observed
-  4.763 mV) or 4.31 mV (simultaneous bound over 45 corners, about 9.5 %
-  under observed). At the observed σ the same method gives 15.36 mV
-  per-corner and 16.63 mV simultaneous, both over 15 mV. Row 2's bench grid
-  means are 1.289 and 1.338 mV rms; both fail the unchanged 1.0 mV Target,
+- The Row 1 point-estimate margin falls from 2.91 mV to **1.07 mV** at
+  N = 60. DR-0002 compares the worst quantization-corrected 3σ estimate
+  across all 45 corners with the 15 mV Target. If the binding corner's
+  sample σ stayed at 4.76317 mV at N = 200, its corrected estimate would
+  be **14.015 mV**. The EE key also asks how much confidence the data give
+  in that margin before adoption. In the same example the conditional 95 %
+  upper bound would be **15.364 mV** for that corner, or **16.626 mV** with
+  simultaneous coverage over 45 corners. For the respective bounds to fall
+  to 15 mV at N = 200, sample σ would need to fall to about 4.65 mV or
+  4.31 mV at that corner (see "Row 1 caveat").
+- Row 2's bench grid means are 1.289 and 1.338 mV rms. Both fail the 1.0 mV Target,
   and the 3.8 % difference is unresolved (not a demonstrated worsening).
   Both grids use the same injected 36.27 nV/√Hz density, the 12 µm front
   end's. The **TT-density projection** with the 8 µm front end's own
   measured density is **1.555 mV rms** (+20.6 % over 1.289; "Row 2 caveat");
   it is a projection, not a grid measurement.
-  Both bounds stay as ratified.
 - Implementing the resize changes the GDS hash. #61's extracted evidence
   is tied to the current layout hash. The evidence a new layout would
   supersede already exists for the 12 µm layout: the item 7 extracted PVT
@@ -391,9 +393,10 @@ absolute 0.1 mV strobe timing. For energy, the 20 µA pair-only design draws
 on nominal research silicon at 25 MHz and 1 mV input.
 [Market-key review and comparison conditions](https://github.com/2AMLogic/sg13g2-comparator/pull/490#issuecomment-7453327158)
 
-**Row 1 caveat — the N = 60 grade leaves compliance unresolved.** At
-`tt_125c_1.08v`, the worst observed corner, the 8 µm pair's corrected 3σ
-is 13.9297 mV against 15 mV. Its 1.07 mV margin is smaller than the bench's
+**Row 1 caveat — the N = 60 grade passes with a narrow margin.** DR-0002
+grades the largest quantization-corrected 3σ point estimate across all 45
+corners. For the 8 µm pair that estimate is 13.9297 mV at `tt_125c_1.08v`
+against a 15 mV Target. Its 1.07 mV margin is smaller than the bench's
 stated σ precision of ±9.1 % (about ±1.27 mV here). The grade also reports
 a raw sample-window endpoint of 15.0896 mV, the sample mean (0.8001 mV)
 plus three times the Bessel-corrected sample standard deviation (4.76317 mV).
@@ -411,10 +414,12 @@ coverage over 45 corners (α = 0.05/45), the upper bound **at the same
 corner is 19.46 mV**. Both exceed 15 mV. The 12 µm edge report flags
 departures from normality at all 45 corners and treats those bounds as
 indicative. The 8 µm grade reports no normality test, so its bounds are
-conditional on that assumption. Under #481 the implemented 8 µm
-pair needs its own N = 200 offset population, per-corner and simultaneous
-upper bounds at every corner, and a comparison of the worst bound with
-15 mV. [12 µm edge report, interval method](../../sim/klt-yield/campaigns/20261201-577-vcm-p050-n200/edge-report.md#interval-method)
+conditional on that assumption. Before adoption, the EE key requests an
+8 µm N = 200 population with distribution checks, yield, and per-corner
+and simultaneous upper bounds. Comparing the largest simultaneous bound
+with 15 mV answers the EE key's confidence question. The DR-0002 grade
+uses the largest corrected point estimate. If adopted, #481 would verify
+the implemented pair. [12 µm edge report, interval method](../../sim/klt-yield/campaigns/20261201-577-vcm-p050-n200/edge-report.md#interval-method)
 
 **Row 2 caveat — both benches fix the injection at 36.27 nV/√Hz.** Each
 bench sets `vn_na=5.735e-3` and `vn_ts=2e-11` for three external white
@@ -493,7 +498,8 @@ with a 13.93 mV observed offset maximum and a measured Row 2 FAIL. [GF180 DR-000
 | Extracted charge on the existing layout | **Open before adoption.** The EE key requested a direct charge integral on each pin of the committed 12 µm extracted layout. Its PVT report gives voltage excursions. A matched schematic/extracted measurement would quantify the layout contribution on that geometry. The resized 8 µm layout needs its own measurement under #61 if adopted. |
 | 8 µm offset and yield evidence | **Open before adoption.** The 8 µm grade has N = 60 and both conditional upper bounds exceed 15 mV. The EE key requests an N = 200 population on the proposed geometry, yield, distribution checks and simultaneous bounds across all 45 corners before adoption. #481 schedules verification of the implemented geometry after ratification. Its future run cannot supply the requested pre-adoption evidence. |
 | How the Row 2 shortfall can be recovered | **Open.** DR-0034 identifies wider PMOS loads as a way to lower front-end noise density. The 10 µA `w10` design still measures 1.04143 mV rms and its 0.96930 mV rms projection uses one TT density. Recovery within the 1.0 mV rms Target remains unproven. The market escalation on Row 2 awaits the operator. |
-| A controlled `w10` comparison | **Deferred for adoption.** Both finalists use the 8 µm input pair. The Phase 2 load-width screen holds the other devices and bias at the 10 µA `ib10_sw20lat6` settings. The full-grid comparison to the 20 µA pair-only proposal also changes XM3/XM4, XMSW, bias and ngspice version (46 versus 47). A controlled comparison of those two options remains open. |
+| A controlled `w10` comparison | **Deferred for adoption.** Both finalists use the 8 µm input pair. The Phase 2 load-width screen holds the other devices and bias at the 10 µA `ib10_sw20lat6` settings. The full-grid comparison to the 20 µA pair-only proposal also changes XM3/XM4, XMSW, bias and ngspice version (46 versus 47). The EE key requests a comparison on one simulator with each design's front-end noise calibrated at each corner. |
+| PDK revision for the kickback comparison | **Open.** The [8 µm kickback envelope](../../sim/klt-corner-verification/campaigns/20261009-issue92/full_w8_l034/kickback.envelope.json) records the model library hash and leaves the PDK version null. The EE key requests a verifiable revision for the archived run or a qualifying rerun with a recorded PDK pin. The repository specifies the release and archive checksum in [the PDK pin](../../sim/pdk.json). |
 
 The EE key has the schematic charge measurements, N = 60 offset population,
 fixed-injection noise grades and schematic timing margins for its decision.
