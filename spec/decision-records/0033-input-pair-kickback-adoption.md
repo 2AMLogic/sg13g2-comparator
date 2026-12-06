@@ -128,10 +128,32 @@ DR-0002 bounds.
 | 1 offset 3σ, Target ≤ 15 mV (MC N = 60/point, shipped mismatch models) | PASS — 6.913 … 12.09 mV, binding `ff_125c_1.08v` | **PASS but thinner** — 8.955 … 13.93 mV, binding moves to `tt_125c_1.08v`; **45/45 points valid**, 1.07 mV under the Target. Stretch ≤ 8 mV FAIL both. **Not statistically resolved at this N** — see "Row 1 caveat" below. |
 | 2 noise, Target ≤ 1 mV rms grid mean (probit, N = 80/rung) | FAIL — grid mean 1.289 mV rms (same injected 36.27 nV/√Hz density, `vn_na=5.735e-3`, `vn_ts=2e-11`) | **FAIL; difference from baseline unresolved** — grid mean 1.338 mV rms (vs 1.289) at the same injected 36.27 nV/√Hz density (`vn_na=5.735e-3`, `vn_ts=2e-11` in both committed bodies; worst point `ff_125c_1.08v`, 1.764). The grade's shared-draw caveat (1669/3600 samples repeat a raw draw at another grid point) applies as documented. The geometry study declines to infer a trend from the 3.8 % difference (sampling scatter, shared noise draws across corners). The injected density is the 12 µm front end's, not the 8 µm pair's own; the **TT-density projection** (not a measured grid result) is **1.555 mV rms** — see "Row 2 caveat" below. |
 | 3a / 3b / 3c strobe-to-decision time at 50 mV, regeneration τ, strobe-to-decision time at 0.1 mV | PASS | PASS — 0.8664 ns / 168.7 ps / 1.705 ns worst (`ss_125c_1.32v`, `ss_-40c_1.08v`, `ss_-40c_1.08v`); all 45/45 valid |
-| 4b differential residue at 30 ns, 1 GΩ / 1 pF, Target ≤ 100 µV | PASS | PASS — worst 10.29 µV (`ss_-40c_1.20v`), 45/45 valid |
+| 4b differential residue at 30 ns, 1 GΩ / 1 pF, Target ≤ 100 µV | PASS as graded; baseline coverage not re-audited here, but its `sf_-40c_1.20v` point is known to be invalid (see "Row 4b coverage" below) | **INCOMPLETE — 44/45 valid points.** Worst valid 10.29 µV (`ss_-40c_1.20v`). `ss_-40c_1.08v` reported 2.3114 µV, but its 29 ns pin differentials were 0.018214 mV and 1.82139 mV against the programmed 1 mV and 100 mV (1.82 %), so that value is not a residue measurement and does not count toward a pass. The grade's "45/45 valid" for this row is not adopted. |
 | 4c peak single-ended excursion at 1 kΩ / 100 fF (reporting only, unbounded) | 87.66 … 143.3 mV | 62.74 … 96.03 mV |
-| 5a PVT coverage | PASS | **PASS** — regeneration, kickback, offset_mc and transient_noise all exercised over the full grid, per the candidate's own grade (the sizesweep roll-up cannot report Row 5a; #447) |
+| 5a PVT coverage | PASS | **INCOMPLETE for kickback Row 4b** — regeneration, kickback, offset_mc and transient_noise are all exercised over the full grid per the candidate's own grade (the sizesweep roll-up cannot report Row 5a; #447), but the Row 4b point at `ss_-40c_1.08v` is invalid, so Row 4b is not covered at every corner |
 | 5b average power at 33.3 MHz including the tail-bias reference, Stretch ≤ 20 µW (no Target) | FAIL — worst 38.78 µW | FAIL — worst 37.61 µW, or 1.13 pJ/decision at one decision per clock |
+
+**Row 4b coverage.** The candidate's archived kickback logs give the realized
+29 ns input-pin differentials at every corner (`bd0` for the 1 mV arm, `cd0`
+for the 100 mV arm; per-corner `ngspice.log` under
+[`full_w8_l034/artifacts/kickback/`](../../sim/klt-corner-verification/campaigns/20261009-issue92/full_w8_l034/artifacts/kickback/)).
+Across the 45 corners, 44 realize 95.1 % to 100.0 % of the programmed
+stimulus. `mos_ss_1p080V_n40C` realizes 0.018214 mV and 1.82139 mV, 1.82 %
+of the programmed 1 mV and 100 mV, so its 2.3114 µV residue is excluded. The
+Row 4b result is therefore **44/45 valid, coverage incomplete**, and this
+record makes no full-grid Row 4b claim. Closing it needs a re-measurement of
+that point on the initialized, strobe-qualified bench (the bench-only
+initialization phase of the
+[`20261130-578-sfcold`](../../sim/comparator-kickback-cm-band/campaigns/20261130-578-sfcold.md)
+series), as an additional append-only series; the committed grade is not
+edited. The same series found the 12 µm baseline's `sf_-40c_1.20v` point
+invalid (stimulus 55.2 % of programmed) and published a strobe-qualified
+correction of 10.2953 µV for it; any baseline-versus-candidate Row 4b
+comparison must use that correction, not the original grid value. The
+missing point is a coverage gap, not a measured failure: the 44 valid
+corners have a worst residue of 10.29 µV against the 100 µV Target. Row 4a's
+charge is measured by a separate integral and is not affected by this
+finding.
 
 **Earlier geometry and bias finalists.** Of the three 45-point geometry
 finalists, `w8_l034` is the only one that keeps Row 1 passing:
@@ -191,23 +213,26 @@ fixed-injection measurement grades Row 2. The timing cost binds at
   still grades item 5 against the 12 µm kickback envelope with 39 failed
   corners. Clearing that blocker requires #481 to verify the implemented
   design, pin its passing kickback envelope and regenerate signoff. Item 5
-  remains unmet while its declared coverage gaps for Rows 1, 2 and 5a
+  remains unmet while its declared coverage gaps for Rows 1, 2, 4b and 5a
   persist. Item 8 likewise
   retains the baseline Row 4a and Row 2 failures until #481 produces and
   pins fresh characterization and regenerates signoff. If that report
   confirms the schematic grades, Row 4a clears and Row 2 still blocks item 8.
 - The schematic Row 4a margin is 3.8 fC (15.2 % of Target). The existing
   12 µm layout's 45-corner PEX comparison reports raw input excursions,
-  including a median −7.8 % change in the positive excursion. On GF180,
-  routing parasitics increased the nominal positive excursion by 32 %.
-  Neither excursion measurement establishes injected charge on a resized
-  SG13G2 layout. The 25 fC Target over the 21.2025 fC binding charge absorbs
-  only **+17.9 %** of added injected charge, against the **+32 %** GF180
-  post-layout datum. SG13G2's −7.8 % median is an excursion, and added pin
-  capacitance shrinks an excursion at constant charge, so it is not
-  reassurance about charge. If SG13G2 routing parasitics added charge as
-  GF180's did, the 8 µm pair could miss Row 4a on the adopted layout. Its
-  Row 4a margin needs a direct post-layout charge measurement. [SG13G2 extracted grid](../../sim/comparator-pex/reports/batch-extracted-grid.kickback.20261031.md)
+  including a median −7.8 % change in the positive excursion. The GF180
+  sibling measured a 32 % increase in nominal peak positive pin voltage from
+  routing parasitics; that is a voltage excursion, not injected charge, and
+  it is cited here only as a sibling observation, not as evidence that
+  routing adds charge. Recovering charge needs both the change in capacitor
+  charge and the time integral of current through the source resistor, which
+  neither excursion measurement provides. Neither excursion measurement
+  establishes injected charge on a resized SG13G2 layout, and SG13G2's −7.8 %
+  median is an excursion that says nothing about charge. The 25 fC Target
+  over the 21.2025 fC binding charge allows **+17.9 %** of added injected
+  charge on the adopted layout. Whether the layout stays inside that
+  allowance is unmeasured. #61 must integrate each input pin's current
+  directly on the resized extracted layout. [SG13G2 extracted grid](../../sim/comparator-pex/reports/batch-extracted-grid.kickback.20261031.md)
   · [GF180 kickback evidence](https://github.com/2AMLogic/gf180-comparator/blob/667da3a7d2c45c4bd845f1eb5315579358e04994/spec/evidence-ledger.md#kickback)
 - Row 1 margin thins from 2.91 mV to **1.07 mV** under the 15 mV Target
   (not statistically resolved; see "Row 1 caveat"). #481's N = 200
