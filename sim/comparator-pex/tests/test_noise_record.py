@@ -159,6 +159,18 @@ class DistinctTrials(unittest.TestCase):
 
 
 class CommittedGrid(unittest.TestCase):
+    def assert_two_rung_equal(self, recorded, recomputed):
+        """The recorded slope is a float computed through `erf`, whose last bits differ between
+        libm builds (a zero `theta` comes back as -0.0 or ~1e-16), so compare to 1e-9 mV, far
+        below the 1e-3 mV the record is reported to, rather than bit for bit."""
+        if recorded is None or recomputed is None:
+            self.assertIsNone(recorded)
+            self.assertIsNone(recomputed)
+            return
+        self.assertEqual(recorded["rungs"], recomputed["rungs"])
+        for key in ("sigma_mv", "theta_mv"):
+            self.assertAlmostEqual(recorded[key], recomputed[key], places=9)
+
     def test_45_points_in_one_job_per_side_with_the_released_client(self):
         seen = set()
         for path in GRID:
@@ -180,7 +192,7 @@ class CommittedGrid(unittest.TestCase):
                 self.assertEqual(d["trials"][side]["distinct"] + d["trials"][side]["repeated"], d["n_compared"])
                 self.assertEqual(d["fit"][side], mnr.fit_of(d["counts"][side]))
                 self.assertEqual(d["fit_distinct"][side], mnr.fit_of(d["counts_distinct"][side]))
-                self.assertEqual(d["two_rung"][side], mnr.two_rung_slope(d["counts"][side]))
+                self.assert_two_rung_equal(d["two_rung"][side], mnr.two_rung_slope(d["counts"][side]))
                 self.assertEqual(d["errored_schematic_samples"], [])
                 self.assertEqual(len(d["provenance"]["fleet"][side]["job_ids"]), 1)
         self.assertEqual(len(seen), 45)
