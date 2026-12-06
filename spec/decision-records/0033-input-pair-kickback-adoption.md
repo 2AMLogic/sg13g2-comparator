@@ -2,9 +2,13 @@
 
 - **Status**: proposed, **unratified**. This record ratifies nothing, relaxes
   nothing and edits no row of `README.md`'s ratified table. It proposes that
-  the comparator's input pair `XM1`/`XM2` move from the committed
-  `w=12u l=0.34u` to `w=8u l=0.34u` (geometry override `XM1.w=8u XM2.w=8u`,
-  everything else — including the 20 µA tail-bias reference `dut_ib` and
+  the comparator's input pair move from the committed
+  `w=12u l=0.34u` to `w=8u l=0.34u`. The pair exists twice in
+  `design/comparator.spice`, and **adoption covers both copies**: `XM1`/`XM2`
+  (whole-latch path; the graded candidate's geometry override was
+  `XM1.w=8u XM2.w=8u`) and `XM1A`/`XM2A` (loop-broken
+  `comparator_dut_analog` sub-model, still `w=12u` at this head and not
+  exercised by any graded number — see "Scope caveat"). Everything else — including the 20 µA tail-bias reference `dut_ib` and
   `dut_vcm = 0.6 V` in [`sim/dut.json`](../../sim/dut.json) — unchanged),
   because the measured candidate closes the Row 4a kickback Target that the
   committed pair fails. Adoption was expressly reserved to a separate
