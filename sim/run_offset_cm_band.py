@@ -369,9 +369,7 @@ def main(argv: list[str] | None = None) -> int:
 
     def submit_opts(p):
         p.add_argument("--klt", default=default_klt)
-        p.add_argument("--retry-refused", type=int, default=0)
-        p.add_argument("--retry-wait", type=int, default=120)
-        p.add_argument("--force", action="store_true", help=argparse.SUPPRESS)
+        kcli.add_submit_args(p, force_flag=True)
 
     def edge_opts(p, root_help=None):
         p.add_argument("--edge", required=True, choices=list(edge_offset.EDGE_NAMES))
