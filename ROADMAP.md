@@ -65,9 +65,12 @@ as of 2026-12-06:
   41 of 45 points on the extracted netlist** (23.86 to 31.56 fC/side against
   25; the schematic leg reproduces DR-0003's 39 of 45; the extracted netlist
   injects more than the schematic at 44 of 45 points)
-  (`reports/row4a-qkick.pvt.20261206.md`). Row 5b (power) is not established:
-  the request carries no `p_avg`, and the static part alone is above the
-  Stretch at every point (`reports/row45-grid.pvt.20261206.md`).
+  (`reports/row4a-qkick.pvt.20261206.md`). Row 5b (power) misses its Stretch at
+  45 of 45 points on the extracted netlist: 29.56 to 42.47 µW against 20 µW,
+  measured with the klt-port bench's full-cycle instrument through `klt pex`
+  (the schematic leg reproduces DR-0003's 27.90 to 38.78 µW; the extracted
+  netlist draws 1.058 to 1.097 times the schematic at every corner, all of it
+  above the static current) (`reports/row5b-pavg.pvt.20261206.md`).
 
 Common-mode range: no row is ratified. The draft DR-0004 (PR
 [#166](https://github.com/2AMLogic/sg13g2-comparator/pull/166)) proposes a
@@ -135,7 +138,10 @@ Nothing below is approved for building today; see "Blocked and waiting".
   noise, or does adoption proceed for kickback alone? Adoption needs a decision
   record, then new layout, DRC, LVS, ERC, extraction and every grid above.
 - **A Target for average power.** First: which point on the Pareto basis from
-  issue #80 is the bound? Today only a Stretch exists and it is missed.
+  issue #80 is the bound? Today only a Stretch exists and it is missed, on the
+  schematic (27.90 to 38.78 µW) and on the extracted netlist (29.56 to 42.47 µW,
+  `sim/comparator-pex/reports/row5b-pavg.pvt.20261206.md`); a Target ratified
+  from here is measured against the extracted figures.
 
 ## Blocked and waiting
 
