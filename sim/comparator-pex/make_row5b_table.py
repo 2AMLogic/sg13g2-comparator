@@ -21,7 +21,9 @@ decision gates correct (dout_od50_first <= 0.1 and dout_od50_end >= 0.9: the row
 held output"), and no engine diagnostic at that corner. A measurement that produced no value is not an engine
 diagnostic; neither is the `Error in netlist line no. N, new internal line no. M:` wrapper that klt codes
 `ngspice_fatal` and strips of its cause (klayout-tools#6401), the echo of a `.meas ... param` card depending on a
-measurement without a value. Both are reported per corner; any other diagnostic code is an engine diagnostic.
+measurement without a value, but only beside the failed `td_c` measurement of this bench (the same corner's `td_c`
+"produced no value"); a header with no such chain, and a corner whose unit klt did not report, are invalid points,
+on Rows 3a to 3c as on Row 5b. Both are reported per corner; any other diagnostic code is an engine diagnostic.
 
 Three checks tie the envelope to the instrument and to the ratified schematic record, and each is recorded with
 the statement:
@@ -95,6 +97,10 @@ NO_VALUE = re.compile(r"measurement '(\w+)' produced no value")
 # without a value ("Undefined parameter [td_c]") reads like a simulator crash in the envelope. It is the echo of the
 # `measurement` diagnostic beside it, not an engine failure; any other code is.
 WRAPPER = re.compile(r"Error in netlist line no\. \d+, new internal line no\. \d+:")
+# The one demonstrated failed chain on this bench: `.meas td_c` finds no crossing at the 0.1 mV overdrive, and the
+# `.meas ... param` cards computed from it (td_od01_ns, tau_ps, resolve_decades) cannot be evaluated. The wrapper is
+# an echo only beside this measurement's own `measurement` diagnostic; anywhere else it is an unexplained fatal.
+CHAIN_ROOT = "td_c"
 RAW = re.compile(r"\w+/novdd/-?\d+C/params:vdd_val=[0-9.]+")  # klt's corner id on the vdd_val param axis
 
 
@@ -127,6 +133,9 @@ def classes(diagnostics):
             wrapped += 1
         else:
             engine.append(code)
+    if wrapped and CHAIN_ROOT not in no_value:  # a header with no failed td_c chain beside it explains nothing
+        engine.append("ngspice_fatal")
+        wrapped = 0
     return sorted(set(engine)), sorted(set(no_value)), wrapped
 
 
@@ -203,6 +212,13 @@ def power_problem(x):
     why = probe_problem(x) or gate_problem(x, POWER_GATES)
     if why:
         return why
+    return engine_problem(x)
+
+
+def engine_problem(x):
+    """A value read from a unit whose simulator run is unexplained, or unreported, is not evidence."""
+    if x["unit_status"] is None:
+        return "klt reported no unit diagnostics for this corner"
     return "engine diagnostic " + ", ".join(x["engine_diagnostics"]) if x["engine_diagnostics"] else None
 
 
@@ -210,7 +226,7 @@ def row3_problem(x, name, gates):
     missing = missing_problem(x, (name, *PROBES, *gates))
     if missing:
         return missing
-    return probe_problem(x) or gate_problem(x, gates)
+    return probe_problem(x) or gate_problem(x, gates) or engine_problem(x)
 
 
 def both_valid(pts, problem):
@@ -470,7 +486,8 @@ def render_md(r, stem):
          "The bench is the klt sim port `regeneration` (`sim/kltsim/benches.py`) on the klt-pex body "
          "`dut/tb_regeneration_pavg.sp`. Instance A (50 mV overdrive) alone sits on the supply source `vsupa`, so "
          "`p_avg` is the average of -v(vdda) x i(vsupa) over 30 ... 60 ns: one full 33.3 MHz cycle holding the input "
-         "flip at 20 ns and the strobe at 30 ns, with the core and its own `dut_ib` reference branch both inside. "
+         "flip at 20 ns (a 1 ns ramp, before the window) and the clock's second rising edge at 40 ns, with the core "
+         "and its own `dut_ib` reference branch both inside. "
          "`p_avg_uw` is that average in uW.", "",
          "## Row 5b, average power", "",
          f"Stretch <= {POWER['stretch_uw']:g} uW, at every PVT point; met only if the worst valid point meets it. "

@@ -43,6 +43,9 @@ LIMITS = {"dout_od50_first": ("max", 0.1), "dout_od1_first": ("max", 0.1), "dout
           "td_od50_ns": ("max", 1.5), "td_od01_ns": ("max", 2.0), "tau_ps": ("max", 250.0)}
 WRAPPER = {"severity": "error", "code": "ngspice_fatal",
            "message": "Error in netlist line no. 564, new internal line no. 19:"}
+TD_C = {"severity": "error", "code": "measurement",
+        "message": "measurement 'td_c' produced no value -- ngspice reported: out of interval"}
+CHAIN = [WRAPPER, TD_C]  # the demonstrated failed td_c chain of this bench
 
 
 def grid():
@@ -449,14 +452,14 @@ class Rules(unittest.TestCase):
             self.assertEqual(x["points_valid"], 0)
             self.assertEqual(x["invalid"][0]["why"], "p_avg_uw disagrees with p_avg x 1e6")
 
-    def test_an_engine_diagnostic_is_invalid_and_the_wrapper_is_not(self):
-        diag = {("extracted", c): [WRAPPER] for c in grid()}
+    def test_an_engine_diagnostic_is_invalid_and_the_known_chain_is_not(self):
+        diag = {("extracted", c): list(CHAIN) for c in grid()}
         r = build(envelope(grid_rows(), diagnostics=diag))
         self.assertEqual(r["row5b_power"]["extracted"]["points_valid"], 45)
         self.assertEqual(r["row5b_power"]["extracted"]["invalid"], [])
         self.assertEqual(r["diagnostics"]["extracted"]["corners_with_the_wrapper"], 45)
         for code in ("timestep_too_small", "nonconvergence", "unknown"):
-            diag[("extracted", SS)] = [WRAPPER, {"severity": "error", "code": code, "message": "x"}]
+            diag[("extracted", SS)] = [*CHAIN, {"severity": "error", "code": code, "message": "x"}]
             r = power(grid_rows(), diagnostics=diag)
             self.assertEqual([i["corner"] for i in r["extracted"]["invalid"]], [SS], code)
             self.assertEqual(r["extracted"]["invalid"][0]["why"], f"engine diagnostic {code}")
@@ -466,6 +469,49 @@ class Rules(unittest.TestCase):
         r = power(grid_rows(), diagnostics=fatal)
         self.assertEqual(r["extracted"]["points_valid"], 0)
         self.assertEqual(r["extracted"]["invalid"][0]["why"], "engine diagnostic ngspice_fatal")
+
+    def test_a_standalone_wrapper_is_an_unexplained_fatal_whatever_its_line_numbers(self):
+        for message in ("Error in netlist line no. 564, new internal line no. 19:",
+                        "Error in netlist line no. 750, new internal line no. 42:"):
+            wrapper = dict(WRAPPER, message=message)
+            diag = {("extracted", c): [wrapper] for c in grid()}
+            r = build(envelope(grid_rows(), diagnostics=diag))
+            self.assertEqual(r["row5b_power"]["extracted"]["points_valid"], 0)
+            self.assertEqual(r["row5b_power"]["extracted"]["invalid"][0]["why"], "engine diagnostic ngspice_fatal")
+            self.assertEqual(r["row5b_power"]["schematic"]["points_valid"], 45)
+            self.assertEqual(r["diagnostics"]["extracted"]["corners_with_the_wrapper"], 0)
+            for key in ("3a", "3b", "3c"):
+                self.assertEqual(r["row3_corroboration"][key]["extracted"]["points_valid"], 0, key)
+        other = {("extracted", c): [WRAPPER, dict(TD_C, message="measurement 'tau_ps' produced no value")]
+                 for c in grid()}  # a failed chain, but not the td_c one
+        self.assertEqual(power(grid_rows(), diagnostics=other)["extracted"]["points_valid"], 0)
+
+    def test_a_corner_with_no_reported_unit_is_invalid(self):
+        env = envelope(grid_rows())
+        side = env["testbenches"][0]["sides"]["extracted"]
+        side["corners"] = [u for u in side["corners"] if u["corner_id"] != SS]
+        r = build(env)
+        self.assertEqual([i["corner"] for i in r["row5b_power"]["extracted"]["invalid"]], [SS])
+        self.assertEqual(r["row5b_power"]["extracted"]["invalid"][0]["why"],
+                         "klt reported no unit diagnostics for this corner")
+        self.assertEqual(r["row5b_power"]["schematic"]["points_valid"], 45)
+        for key in ("3a", "3b", "3c"):
+            self.assertEqual(r["row3_corroboration"][key]["extracted"]["points_valid"], 44, key)
+        del env["testbenches"][0]["sides"]["extracted"]
+        self.assertEqual(build(env)["row5b_power"]["extracted"]["points_valid"], 0)
+
+    def test_an_engine_failure_invalidates_the_timing_rows_and_a_measurement_only_one_does_not(self):
+        diag = {("extracted", c): [{"severity": "error", "code": "nonconvergence", "message": "x"}] for c in grid()}
+        r = build(envelope(grid_rows(), diagnostics=diag))
+        for key in ("3a", "3b", "3c"):
+            row = r["row3_corroboration"][key]
+            self.assertEqual(row["extracted"]["points_valid"], 0, key)
+            self.assertEqual(row["extracted"]["invalid"][0]["why"], "engine diagnostic nonconvergence")
+            self.assertEqual(row["schematic"]["points_valid"], 45, key)
+        diag = {("extracted", c): [TD_C] for c in grid()}
+        r = build(envelope(grid_rows(), diagnostics=diag))
+        for key in ("3a", "3b", "3c"):
+            self.assertEqual(r["row3_corroboration"][key]["extracted"]["points_valid"], 45, key)
 
     def test_a_measurement_without_a_value_is_not_an_engine_diagnostic(self):
         diag = {("extracted", c): [{"severity": "error", "code": "measurement",

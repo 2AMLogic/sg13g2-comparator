@@ -889,10 +889,12 @@ the Rows 4 and 5 update above, which had only the static part.
   the two figures and corners of DR-0003's Row 5; static current 20.22 and 20.83 µA at the two corners DR-0002 names;
   and against the klt-port record 90 values (`p_avg_uw`, `i_static_ua`) with the largest relative deviation 0.0000 %.
 - **Findings.** (1) The extracted netlist draws more at 45 of 45 corners: +1.65 to +3.69 µW, a ratio of 1.058 to
-  1.097 that rises with supply. (2) All of it sits above the static current: the static part (current x supply)
-  differs by -0.24 to +0.02 µW, the cycle average above it by +1.64 to +3.93 µW, which is 49 to 118 fJ per cycle.
-  (3) The Stretch is missed on both legs, and the bias branch's static power alone is above it at its least
-  (21.84 µW).
+  1.097 that rises with supply. (2) Almost all of it sits above the static current: the static part (current x supply)
+  differs by -0.24 to +0.02 µW (positive at 36 of 45 corners), the cycle average above it by +1.64 to +3.93 µW. Per
+  30 ns cycle the total added energy (paired `p_avg_uw` difference) is 49.6 to 110.6 fJ and the component above the
+  static current is 49.1 to 117.8 fJ.
+  (3) The Stretch is missed on both legs: the ideal reference branch alone draws 21.60 µW (20 µA x 1.08 V), and the
+  whole schematic instance's minimum quiescent supply power is 21.84 µW.
 - **Reading the diagnostics.** Every extracted unit carries klt's `ngspice_fatal` diagnostic, `Error in netlist line
   no. 564, new internal line no. 19:`. It is the wrapper ngspice prints around a failed `.control` command, with the
   cause dropped (klayout-tools#6401, closed after the pinned build): the echo of the three `.meas ... param` cards

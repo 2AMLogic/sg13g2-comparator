@@ -69,8 +69,8 @@ as of 2026-12-06:
   45 of 45 points on the extracted netlist: 29.56 to 42.47 µW against 20 µW,
   measured with the klt-port bench's full-cycle instrument through `klt pex`
   (the schematic leg reproduces DR-0003's 27.90 to 38.78 µW; the extracted
-  netlist draws 1.058 to 1.097 times the schematic at every corner, all of it
-  above the static current) (`reports/row5b-pavg.pvt.20261206.md`).
+  netlist draws 1.058 to 1.097 times the schematic at every corner, almost all of it
+  above the static current; the reference branch alone is 21.60 µW) (`reports/row5b-pavg.pvt.20261206.md`).
 
 Common-mode range: no row is ratified. The draft DR-0004 (PR
 [#166](https://github.com/2AMLogic/sg13g2-comparator/pull/166)) proposes a
