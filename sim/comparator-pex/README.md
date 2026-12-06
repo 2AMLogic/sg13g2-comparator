@@ -726,3 +726,80 @@ the pinned build). Still open under #61: any extracted kickback or power verdict
 grid results, and the cause of the `td_c` finding; item 7 stays `unmet`. Friction filed with this run:
 [klayout-tools#9107](https://github.com/2AMLogic/klayout-tools/issues/9107), an unsharded `klt pex --submit-only`
 that carried `--wait-for-capacity` cannot be collected by a flag-less `--attach` in 0.9.2 (sharded submits collect).
+
+## Update 2026-12-06 (latest): DR-0002 Rows 1, 2, 4 and 5 stated on the extracted netlist (issue #61)
+
+Two derived records, each made by its own tool from evidence that was already committed; nothing was simulated and
+nothing ran locally. No bound changed. With Row 3 in `batch-extracted-grid.pvt.20261206.md`, every DR-0002 row now has a
+statement on the extracted netlist.
+
+`reports/mc-grid.20261206.{md,json}`, made by `make_mc_grid.py` from the per-point records that `mc-rollup.20261206.json`
+names:
+
+- **Row 1, offset sigma**, with DR-0002's own per-point statistic (3 sigma net of the 3 mV staircase quantization, N = 60;
+  `sim/kltsim/grade.py` `three_sigma_dr_basis`): extracted 8.38 to 10.94 mV, worst at tt / 125 C / 1.08 V. Target
+  <= 15 mV **met at 45 of 45 points**; Stretch <= 8 mV **not met at 45 of 45**. The schematic leg of the same records:
+  7.52 to 11.12 mV, Target met, Stretch not met at 43 of 45. The roll-up's `3 sigma` column is 3 x the sample sigma and
+  reads 0.4 to 0.5 mV higher; the ratified statistic is the one net of the quantization.
+- The row's statistic is the sigma alone. Reported beside it, not part of the row: the paired shift, extracted minus
+  schematic over the same 60 samples, is negative at 45 of 45 points (-1.30 to -0.45 mV, mean -0.91 mV; beyond two
+  standard errors at 3 points). The extracted netlist carries a systematic input-referred shift of about -0.9 mV.
+- Row 1 basis as run: 34 points were measured with the released client 0.9.2 and 11 keep their development-client records;
+  every record declares seed 20260916, at klt's default `per_corner` seed scope, which is not the seed common across
+  points that DR-0002's schematic record used.
+- **Row 2, input-referred noise**, with the designated statistic (the two-rung probit-slope sigma, summarised by the
+  grid-wide mean; `grade.py` `mc_probit_noise`): **not established** on the extracted leg. 12 of 45 points are valid under
+  the grader's rules, 0.54 to 0.81 mV, partial mean 0.670 mV, not graded. The +1 mV rung is saturated at 14 points and the
+  -1 mV rung at one, so the statistic has no value at 15; 24 points compare fewer than 80 trials (44 extracted trials
+  `timestep_too_small`); the zero-overdrive rung reads 0.00 at two of the three ss / -40 C points.
+- Read leniently (every point with a value: 30 of 45), the extracted mean is 1.131 mV, and one of those points is
+  14.05 mV (ss / -40 C / 1.20 V), where the latch does not follow the applied overdrive. The schematic leg read the same
+  way is a complete grid with mean 1.182 mV, consistent with the ratified 1.335 mV; 19 of its points are valid under the
+  grader's rules.
+- **A correction to the reading above.** The "extracted sigma 0.43 to 1.05 mV" of the 2026-12-06 roll-up section is the
+  three-rung least-squares fit, which is not the designated statistic, and at 15 points that fit rests on a clamped,
+  saturated +1 mV rung. Under the designated statistic the extracted leg has no value at those points, and its partial
+  means do not support reading the extracted latch as quieter than the schematic. The saturation follows from the static
+  threshold the fit shows (-0.70 to -0.10 mV extracted, against -0.14 to +0.20 mV schematic): the sign and the order are
+  those of the offset shift under Row 1. The same extracted netlist reads `dc_first` wrong at all 45 corners in the
+  deterministic bench and has no `td_c`; whether that and the saturated rungs have one cause is not established here.
+
+`reports/row45-grid.pvt.20261206.{md,json}`, made by `make_row45_table.py` from the node rows of `pex.grid.pvt.20261206.json`:
+
+- The committed requests emit node measurements, not the bench's composite keys, so each quantity is rebuilt with the
+  bench's own definitions (`sim/kltsim/benches.py`). Check: the schematic leg reproduces every number DR-0002 quotes for
+  its schematic record `20260916-022249-36773c7`: peak 87.66 to 143.30 mV against 87.7 to 143.3, residue 1.74 to
+  15.42 uV against 1.70 to 15.40, charge estimate 8.77 to 14.33 fC/side against 8.8 to 14.3, static current 20.22 to
+  20.83 uA.
+- **Row 4b, signal-dependent residue**: extracted 3.18 to 16.44 uV, worst at ss / -40 C / 1.08 V and higher than the
+  schematic at every point (1.06 to 2.28 times). Target <= 100 uV **met at 45 of 45 points**; Stretch <= 30 uV
+  **met at 45 of 45**; both floating-input decision gates correct at every point.
+- **Row 4a, injected charge**: **not certified from this envelope on either leg**. The committed request derives
+  from the harness bench, which emits no Q_kick; the validated direct instrument exists only in the klt port
+  (`sim/kltsim/benches.py`), where the schematic reads NOT MET at 39 of 45 points (DR-0003). The estimator
+  `kick_1k_peak_mv x 100 fF` reads 7.94 to 13.38 fC/side extracted against 8.77 to 14.33 schematic, 6 to 9 % lower at
+  every point. On the schematic the direct measurement is 2.2x the estimator at the binding point (DR-0003), so the
+  extracted estimator is no evidence that the extracted netlist meets the 25 fC Target. Stating Row 4a needs the
+  klt-port bench run through `klt pex`.
+- **Row 4c, peak excursion** (a reporting requirement, unbounded): extracted 79.37 to 133.79 mV against schematic 87.66
+  to 143.30 mV.
+- **Row 5b, average power**: **not established**. The committed regeneration request has no `p_avg` (the 30 to 60 ns
+  average). Static current 20.23 to 20.65 uA extracted, and |i_stat| x supply within 1 % of the schematic at every
+  point: 21.85 to 27.26 uW, the static part alone, above the 20 uW Stretch at every point, where DR-0002 records 22.9
+  to 29.5 uW total for the schematic.
+- **Row 5a, coverage**: both deterministic benches at 45 in-grid points on both legs; the supply is verified by the
+  regeneration bench's `vsup_v` at 45 of 45 on both legs. Neither request probes the temperature.
+
+Both statements carry the envelope's disclosures: `body_bias` `biased` with 0 unbiased devices, and
+`model_mismatch: count_only`, so device representation rides in every delta with the parasitics. All of it is one
+extracted netlist, sha256 `b313a02d...b51d47`.
+
+Tests: `tests/test_mc_grid.py` and `tests/test_row45_table.py`. Each holds its committed pair fresh, checks the quoted
+bounds against `sim/klt-corner-verification/rows.json`, recomputes the per-point statistics with `grade.py`'s own
+functions, exercises the rules on synthetic records, and requires every quoted schematic figure to be in DR-0002's text.
+
+Still open under #61: the small-overdrive behaviour of the extracted netlist (`td_c`, `dc_first`, and with it any Row 2
+grid mean), which is a layout or spec decision; Row 4a, which needs the klt-port kickback bench (the one with the direct
+Q_kick instrument) run through `klt pex`; the 11 offset points on development clients; a maintainer's decision on
+`monte_carlo.seed_scope: "point"` for the generated requests; and a `p_avg` measurement, which the committed
+regeneration request does not carry. Item 7 stays `unmet` / `check_failed`.

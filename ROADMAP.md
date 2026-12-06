@@ -53,9 +53,17 @@ as of 2026-12-06:
 - On the extracted netlist DR-0002 Row 3 at 50 mV overdrive is **NOT MET at 43
   of 45 corners** (1.34 to 2.99 ns against 1.5 ns), and at 0.1 mV it is not
   established: the extracted latch has no `td_c` value at any corner.
-- Extracted whole-latch Monte Carlo: 45 offset and 45 noise points of 45
-  (`reports/mc-rollup.20261206.md`), single-point sigmas; no DR-0002 verdict.
-- No extracted kickback or power verdict exists.
+- Row 1 (offset 3 sigma) is **within its Target at 45 of 45 points** (8.38 to
+  10.94 mV against 15 mV; Stretch not met at 45 of 45), with a paired shift,
+  extracted minus schematic, that is negative at every point (mean -0.91 mV).
+  Row 2 (noise) is **not established**: the designated statistic has no value
+  at 15 of 45 points because a rung saturates
+  (`reports/mc-grid.20261206.md`).
+- Row 4b (kickback residue) is **within its Target and its Stretch at 45 of 45
+  points** (3.18 to 16.44 µV against 100 and 30 µV); the charge clause is not
+  certified on either leg. Row 5b (power) is not established: the request
+  carries no `p_avg`, and the static part alone is above the Stretch at every
+  point (`reports/row45-grid.pvt.20261206.md`).
 
 Common-mode range: no row is ratified. The draft DR-0004 (PR
 [#166](https://github.com/2AMLogic/sg13g2-comparator/pull/166)) proposes a
@@ -85,16 +93,25 @@ Nothing below is approved for building today; see "Blocked and waiting".
 ## Next
 
 - **Decide what the post-layout decision-time result means** (#61): the
-  extracted latch is over the Row 3 Target at 43 of 45 corners at 50 mV and has
-  no `td_c` at 0.1 mV. Item 7 reads `met` only through a passing `klt pex`
-  report. Done when a decision record or a new issue names the path: a layout
-  change, a device-representation study beyond the one-corner attribution, or a
-  spec record. No issue yet.
-- **Grade the extracted kickback rows against DR-0002 Row 4** (#61): the
-  45-corner report holds the raw values; the derived quantities and a mapping
-  in `sim/comparator-pex/make_delta_table.py` do not exist. Done when a report
-  states the Row 4 verdicts on the extracted netlist or names why it cannot.
-  No issue yet.
+  extracted latch is over the Row 3 Target at 43 of 45 corners at 50 mV, has
+  no `td_c` at 0.1 mV, and its noise statistic has no value at 15 points, 14
+  of them because the +1 mV rung saturates behind a threshold shifted 0.1 to
+  0.7 mV negative. Item 7 reads `met` only through a passing `klt pex` report.
+  Done when a decision record or a new issue names the path: a layout change,
+  a device-representation study beyond the one-corner attribution, or a spec
+  record. No issue yet.
+- **Measure the kickback charge directly on the extracted netlist** (#61): the
+  committed `klt pex` request derives from the harness bench, which emits no
+  Q_kick, so Row 4a is not certified there. Done when the klt-port kickback
+  bench, the one with the validated Q_kick instrument, has a `klt pex` record
+  at 45 corners and a report states Row 4a on the extracted netlist. No issue
+  yet.
+- **Bring the Row 1 grid to one client and one seed scope** (#61): 11 of 45
+  offset points keep development-client records, and every Monte Carlo record
+  uses klt's default `per_corner` seed scope, so `seed` alone does not
+  reproduce a record. Done when a maintainer states the seed scope for the
+  generated requests and the grid statement lists one client for all 45
+  points. No issue yet.
 - **Revise DR-0004's evidence table** on PR #166 once Now item 2 settles the two
   residue cells. The window narrows or stays unratified; it never widens.
 - **Bias and latch-device study inside the DR-0001 topology** for the noise
