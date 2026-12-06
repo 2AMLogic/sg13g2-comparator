@@ -27,16 +27,27 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
 PEX = "sim/comparator-pex"
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(REPO / "sim"))
+from kltsim import benches  # noqa: E402
+
 GENERATORS = ("make_reference.py", "make_testbenches.py", "make_requests.py")
 BENCHES = ("regeneration", "kickback")
 # Monte-Carlo rows (issue #61): bench directory -> (netlist fragment, dut/ stem)
 MC_BENCHES = {"offset-transient-mc": ("tb_offset_transient_mc.spice", "offset_mc"),
               "transient-noise": ("tb_transient_noise.spice", "noise")}
+# The klt sim port bench carried for DR-0002 Row 4a's direct Q_kick instrument (issue #61)
+QKICK = "kickback_qkick"
+QKICK_BODY = f"{PEX}/dut/tb_{QKICK}.sp"
+QKICK_CIRCUIT = "sim/klt-corner-verification/benches/kickback.circuit.spice"
 
 # Everything the generators read or check, relative to the repository root.
 SOURCES = [
     "design/comparator.spice",
     "sim/dut.json",
+    "sim/kltsim/__init__.py",
+    "sim/kltsim/benches.py",
+    QKICK_CIRCUIT,
     *(f"sim/comparator-{b}/testbench/tb.json" for b in BENCHES),
     *(f"sim/comparator-{b}/testbench/tb_{b}.spice" for b in BENCHES),
     *(f"sim/comparator-{b}/testbench/{n}" for b, (n, _) in MC_BENCHES.items()),
@@ -48,6 +59,8 @@ OUTPUTS = [
     *(f"{PEX}/requests/{b}.{v}.json" for b in BENCHES for v in ("nominal", "pvt")),
     *(f"{PEX}/dut/tb_{st}.sp" for _, st in MC_BENCHES.values()),
     *(f"{PEX}/requests/{st}.mc{v}.json" for _, st in MC_BENCHES.values() for v in ("", ".probe")),
+    QKICK_BODY,
+    *(f"{PEX}/requests/{QKICK}.{v}.json" for v in ("nominal", "pvt")),
 ]
 
 
@@ -160,6 +173,56 @@ class FreshnessTests(unittest.TestCase):
         for stem, n in (("offset_mc", 60), ("noise", 80)):
             req = json.loads((REPO / PEX / f"requests/{stem}.mc.json").read_text())
             self.assertEqual(req["monte_carlo"], {"n": n, "seed": 20260916, "vary": "mismatch"})
+
+    # -- the klt sim port bench (DR-0002 Row 4a, issue #61) ---------------------
+
+    def test_qkick_request_is_the_klt_port_bench(self):
+        for variant, grid in (("nominal", False), ("pvt", True)):
+            req = json.loads((REPO / PEX / f"requests/{QKICK}.{variant}.json").read_text())
+            bench = benches.KICKBACK
+            self.assertEqual(req["measurements"], [m.request_entry() for m in bench.measurements])
+            self.assertEqual((req["analysis"], req["models"], req["options"]["timeout_s"]),
+                             (bench.analysis, benches.MODELS, bench.timeout_s))
+            self.assertEqual(req["netlist"], f"../dut/tb_{QKICK}.sp")
+            self.assertEqual(req["corners"]["params"], {"vdd_val": [1.2] if not grid else [1.08, 1.2, 1.32]})
+        limits = {m["name"]: m["limits"] for m in req["measurements"] if "limits" in m}
+        self.assertEqual(limits["qkick_fc"], {"max": 25.0})  # the DR-0002 Target, as the port encodes it
+
+    def test_qkick_body_is_the_port_circuit_behind_one_include(self):
+        lines = (REPO / QKICK_BODY).read_text().splitlines()
+        circuit = [l for l in (REPO / QKICK_CIRCUIT).read_text().splitlines()
+                   if l.strip() and not l.lstrip().startswith("*")]
+        self.assertEqual([l for l in lines if l.lower().startswith(".include")],
+                         [".include comparator.schematic.sp"])
+        self.assertIn("x1 clk dout doutb ibias vdd vinn vinp vss comparator", lines)
+        # every element line of the port, verbatim except the supply source
+        swapped = [l for l in circuit if l != "vsup vdd 0 dc 1.2"]
+        self.assertEqual([l for l in lines if l in swapped], swapped)
+        self.assertIn("vsup vdd 0 dc {vdd_val}", lines)
+        self.assertNotIn("vsup vdd 0 dc 1.2", lines)
+        for card in ("vkp  apa apa_pin dc 0", "vkn  ana ana_pin dc 0", "Bqp  0 qp i = 'i(vkp)'",
+                     "Cqp  qp 0 1p", "Bqn  0 qn i = 'i(vkn)'", "Btchk tcheck 0 v = 'temper'"):
+            self.assertIn(card, lines)
+
+    def test_qkick_request_follows_the_port_bench_definition(self):
+        self.edit("sim/kltsim/benches.py", 'Meas("qkick_fc", ".meas tran qkick_fc param=\'max(qkick_p_fc,qkick_n_fc)\'", "fC", {"max": 25.0}, "spec")',
+                  'Meas("qkick_fc", ".meas tran qkick_fc param=\'max(qkick_p_fc,qkick_n_fc)\'", "fC", {"max": 30.0}, "spec")')
+        self.assert_stale("make_requests.py", f"{PEX}/requests/{QKICK}.nominal.json",
+                          f"{PEX}/requests/{QKICK}.pvt.json")
+        self.assert_fresh("make_testbenches.py")  # a measurement is not the circuit
+
+    def test_qkick_body_follows_the_port_circuit(self):
+        self.edit(QKICK_CIRCUIT, "Rqp  qp 0 1e9", "Rqp  qp 0 1e10")
+        self.assert_stale("make_testbenches.py", QKICK_BODY)
+        self.assert_fresh("make_requests.py")  # the circuit is not the request
+
+    def test_qkick_circuit_supply_must_be_the_one_swept_source(self):
+        # klt sim alters `vsup`; the klt-pex requests sweep a vdd_val param instead, so the
+        # generator refuses a circuit whose supply source it cannot re-point.
+        self.edit(QKICK_CIRCUIT, "vsup vdd 0 dc 1.2", "vsupx vdd 0 dc 1.2")
+        res = self.run_gen("make_testbenches.py", "--check")
+        self.assertNotEqual(res.returncode, 0)
+        self.assertIn("expected exactly one `vsup ... dc <value>` line, found 0", res.stderr)
 
     def test_hand_edited_pvt_request_is_stale(self):
         self.edit(f"{PEX}/requests/regeneration.pvt.json", "125", "85")

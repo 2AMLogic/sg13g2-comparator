@@ -28,7 +28,8 @@ is recorded separately for the 45-point PVT grid
 netlist the decision time at 50 mV overdrive is over its Target at 43 corners of
 the grid and has no value at 0.1 mV overdrive, so that item of the ladder stays
 unmet; the offset 3 sigma and the kickback residue are within their Targets at
-every point, and the input-referred noise row and the average power are not
+every point, the kickback charge measured directly is over its Target at 41
+corners, and the input-referred noise row and the average power are not
 established there. The gap to T1 is graded, not hand-read:
 [issue #3](https://github.com/2AMLogic/sg13g2-comparator/issues/3) tracks it as a
 `klt signoff` manifest with a frozen tier-verdict report, re-graded on every CI

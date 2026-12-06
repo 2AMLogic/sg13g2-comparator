@@ -60,10 +60,14 @@ as of 2026-12-06:
   at 15 of 45 points because a rung saturates
   (`reports/mc-grid.20261206.md`).
 - Row 4b (kickback residue) is **within its Target and its Stretch at 45 of 45
-  points** (3.18 to 16.44 µV against 100 and 30 µV); the charge clause is not
-  certified on either leg. Row 5b (power) is not established: the request
-  carries no `p_avg`, and the static part alone is above the Stretch at every
-  point (`reports/row45-grid.pvt.20261206.md`).
+  points** (3.18 to 16.44 µV against 100 and 30 µV). Row 4a (charge), measured
+  directly with the klt-port bench through `klt pex`, is **over its Target at
+  41 of 45 points on the extracted netlist** (23.86 to 31.56 fC/side against
+  25; the schematic leg reproduces DR-0003's 39 of 45; the extracted netlist
+  injects more than the schematic at 44 of 45 points)
+  (`reports/row4a-qkick.pvt.20261206.md`). Row 5b (power) is not established:
+  the request carries no `p_avg`, and the static part alone is above the
+  Stretch at every point (`reports/row45-grid.pvt.20261206.md`).
 
 Common-mode range: no row is ratified. The draft DR-0004 (PR
 [#166](https://github.com/2AMLogic/sg13g2-comparator/pull/166)) proposes a
@@ -84,7 +88,11 @@ Nothing below is approved for building today; see "Blocked and waiting".
    Done when a new labelled supplement under
    `sim/comparator-kickback-cm-band/campaigns/` records, for both rejects and
    the nominal control, whether the decision gate passes once the floating
-   network starts at its programmed differential. No issue yet (seed 1).
+   network starts at its programmed differential. The same class of artifact
+   shows on the schematic leg of the klt-port kickback body at sf / -40 C /
+   1.20 V (`sim/comparator-pex/reports/20261206-issue61-qkick.md`, finding
+   3), where the 2026-10-09 record already carried a `nonconvergence`
+   diagnostic. No issue yet (seed 1).
 3. **Move the klt pin from 0.8.0 to the release the batch runner accepts.** The
    #405 probe records that the 0.9.0 runner refuses the 0.8.0 client. Done when
    `scripts/check_klt_pin.py` and `scripts/check_signoff_report.py` pass on the
@@ -100,11 +108,12 @@ Nothing below is approved for building today; see "Blocked and waiting".
   Done when a decision record or a new issue names the path: a layout change,
   a device-representation study beyond the one-corner attribution, or a spec
   record. No issue yet.
-- **Measure the kickback charge directly on the extracted netlist** (#61): the
-  committed `klt pex` request derives from the harness bench, which emits no
-  Q_kick, so Row 4a is not certified there. Done when the klt-port kickback
-  bench, the one with the validated Q_kick instrument, has a `klt pex` record
-  at 45 corners and a report states Row 4a on the extracted netlist. No issue
+- **Decide what the post-layout kickback charge means for Row 4** (#61): the
+  klt-port kickback bench now has a `klt pex` record at 45 corners and
+  `reports/row4a-qkick.pvt.20261206.md` states Row 4a on the extracted
+  netlist, NOT MET at 41 of 45 points against the schematic's 39, the binding
+  point unchanged at ff / 125 C / 1.32 V. Done when DR-0003's
+  relax-versus-redesign hold is revisited with that record named. No issue
   yet.
 - **Bring the Row 1 grid to one client and one seed scope** (#61): 11 of 45
   offset points keep development-client records, and every Monte Carlo record
