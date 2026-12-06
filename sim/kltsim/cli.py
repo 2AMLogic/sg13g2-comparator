@@ -644,6 +644,25 @@ def _submit_with_retry(request: Path, out_dir: Path, tag: str, args,
     return code
 
 
+def add_submit_args(parser, retry_refused: int = 0, *, force_flag: bool = False) -> None:
+    """The shared ``--retry-refused`` / ``--retry-wait`` flags of a subcommand
+    that submits through ``_submit_with_retry`` (issue #625), plus the
+    ``force`` attribute ``_submit`` reads: ``retry_refused`` is the
+    ``--retry-refused`` default (the memory campaign runs ``--parallel 3`` and
+    retries by default). ``force`` is pinned off unless ``force_flag`` is True,
+    which adds the hidden ``--force`` scratch override (``argparse.SUPPRESS``:
+    never in ``--help``). A driver whose own preflight already refuses an
+    existing envelope leaves it pinned: there ``--force`` could only bypass
+    ``_submit``'s append-only guard, which the memory workers rely on for an
+    envelope that appears after planning (issue #601)."""
+    parser.add_argument("--retry-refused", type=int, default=retry_refused)
+    parser.add_argument("--retry-wait", type=int, default=120)
+    if force_flag:
+        parser.add_argument("--force", action="store_true", help=argparse.SUPPRESS)
+    else:
+        parser.set_defaults(force=False)
+
+
 def run_local_smoke(req: dict, work: Path, klt: str) -> int:
     """Write ``req`` under ``work``, run it once with ``klt sim --backend local``,
     keep the envelope, and print one ``corner_id status {measurements}`` line

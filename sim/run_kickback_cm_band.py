@@ -350,9 +350,8 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--condition", required=True, choices=names)
     r.add_argument("--skip-existing", action="store_true")
     r.add_argument("--klt", default=default_klt)
-    r.add_argument("--retry-refused", type=int, default=0)
-    r.add_argument("--retry-wait", type=int, default=120)
-    r.set_defaults(func=cmd_run, force=False)
+    kcli.add_submit_args(r)
+    r.set_defaults(func=cmd_run)
 
     s = sub.add_parser("smoke")
     s.add_argument("--condition", required=True, choices=names)
@@ -381,9 +380,8 @@ def main(argv: list[str] | None = None) -> int:
     pr.add_argument("--arm", required=True, choices=list(kb.ALL_PROBE_ARMS))
     pr.add_argument("--skip-existing", action="store_true")
     pr.add_argument("--klt", default=default_klt)
-    pr.add_argument("--retry-refused", type=int, default=0)
-    pr.add_argument("--retry-wait", type=int, default=120)
-    pr.set_defaults(func=cmd_probe_run, force=False)
+    kcli.add_submit_args(pr)
+    pr.set_defaults(func=cmd_probe_run)
 
     pc = sub.add_parser("probe-compare")
     pc.add_argument("--series", required=True)
@@ -407,12 +405,11 @@ def main(argv: list[str] | None = None) -> int:
     sr.add_argument("--root", type=Path, default=None, help="as sf-build --root")
     sr.add_argument("--skip-existing", action="store_true")
     sr.add_argument("--klt", default=default_klt)
-    sr.add_argument("--retry-refused", type=int, default=0)
-    sr.add_argument("--retry-wait", type=int, default=120)
+    kcli.add_submit_args(sr)
     sr.add_argument("--capacity-wait-s", type=int, default=kip.CAPACITY_WAIT_S,
                     help="passed to klt sim as --wait-for-capacity (the request also carries "
                          "batch.capacity_wait_s)")
-    sr.set_defaults(func=cmd_sf_run, force=False)
+    sr.set_defaults(func=cmd_sf_run)
 
     sc = sub.add_parser("sf-compare", help="issue #578: offline comparison of the series "
                         "against the #165 nominal result at the same point")
