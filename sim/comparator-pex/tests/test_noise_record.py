@@ -171,6 +171,15 @@ class CommittedGrid(unittest.TestCase):
         for key in ("sigma_mv", "theta_mv"):
             self.assertAlmostEqual(recorded[key], recomputed[key], places=9)
 
+    def assert_fit_equal(self, recorded, recomputed):
+        """Same libm-tolerance rule as the two-rung slope: floats to 1e-9 mV, everything else exact."""
+        self.assertEqual(recorded.keys(), recomputed.keys())
+        for key, value in recorded.items():
+            if key in ("sigma_mv", "theta_mv"):
+                self.assertAlmostEqual(value, recomputed[key], places=9, msg=key)
+            else:
+                self.assertEqual(value, recomputed[key], key)
+
     def test_45_points_in_one_job_per_side_with_the_released_client(self):
         seen = set()
         for path in GRID:
@@ -190,8 +199,8 @@ class CommittedGrid(unittest.TestCase):
                 self.assertEqual(d["trials"][side]["n"], d["n_compared"])
                 self.assertGreaterEqual(d["trials"][side]["distinct"], d["n_compared"] - 5)
                 self.assertEqual(d["trials"][side]["distinct"] + d["trials"][side]["repeated"], d["n_compared"])
-                self.assertEqual(d["fit"][side], mnr.fit_of(d["counts"][side]))
-                self.assertEqual(d["fit_distinct"][side], mnr.fit_of(d["counts_distinct"][side]))
+                self.assert_fit_equal(d["fit"][side], mnr.fit_of(d["counts"][side]))
+                self.assert_fit_equal(d["fit_distinct"][side], mnr.fit_of(d["counts_distinct"][side]))
                 self.assert_two_rung_equal(d["two_rung"][side], mnr.two_rung_slope(d["counts"][side]))
                 self.assertEqual(d["errored_schematic_samples"], [])
                 self.assertEqual(len(d["provenance"]["fleet"][side]["job_ids"]), 1)
