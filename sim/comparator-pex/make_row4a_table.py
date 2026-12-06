@@ -78,6 +78,22 @@ REMOTE = ("job_id", "provider", "instance_type", "availability_zone", "lifecycle
           "client_submitted_at", "client_status_terminal_at")
 
 
+def envelope(source):
+    """(the envelope at `source`, its `model_mismatch`), once it is one complete comparison: `delta[]` rows, no
+    unfinished leg or netlist mismatch, and a model mismatch that is absent or `count_only`, the device counts that
+    differ between the two netlists. Anything else is refused; Row 5b reads its envelope through here too."""
+    env = load(source)
+    if not isinstance(env, dict) or not isinstance(env.get("delta"), list) or not env["delta"]:
+        raise ValueError("envelope has no delta[] rows")
+    if any(env.get(k) for k in ("unfinished", "backend_failure", "pin_count_mismatch", "pin_order_mismatch",
+                                "flat_dut_mismatch")):
+        raise ValueError("envelope has an unfinished leg or a netlist mismatch: not evidence of a comparison")
+    mm = env.get("model_mismatch") or {}
+    if mm.get("kind") not in (None, "count_only"):
+        raise ValueError(f"model_mismatch {mm.get('kind')!r}: the two legs do not instantiate the same models")
+    return env, mm
+
+
 def gather(env):
     """`({measurement: {corner_id: row}}, request prefix)` over delta[]: one request's rows, named as the
     request names them (klt prefixes the names with the request's stem only in a multi-request run)."""
@@ -359,15 +375,7 @@ def jobs(env):
 
 
 def build(source):
-    env = load(source)
-    if not isinstance(env, dict) or not isinstance(env.get("delta"), list) or not env["delta"]:
-        raise ValueError("envelope has no delta[] rows")
-    if any(env.get(k) for k in ("unfinished", "backend_failure", "pin_count_mismatch", "pin_order_mismatch",
-                                "flat_dut_mismatch")):
-        raise ValueError("envelope has an unfinished leg or a netlist mismatch: not evidence of a comparison")
-    mm = env.get("model_mismatch") or {}
-    if mm.get("kind") not in (None, "count_only"):
-        raise ValueError(f"model_mismatch {mm.get('kind')!r}: the two legs do not instantiate the same models")
+    env, mm = envelope(source)
     tb = env["testbenches"][0]
     rows, prefix = gather(env)
     names = tb["measurement_names"]

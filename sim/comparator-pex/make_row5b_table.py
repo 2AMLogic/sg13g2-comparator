@@ -51,7 +51,7 @@ sys.dont_write_bytecode = True  # --check must leave the tree untouched
 sys.path.insert(0, str(HERE))  # also under `python3 -I`
 from make_delta_table import canonical, load  # noqa: E402
 from make_mc_grid import bound_verdict  # noqa: E402
-from make_row4a_table import gather, jobs, points  # noqa: E402
+from make_row4a_table import envelope, gather, jobs, points  # noqa: E402
 from make_row45_table import split  # noqa: E402
 
 ROOT = HERE.parents[1]
@@ -383,15 +383,7 @@ def diagnostics(pts):
 
 
 def build(source):
-    env = load(source)
-    if not isinstance(env, dict) or not isinstance(env.get("delta"), list) or not env["delta"]:
-        raise ValueError("envelope has no delta[] rows")
-    if any(env.get(k) for k in ("unfinished", "backend_failure", "pin_count_mismatch", "pin_order_mismatch",
-                                "flat_dut_mismatch")):
-        raise ValueError("envelope has an unfinished leg or a netlist mismatch: not evidence of a comparison")
-    mm = env.get("model_mismatch") or {}
-    if mm.get("kind") not in (None, "count_only"):
-        raise ValueError(f"model_mismatch {mm.get('kind')!r}: the two legs do not instantiate the same models")
+    env, mm = envelope(source)
     tb = env["testbenches"][0]
     rows, prefix = gather(env)
     names = tb["measurement_names"]
