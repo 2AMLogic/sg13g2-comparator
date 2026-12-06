@@ -165,7 +165,16 @@ row:
   `sim/comparator-pex/reports/row45-grid.pvt.20261206.md` states Rows 4 and 5
   from its node rows: the kickback residue is within its Target and its
   Stretch at 45 of 45 points, the charge clause is not certified on either
-  leg, and the average power is not established. None of this moves the
+  leg from that envelope, and the average power is not established. The
+  charge is stated directly since the same day
+  (`sim/comparator-pex/reports/row4a-qkick.pvt.20261206.md`: the klt sim
+  port bench with the validated Q_kick instrument, run through `klt pex` on
+  the batch fleet by the pinned build; its envelopes are in the artifact
+  store under
+  `manifests/artifacts/comparator-pex-20261206-issue61-qkick.manifest.json`,
+  not in git): **NOT MET at 41 of 45 corners on the extracted netlist**,
+  23.86 to 31.56 fC/side against 25, the schematic leg of the same envelope
+  reproducing DR-0003's 39 of 45. None of this moves the
   item's grade, which only a passing `klt pex` report can. Nothing ran
   locally. `sim/comparator-pex/tests/test_item7_citation.py`
   holds the citation to this contract without `klt`: the pin equals the
