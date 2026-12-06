@@ -58,7 +58,9 @@ as of 2026-12-06:
   extracted minus schematic, that is negative at every point (mean -0.91 mV).
   Row 2 (noise) is **not established**: the designated statistic has no value
   at 15 of 45 points because a rung saturates
-  (`reports/mc-grid.20261206.md`).
+  (`reports/mc-grid.20261206-b.md`, which reads one client at all 45 offset
+  points since the 11 development-client points were re-measured with the
+  released client, each its earlier record value for value).
 - Row 4b (kickback residue) is **within its Target and its Stretch at 45 of 45
   points** (3.18 to 16.44 µV against 100 and 30 µV). Row 4a (charge), measured
   directly with the klt-port bench through `klt pex`, is **over its Target at
@@ -118,12 +120,14 @@ Nothing below is approved for building today; see "Blocked and waiting".
   point unchanged at ff / 125 C / 1.32 V. Done when DR-0003's
   relax-versus-redesign hold is revisited with that record named. No issue
   yet.
-- **Bring the Row 1 grid to one client and one seed scope** (#61): 11 of 45
-  offset points keep development-client records, and every Monte Carlo record
-  uses klt's default `per_corner` seed scope, so `seed` alone does not
-  reproduce a record. Done when a maintainer states the seed scope for the
-  generated requests and the grid statement lists one client for all 45
-  points. No issue yet.
+- **State the seed scope for the generated Monte Carlo requests** (#61): the
+  Row 1 grid has read one client at all 45 points since 2026-12-06 (the 11
+  points that kept development-client records were re-measured with the
+  released client and each equals its earlier record value for value,
+  `sim/comparator-pex/reports/20261206-issue61-offsetmc.md`), but every
+  Monte Carlo record uses klt's default `per_corner` seed scope, so `seed`
+  alone does not reproduce a record. Done when a maintainer states the seed
+  scope for the generated requests. No issue yet.
 - **Revise DR-0004's evidence table** on PR #166 once Now item 2 settles the two
   residue cells. The window narrows or stays unratified; it never widens.
 - **Bias and latch-device study inside the DR-0001 topology** for the noise

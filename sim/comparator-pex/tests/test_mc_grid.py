@@ -15,9 +15,9 @@ sys.path.insert(0, str(REPO / "sim"))
 import make_mc_grid as mg  # noqa: E402
 from kltsim import grade  # noqa: E402
 
-ROLLUP = PEX / "reports/mc-rollup.20261206.json"
+ROLLUP = PEX / "reports/mc-rollup.20261206-b.json"
 # Latest grid statement. Nothing earlier is re-checked; `sim/` is append-only.
-STEM = PEX / "reports/mc-grid.20261206"
+STEM = PEX / "reports/mc-grid.20261206-b"
 
 
 def rungs(hp, n, hm=None, hz=None):
@@ -85,7 +85,8 @@ class Committed(unittest.TestCase):
         self.assertEqual((p["points_negative"], p["points_positive"]), (45, 0))
         self.assertEqual(p["points_beyond_two_standard_errors"], 3)
         self.assertTrue(all(e["paired_shift_mv"] < 0 for e in self.o["points"]))
-        self.assertEqual(sum(v for k, v in self.o["clients"].items() if k.startswith("released")), 34)
+        self.assertEqual(self.o["clients"], {"released 0.9.2": 45})  # one client at every point since 2026-12-06
+        self.assertEqual(self.o["seed_scope"], {"per_corner": 45})
         self.assertEqual(self.o["seeds"], ["20260916"])
 
     def test_row2_statistic_is_the_graders(self):
