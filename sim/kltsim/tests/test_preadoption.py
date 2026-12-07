@@ -9,6 +9,7 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -108,6 +109,12 @@ class Compare(unittest.TestCase):
                    "interval_method": {}}
             archived = {"worst_point": "tt_125c_1.08v", "worst_mv": 13.93, "target_verdict": "PASS",
                         "points_valid": 45}
+            # Older decision reports used the CLI flag order as the ratio direction.
+            decision["comparison"]["widths"] = ["w8", "w12"]
+            decision["comparison"]["qualified_max_ratio"]["row4a"] = 20.0 / 30.0
+            for point in decision["comparison"]["per_point"]:
+                point["row4a"]["ratio"] = 1 / point["row4a"]["ratio"]
+            population["populations"][0]["per_draw_yield"]["ci_low"] = 0.9654
             n = pa.compare(decision, population, ref, archived)
             k = n["kickback"]
             self.assertEqual(k["widths"]["w12"]["row4a"]["verdict"], "MET")
@@ -123,16 +130,24 @@ class Compare(unittest.TestCase):
             self.assertEqual(o["corners_simultaneous_bound_at_or_above_target"],
                              [to.GRID_LABELS[40]])  # sigma 4.8 at N = 200 clears 15 mV simultaneously
             self.assertEqual(o["non_normal_corners"], 1)
+            self.assertEqual(o["per_draw_yield_ci_low_min"], 0.9654)
+            self.assertEqual(k["per_corner_charge_ratio_range"], [1.0, 1.5])
             self.assertAlmostEqual(n["archived_n60_point_at_n200"],
                                    next(r for r in population["populations"]
                                         if r["point"] == "tt_125c_1.08v")["corrected_3sigma_mv"])
             md = pa.render_markdown(n)
             for needle in ("issue #634", "nothing here is ratified", "**NOT MET** (1 corners over)",
-                           "**MET** (0 corners over)", "within 10.000 fC",
+                           "**MET** (0 corners over)", "10.000 fC",
                            "**INCOMPLETE** (44/45 valid points)", "PASS (45/45 valid, its committed grade)",
-                           "one corner is short of 200 usable draws", "13.93 mV at `tt_125c_1.08v`",
-                           f"`{to.GRID_LABELS[40]}`", "Does not establish", "read only"):
+                           "13.93 mV at `tt_125c_1.08v`",
+                           f"`{to.GRID_LABELS[40]}`", "read only"):
                 self.assertIn(needle, md)
+            self.assertIn("| Row 4b residue: qualified coverage | 44/45 | 45/45 |", md)
+            self.assertIn("1/45 (A2*", md)
+            self.assertIn("0.9654", md)
+            for false_claim in ("below the 25 fC Target at all 45 corners", "at every corner of both widths",
+                                "zero draws outside", "every corner fails", "without moving the charge"):
+                self.assertNotIn(false_claim, md)
             with self.assertRaises(pa.ComparisonError):
                 pa.compare({"widths": {"w12": decision["widths"]["w12"]}}, population, ref, archived)
 
@@ -155,6 +170,12 @@ class Compare(unittest.TestCase):
             self.assertEqual(saved["schema"], pa.SCHEMA)
             self.assertEqual(saved["source_campaign_dir"],
                              "sim/klt-corner-verification/campaigns")
+            links = re.findall(r"\[`[^`]+`\]\(([^)]+)\)", (out / f"{pa.NOTE_STEM}.md").read_text())
+            self.assertEqual([(out / link).resolve() for link in links], [
+                tk.build_mod.EXPERIMENT_DIR / "campaigns" / "c.md",
+                tk.build_mod.EXPERIMENT_DIR / "campaigns" / "y.md",
+                root / yield_reports.OUT_ROOT / "y" / "population-report.md",
+            ])
             (out / f"{pa.NOTE_STEM}.md").write_text("edited\n", encoding="utf-8")
             with contextlib.redirect_stderr(io.StringIO()):
                 self.assertEqual(rpa.main(argv), 1)  # never overwritten

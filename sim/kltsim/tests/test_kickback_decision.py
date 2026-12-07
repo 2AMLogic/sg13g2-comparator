@@ -372,9 +372,11 @@ class Report(unittest.TestCase):
     def test_report_over_a_materialized_campaign(self):
         bad = {kd.point_label(GRID[5]): {"c_vd_strobe": 1.8e-3}}
         over = {kd.point_label(GRID[40]): {"qkick_fc": 30.0, "qkick_p_fc": 30.0}}
+        warning = {"code": "nonconvergence", "severity": "warning", "message": "gmin stepping failed"}
         with tempfile.TemporaryDirectory() as td:
             campaign = materialize(Path(td), {
-                "w12": envelope("w12", [corner(k, bad.get(kd.point_label(k))) for k in GRID]),
+                "w12": envelope("w12", [corner(k, bad.get(kd.point_label(k)),
+                                               diagnostics=[warning] if k == GRID[5] else []) for k in GRID]),
                 "w8": envelope("w8", [corner(k, over.get(kd.point_label(k))) for k in GRID]),
             })
             with mock.patch.object(kd, "archived_context", lambda name: {
@@ -394,6 +396,8 @@ class Report(unittest.TestCase):
             self.assertEqual(w12["input_sha256"]["body"],
                              build_mod.sha256_bytes(kd.expected_body("w12").encode()))
             md = kd.render_markdown(res)
+            self.assertIn("Convergence diagnostics", md)
+            self.assertNotIn("which these corners all met", md)
             for needle in ("issue #634", "`w12`", "`w8`", "INCOMPLETE (44/45 qualified)",
                            "NOT MET", "Qualification rules", "branch-c differential at the 30 ns strobe",
                            kd.point_label(GRID[5])):
@@ -472,6 +476,40 @@ class Runner(unittest.TestCase):
             with contextlib.redirect_stderr(err):
                 self.assertEqual(rkd.main(argv), 1)
             self.assertIn("append-only", err.getvalue())
+
+    def test_report_cli_with_a_missing_corner_in_either_width_order(self):
+        missing = "sf_125c_1.32v"
+        w8_values = {"qkick_fc": 30.0, "qkick_p_fc": 30.0, "kick_sigdep_uv": 19.0}
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            campaign = materialize(root, {
+                "w12": envelope("w12", [corner(k) for k in GRID]),
+                "w8": envelope("w8", [corner(k, w8_values) for k in GRID if kd.point_label(k) != missing]),
+            })
+            argv = ["report", "--campaign", campaign.name, "--root", str(root)]
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                for first, second in (("w8", "w12"), ("w12", "w8")):
+                    with self.subTest(first=first):
+                        # A missing grid point signals a problem after publishing both reports.
+                        self.assertEqual(rkd.main(argv + ["--width", first, "--width", second]), 1)
+                        result = json.loads((campaign / "decision-report.json").read_text())
+                        md = (campaign / "decision-report.md").read_text()
+                        w12, w8 = (result["widths"][key]["summary"] for key in ("w12", "w8"))
+                        self.assertEqual([w12[row]["coverage"] for row in kd.ROWS], ["45/45", "45/45"])
+                        self.assertEqual([w8[row]["coverage"] for row in kd.ROWS], ["44/45", "44/45"])
+                        self.assertIn(f"| `{missing}` | grid point not in the envelope |", md)
+                        self.assertIn(f"| `{missing}` | 20 / 20 | 0 / 30.9 ns |", md)
+                        self.assertIn(" | UNQUALIFIED | - / - ns |", md)
+                        self.assertIn(" | - / - | - / - | - / - | UNQUALIFIED |", md)
+                        self.assertIn("| Row 4a driven-pin charge | 20 | 30 | 1.5 |", md)
+                        self.assertIn("| Row 4b floating-input residue | 9.5 | 19 | 2 |", md)
+                        cells = [line.split(" | ") for line in md.splitlines()
+                                 if line.startswith(f"| `{kd.point_label(GRID[1])}` |")]
+                        self.assertEqual((cells[0][1], cells[0][4], cells[0][-1]), ("20 / 20", "30 / 20", "1.5 |"))
+                        self.assertEqual((cells[1][4], cells[1][-1]), ("9.5", "19 |"))
+                        self.assertEqual(result["comparison"]["qualified_max_ratio"], {"row4a": 1.5, "row4b": 2})
+                        self.assertNotIn("every corner of both arms reported a measurement", md)
+                        self.assertEqual(rkd.main(argv + ["--width", first, "--width", second, "--check"]), 0)
 
     def test_report_cli(self):
         with tempfile.TemporaryDirectory() as td:

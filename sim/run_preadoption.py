@@ -36,7 +36,7 @@ def cmd_compare(args) -> int:
     except (preadoption.ComparisonError, OSError, ValueError, KeyError, TypeError) as exc:
         print(f"compare: {exc}", file=sys.stderr)
         return 2
-    md = preadoption.render_markdown(result)
+    md = preadoption.render_markdown(result, args.report_dir)
     rc = kcli.publish_report_pair("compare", args, source, preadoption.NOTE_STEM, result, md,
                                   "campaign")
     if rc or args.check:

@@ -26,10 +26,12 @@ reports already graded.
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 from . import build as build_mod
 from . import edge_offset
+from . import kickback_decision
 from . import yield_reports
 
 ISSUE = 634
@@ -137,10 +139,11 @@ def compare(decision: dict, population: dict, reference: dict, archived: dict | 
             "row4b": {k: s["row4b"][k] for k in ("coverage", "points_qualified", "min", "max", "max_at",
                                                   "verdict", "invalid", "stretch_verdict")},
         }
-    cmp_ = decision.get("comparison") or {}
+    # Recompute from the named arms: older reports could store the reciprocal
+    # when the user selected w8 first.
+    cmp_ = kickback_decision.compare_widths(widths)
     ratios = [r["row4a"]["ratio"] for r in cmp_.get("per_point", []) if r["row4a"]["ratio"] is not None]
-    # the largest gap between a qualified charge and the archived uninitialized
-    # value of the same width and corner (the init block must not move the charge)
+    # Largest observed change from the archived charge at the same width and corner.
     deltas = []
     for name, w in widths.items():
         archived_points = (w.get("archived_uninitialized") or {}).get("points") or {}
@@ -173,7 +176,8 @@ def compare(decision: dict, population: dict, reference: dict, archived: dict | 
             key=lambda p: -next(r["corrected_3sigma_upper_simultaneous_mv"] for r in pops if r["point"] == p)),
         "per_draw_yield_min": min(r["per_draw_yield"]["empirical"] for r in pops
                                   if r["per_draw_yield"]["empirical"] is not None),
-        "per_draw_yield_ci_low_max_n": max((r["per_draw_yield"]["ci_low"] for r in pops), default=None),
+        "per_draw_yield_ci_low_min": min((r["per_draw_yield"]["ci_low"] for r in pops
+                                          if r["per_draw_yield"]["ci_low"] is not None), default=None),
         "non_normal_corners": v["non_normal_corners"],
         "anderson_darling_statistic_range": [min(r["distribution"]["statistic"] for r in pops),
                                              max(r["distribution"]["statistic"] for r in pops)],
@@ -212,14 +216,18 @@ def note(decision_report: Path, population_report: Path, repo_root: Path | None 
                    reference_bounds(repo_root), archived_w8_n60(repo_root))
 
 
-def render_markdown(n: dict) -> str:
+def render_markdown(n: dict, report_dir: Path | None = None) -> str:
     k, off, ref = n["kickback"], n["offset"], n["offset_reference_12um"]
     w12, w8 = k["widths"]["w12"], k["widths"]["w8"]
     a12, a8, b12, b8 = w12["row4a"], w8["row4a"], w12["row4b"], w8["row4b"]
     s, c = off["interval_method"], off["confidence"]
     over = off["corners_simultaneous_bound_at_or_above_target"]
-    where = " / ".join(sorted({p.split("_", 1)[1].replace("c_", " C / ").replace("v", " V")
-                               for p in over} or {"-"}))
+    campaigns = build_mod.EXPERIMENT_DIR / "campaigns"
+    report_dir = report_dir or campaigns
+    kickback_link = os.path.relpath(campaigns / f"{k['campaign']}.md", report_dir)
+    offset_link = os.path.relpath(campaigns / f"{off['campaign']}.md", report_dir)
+    population_link = os.path.relpath(build_mod.REPO_ROOT / off["yield_campaign"] / "population-report.md",
+                                      report_dir)
     out = [
         f"# DR-0033 pre-adoption comparison: the 8 um against the 12 um input pair (issue #{ISSUE})",
         "",
@@ -263,10 +271,9 @@ def render_markdown(n: dict) -> str:
         f"{_f((k['per_corner_charge_ratio_range'] or [None])[0], 3)} .. "
         f"{_f((k['per_corner_charge_ratio_range'] or [None, None])[1], 3)} over the "
         f"{(k['corners_both_qualified'] or {}).get('row4a', 0)} corners qualified on both widths. "
-        "The qualified charges agree with the archived uninitialized grids of the same width to "
-        f"within {_f(k['max_abs_delta_to_archived_fc'], 3)} fC at every one of the "
-        f"{k['corners_compared_to_archived']} qualified corner-rows, so the initialization phase "
-        "adds the decision evidence without moving the charge. Stretch (<= 8 fC): 12 um "
+        f"The maximum absolute change from the archived charge at the same width and corner was "
+        f"{_f(k['max_abs_delta_to_archived_fc'], 3)} fC across {k['corners_compared_to_archived']} "
+        "matched measurements. Stretch (<= 8 fC): 12 um "
         f"{a12['stretch_verdict']}, 8 um {a8['stretch_verdict']}.", "",
         "## Offset: the 8 um pair at N = 200 against the 15 mV Row 1 Target", "",
         f"{off['n_per_point']} mismatch draws per corner at base seed 20260916 on the 8 um pair "
@@ -300,9 +307,9 @@ def render_markdown(n: dict) -> str:
         f"| corners with simultaneous bound below 15 mV | "
         f"{off['corners_simultaneous_bound_below_target']}/{off['corners']} | "
         f"{ref['corners_simultaneous_bound_below_target']}/{ref['corners']} |",
-        f"| empirical yield, draws inside +/-15 mV | {off['per_draw_yield_min']:.4f} at every corner "
-        f"(Clopper-Pearson lower bound >= {off['per_draw_yield_ci_low_max_n']:.4f}) | "
-        f"{ref['min_per_draw_yield']:.4f} at every corner |",
+        f"| minimum empirical yield across corners, draws inside +/-15 mV | {off['per_draw_yield_min']:.4f} "
+        f"(minimum reported Clopper-Pearson lower endpoint {_f(off['per_draw_yield_ci_low_min'], 4)}) | "
+        f"{ref['min_per_draw_yield']:.4f} |",
         f"| `klt yield` sample size / over-limit control | sufficient {off['sample_size_sufficient']}/{off['corners']}, "
         f"detected {off['control_detected']}/{off['corners']} | from its own report |",
         f"| corners the engine rejects as normal (Anderson-Darling, 5 %) | {off['non_normal_corners']}/{off['corners']} "
@@ -311,42 +318,28 @@ def render_markdown(n: dict) -> str:
         f"{ref['non_normal_corners']}/{ref['corners']} |",
         "",
         f"Interval method: statistic `{s['statistic']}`; upper bound `{s['upper_bound']}`. "
-        f"Assumptions: {s['assumptions']}. The simultaneous bound exceeds 15 mV at {len(over)} of the "
-        f"8 um corners ({', '.join(f'`{p}`' for p in over) or 'none'}), all at {where}, and at none of "
-        "the 12 um corners.", "",
+        f"Assumptions: {s['assumptions']}. At {c:.0%} simultaneous confidence, the upper bound "
+        f"reaches or exceeds 15 mV at {len(over)}/{off['corners']} corners of the 8 um pair "
+        f"({', '.join(f'`{p}`' for p in over) or 'none'}) and "
+        f"{len(ref['corners_simultaneous_bound_at_or_above_target'])}/{ref['corners']} corners of the "
+        "12 um pair. Where the engine rejects normality, these normal-model bounds are indicative.", "",
     ]
     a = n.get("offset_archived_n60")
     if a:
-        short = off["corners_short"]
         out += [f"At N = 60 the archived 8 um grade's worst point estimate was {a['worst_mv']:.2f} mV at "
-                f"`{a['worst_point']}` (verdict {a['target_verdict']}, {a['points_valid']}/45 valid); at "
-                f"N = 200 that corner reads {n['archived_n60_point_at_n200']:.3f} mV and the worst moves to "
-                f"`{off['range']['max']['point']}`. The ratified grade is {off['grader_target_verdict']} rather "
-                f"than PASS because {'one corner is' if len(short) == 1 else str(len(short)) + ' corners are'} "
-                f"short of {off['n_per_point']} usable draws; the worst valid point estimate is "
-                f"{off['binding']['margin']:.3f} mV under the Target.", ""]
+                f"`{a['worst_point']}` (verdict {a['target_verdict']}, {a['points_valid']}/45 valid). "
+                f"At N = 200 that corner reads {_f(n['archived_n60_point_at_n200'], 3)} mV. "
+                f"The worst valid point is `{off['range']['max']['point']}`.", ""]
     out += [
-        "## What this does and does not establish", "",
-        "- **Establishes**, at every corner of both widths: a charge integral paired with a demonstrated "
-        "fresh latch decision, and a residue on the programmed stimulus after a demonstrated decision. "
-        "The 8 um pair's worst decision-qualified charge is below the 25 fC Target at all 45 corners; "
-        f"the committed 12 um pair's is above it at {len(w12['row4a_corners_over_target'])}.",
-        "- **Establishes** for the 8 um pair at N = 200: a worst valid 3sigma point estimate below 15 mV, "
-        "zero draws outside +/-15 mV at any corner, and a per-corner 95 % bound below 15 mV everywhere.",
-        "- **Does not establish** that the 8 um pair's 3sigma offset is below 15 mV at every corner at "
-        f"95 % simultaneous confidence: the Bonferroni bound is above 15 mV at {len(over)} corners, where "
-        "the 12 um pair's is not.",
-        "- **Does not**: make the Row 1 grade PASS (one corner is short of 200 usable draws); make any "
-        "bound distribution-free (every corner fails the engine's normality test, so the bounds are "
-        "indicative, for both widths); address Row 2 noise, extracted (PEX) charge, `w10`, or the "
-        "adoption decision itself, which stays with the operator on PR #490.", "",
+        "Row 2 noise, extracted (PEX) charge and `w10` are outside these campaigns. "
+        "The adoption decision stays with the operator on PR #490.", "",
         "## Sources", "",
         f"- Kickback: [`sim/klt-corner-verification/campaigns/{k['campaign']}.md`]"
-        f"(../klt-corner-verification/campaigns/{k['campaign']}.md) (stored evidence: "
+        f"({kickback_link}) (stored evidence: "
         f"`manifests/artifacts/klt-corner-verification-{k['campaign']}.manifest.json`).",
         f"- Offset, 8 um: [`sim/klt-corner-verification/campaigns/{off['campaign']}.md`]"
-        f"(../klt-corner-verification/campaigns/{off['campaign']}.md) and "
-        f"[`{off['yield_campaign']}/population-report.md`](../{off['yield_campaign']}/population-report.md).",
+        f"({offset_link}) and "
+        f"[`{off['yield_campaign']}/population-report.md`]({population_link}).",
         f"- Offset reference, 12 um: the committed `{ref['source']}` and `{ref['yield_campaign']}` "
         "(issue #167), read only.",
     ]

@@ -661,7 +661,7 @@ def report(campaign_dir: Path, names: tuple[str, ...] = tuple(WIDTHS)) -> dict:
                  "campaign": campaign_dir.name, "source_campaign": _source_rel(campaign_dir),
                  "rules": RULES, "widths": {}, "problems": []}
     grid = expected_keys()
-    for name in names:
+    for name in sorted(set(names)):
         out_dir = campaign_dir / name
         env_path, inv_path = staged_run.pair(out_dir, TAG)
         if not env_path.is_file() or not inv_path.is_file():
@@ -705,39 +705,36 @@ def report(campaign_dir: Path, names: tuple[str, ...] = tuple(WIDTHS)) -> dict:
             "summary": {row: summarise(records, row) for row in ROWS},
             "archived_uninitialized": archived_context(name),
         }
-    done = [n for n in names if n in out["widths"]]
-    if len(done) == 2:
-        a, b = (out["widths"][n] for n in done)
-        per_point = []
-        for ra, rb in zip(a["corners"], b["corners"]):
-            row = {"point": ra["point"]}
-            for row_id in ROWS:
-                qa, qb = ra["rows"][row_id], rb["rows"][row_id]
-                both = qa["qualified"] and qb["qualified"]
-                row[row_id] = {
-                    "both_qualified": both,
-                    done[0]: qa["value"] if qa["qualified"] else None,
-                    done[1]: qb["value"] if qb["qualified"] else None,
-                    "ratio": (qb["value"] / qa["value"]) if both and qa["value"] else None,
-                }
-            per_point.append(row)
-        out["comparison"] = {
-            "widths": done,
-            "per_point": per_point,
-            "corners_both_qualified": {
-                row_id: sum(1 for r in per_point if r[row_id]["both_qualified"]) for row_id in ROWS},
-            "qualified_max": {
-                row_id: {n: out["widths"][n]["summary"][row_id]["max"] for n in done}
-                for row_id in ROWS},
-            "qualified_max_ratio": {
-                row_id: (out["widths"][done[1]]["summary"][row_id]["max"]
-                         / out["widths"][done[0]]["summary"][row_id]["max"]
-                         if all(out["widths"][n]["summary"][row_id]["max"] for n in done) else None)
-                for row_id in ROWS},
-        }
-    else:
-        out["comparison"] = None
+    widths = out["widths"]
+    out["comparison"] = compare_widths(widths) if "w12" in widths and "w8" in widths else None
     return out
+
+
+def compare_widths(widths: dict) -> dict:
+    """Compare qualified values at matching grid points, always 8 um over 12 um."""
+    per_point = []
+    for c12, c8 in zip(widths["w12"]["corners"], widths["w8"]["corners"]):
+        point = {"point": c12["point"]}
+        for row_id in ROWS:
+            r12, r8 = c12["rows"][row_id], c8["rows"][row_id]
+            v12 = r12["value"] if r12["qualified"] else None
+            v8 = r8["value"] if r8["qualified"] else None
+            point[row_id] = {"both_qualified": r12["qualified"] and r8["qualified"],
+                             "w12": v12, "w8": v8,
+                             "ratio": v8 / v12 if v8 is not None and v12 else None}
+        per_point.append(point)
+    maxima = {row: {name: widths[name]["summary"][row]["max"] for name in ("w12", "w8")}
+              for row in ROWS}
+    return {
+        "widths": ["w12", "w8"],
+        "per_point": per_point,
+        "corners_both_qualified": {
+            row: sum(p[row]["both_qualified"] for p in per_point) for row in ROWS},
+        "qualified_max": maxima,
+        "qualified_max_ratio": {
+            row: m["w8"] / m["w12"] if m["w8"] is not None and m["w12"] else None
+            for row, m in maxima.items()},
+    }
 
 
 # --------------------------------------------------------------------------- #
@@ -763,7 +760,8 @@ def _mark(ok) -> str:
 
 def render_markdown(res: dict) -> str:
     widths = res["widths"]
-    names = list(widths)
+    full_grid = set(widths) == set(WIDTHS) and all(
+        not summary["invalid"] for w in widths.values() for summary in w["summary"].values())
     o = [f"# Decision-qualified kickback on both input-pair widths (issue #{res['issue']})",
          "",
          "**Pre-adoption evidence for draft DR-0033 ([PR #490]"
@@ -772,9 +770,9 @@ def render_markdown(res: dict) -> str:
          "(<= 100 uV) are applied unchanged, and only at corners that qualify under the "
          "rules stated below. The 12 um pair is the committed `design/comparator.spice`; "
          "the 8 um arm applies exactly the archived issue #92 `XM1.w=8u XM2.w=8u` override "
-         "to the inlined DUT of the same bench (the schematic file is untouched). Both "
-         "grids ran in one campaign at the 20 uA bias and `dut_vcm`, with the same cards "
-         "and engine.",
+         "to the inlined DUT of the same bench (the schematic file is untouched). "
+         + ("Both grids ran in one campaign at the 20 uA bias and `dut_vcm`, with the same cards "
+            "and engine." if full_grid else "The bench uses the 20 uA bias and `dut_vcm`."),
          "",
          f"Campaign `{res['campaign']}`. Generated by `python3 sim/run_kickback_decision.py "
          "report`; do not edit.", "",
@@ -788,9 +786,10 @@ def render_markdown(res: dict) -> str:
                  f"{w['environment'].get('engine_version')} | "
                  f"`{w['environment'].get('models_lib_sha256')}` | {w['envelope_status']} |")
     r = res["rules"]
-    o += ["", "The fleet job `state` and the envelope `status` reflect the envelope's own "
+    o += ["", ("The fleet job `state` and the envelope `status` reflect the envelope's own "
           "Target verdict (a corner over a limit is `fail`), not a runner failure: every "
-          "corner of both arms reported a measurement.", "",
+          "corner of both arms reported a measurement." if full_grid else
+           "Qualification and coverage below use the available measurements from each envelope."), "",
           "## Qualification rules (stated before grading)", "",
           "The two rows are qualified **independently** at each corner; a row's value is "
           "graded only where that row qualifies.", "",
@@ -829,20 +828,21 @@ def render_markdown(res: dict) -> str:
     if cmp_:
         o += ["", "Width comparison of the qualified maxima (8 um over 12 um):", "",
               "| row | 12 um max | 8 um max | ratio | corners with both qualified |", "|---|---|---|---|---|"]
-        for row_id, s in widths[names[0]]["summary"].items():
+        for row_id, s in widths["w12"]["summary"].items():
             mx = cmp_["qualified_max"][row_id]
-            o.append(f"| {s['title']} | {_f(mx[names[0]], 5)} | {_f(mx[names[1]], 5)} | "
+            o.append(f"| {s['title']} | {_f(mx['w12'], 5)} | {_f(mx['w8'], 5)} | "
                      f"{_f(cmp_['qualified_max_ratio'][row_id], 4)} | "
                      f"{cmp_['corners_both_qualified'][row_id]}/45 |")
     for name, w in widths.items():
         o += ["", f"## Arm `{name}`", ""]
-        warned = [c["point"] for c in w["corners"] if c["convergence_warnings"]]
+        warned = [c for c in w["corners"] if c["convergence_warnings"]]
         if warned:
+            all_qualified = all(row["qualified"] for c in warned for row in c["rows"].values())
             o += ["Convergence diagnostics (the DC homotopy fell back to a transient "
                   "operating point; reported beside the verdict, never swallowed) at "
-                  f"{len(warned)} corner(s): " + ", ".join(f"`{p}`" for p in warned)
+                  f"{len(warned)} corner(s): " + ", ".join(f"`{c['point']}`" for c in warned)
                   + ". Qualification rests on the measured release, state, transitions and "
-                  "gates, which these corners all met.", ""]
+                  "gates" + (", which these corners all met." if all_qualified else "."), ""]
         unmeasured = [c["point"] for c in w["corners"] if c["measurement_errors"]]
         if unmeasured:
             o += ["Unmeasured cards at " + ", ".join(f"`{p}`" for p in unmeasured) + ".", ""]
@@ -862,9 +862,9 @@ def render_markdown(res: dict) -> str:
               "| point | 12 um p / n (fC) | 12 um out@29ns / t_half | 12 um archived Q | "
               "8 um p / n (fC) | 8 um out@29ns / t_half | 8 um archived Q | ratio 8/12 |",
               "|---|---|---|---|---|---|---|---|"]
-        for i, ra in enumerate(widths[names[0]]["corners"]):
-            cells = [f"`{ra['point']}`"]
-            for name in names:
+        for i, point in enumerate(cmp_["per_point"]):
+            cells = [f"`{point['point']}`"]
+            for name in ("w12", "w8"):
                 c = widths[name]["corners"][i]
                 e, q = c["row4a_evidence"], c["rows"]["row4a"]
                 arch = ((widths[name]["archived_uninitialized"]["points"].get(c["point"]) or {})
@@ -873,9 +873,9 @@ def render_markdown(res: dict) -> str:
                     cells.append(f"{_f(e['qkick_p_fc'], 5)} / {_f(e['qkick_n_fc'], 5)}")
                 else:
                     cells.append("UNQUALIFIED")
-                cells.append(f"{_f(e['dan_29n'], 3)} / {_ns(e['a_t_half'])} ns")
+                cells.append(f"{_f(e.get('dan_29n'), 3)} / {_ns(e.get('a_t_half'))} ns")
                 cells.append(_f(arch, 5))
-            cells.append(_f(cmp_["per_point"][i]["row4a"]["ratio"], 4))
+            cells.append(_f(point["row4a"]["ratio"], 4))
             o.append("| " + " | ".join(cells) + " |")
         o += ["", "## Per-corner Row 4b: floating-input stimulus, decision evidence and residue", "",
               "Stimulus is the realized pin differential at the 30 ns strobe. Residue in uV "
@@ -885,14 +885,14 @@ def render_markdown(res: dict) -> str:
               "12 um residue (uV) | 8 um b / c stimulus (mV) | 8 um out@29ns b / c | "
               "8 um t_half b / c | 8 um residue (uV) |",
               "|---|---|---|---|---|---|---|---|---|"]
-        for i in range(len(widths[names[0]]["corners"])):
-            cells = [f"`{widths[names[0]]['corners'][i]['point']}`"]
-            for name in names:
+        for i, point in enumerate(cmp_["per_point"]):
+            cells = [f"`{point['point']}`"]
+            for name in ("w12", "w8"):
                 c = widths[name]["corners"][i]
                 e, q = c["row4b_evidence"], c["rows"]["row4b"]
-                cells.append(f"{_mv(e['b_vd_strobe'])} / {_mv(e['c_vd_strobe'])}")
-                cells.append(f"{_f(e['dbn_29n'], 3)} / {_f(e['dcn_29n'], 3)}")
-                cells.append(f"{_ns(e['b_t_half'])} / {_ns(e['c_t_half'])}")
+                cells.append(f"{_mv(e.get('b_vd_strobe'))} / {_mv(e.get('c_vd_strobe'))}")
+                cells.append(f"{_f(e.get('dbn_29n'), 3)} / {_f(e.get('dcn_29n'), 3)}")
+                cells.append(f"{_ns(e.get('b_t_half'))} / {_ns(e.get('c_t_half'))}")
                 cells.append(_f(q["value"], 5) if q["qualified"] else "UNQUALIFIED")
             o.append("| " + " | ".join(cells) + " |")
     o += ["", "## Model identity", ""]

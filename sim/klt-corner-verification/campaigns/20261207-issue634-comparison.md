@@ -19,7 +19,7 @@ Both arms are the issue #62 `kickback` bench over the 45-point grid with the #57
 | Target <= 100 uV | **MET** | **MET** |
 | unqualified corners (charge / residue) | 0 / 0 | 0 / 0 |
 
-Ratio of the qualified maxima, 8 um over 12 um: charge **0.674**, residue **0.658**; the per-corner charge ratio spans 0.664 .. 0.688 over the 45 corners qualified on both widths. The qualified charges agree with the archived uninitialized grids of the same width to within 0.017 fC at every one of the 90 qualified corner-rows, so the initialization phase adds the decision evidence without moving the charge. Stretch (<= 8 fC): 12 um NOT MET, 8 um NOT MET.
+Ratio of the qualified maxima, 8 um over 12 um: charge **0.674**, residue **0.658**; the per-corner charge ratio spans 0.664 .. 0.688 over the 45 corners qualified on both widths. The maximum absolute change from the archived charge at the same width and corner was 0.017 fC across 90 matched measurements. Stretch (<= 8 fC): 12 um NOT MET, 8 um NOT MET.
 
 ## Offset: the 8 um pair at N = 200 against the 15 mV Row 1 Target
 
@@ -35,24 +35,19 @@ Ratio of the qualified maxima, 8 um over 12 um: charge **0.674**, residue **0.65
 | simultaneous 95% upper bound, Bonferroni over 45 | **15.867 mV** (`fs_125c_1.08v`): NOT below 15 mV | **13.570 mV** |
 | corners with per-corner bound below 15 mV | 45/45 | 45/45 |
 | corners with simultaneous bound below 15 mV | 40/45 | 45/45 |
-| empirical yield, draws inside +/-15 mV | 1.0000 at every corner (Clopper-Pearson lower bound >= 0.9817) | 1.0000 at every corner |
+| minimum empirical yield across corners, draws inside +/-15 mV | 1.0000 (minimum reported Clopper-Pearson lower endpoint 0.9816) | 1.0000 |
 | `klt yield` sample size / over-limit control | sufficient 45/45, detected 45/45 | from its own report |
 | corners the engine rejects as normal (Anderson-Darling, 5 %) | 45/45 (A2* 3.82 .. 6.32 vs 0.787) | 45/45 |
 
-Interval method: statistic `3 x population sigma net of staircase quantization: 3*sqrt(s^2*(n-1)/n - step^2/12), s = Bessel sample sigma (grade.three_sigma_dr_basis, step = 3 mV)`; upper bound `one-sided chi-square: sigma^2 <= (n-1)s^2 / chi2_{alpha,n-1}; the quantization variance step^2/12 is a known constant and is subtracted after bounding the population variance`. Assumptions: independent identically distributed normal draws per corner; the bound's calibration rests on normality, which the engine's Anderson-Darling test assesses per corner. The simultaneous bound exceeds 15 mV at 5 of the 8 um corners (`fs_125c_1.08v`, `tt_125c_1.08v`, `ff_125c_1.08v`, `ss_125c_1.08v`, `sf_125c_1.08v`), all at 125 C / 1.08 V, and at none of the 12 um corners.
+Interval method: statistic `3 x population sigma net of staircase quantization: 3*sqrt(s^2*(n-1)/n - step^2/12), s = Bessel sample sigma (grade.three_sigma_dr_basis, step = 3 mV)`; upper bound `one-sided chi-square: sigma^2 <= (n-1)s^2 / chi2_{alpha,n-1}; the quantization variance step^2/12 is a known constant and is subtracted after bounding the population variance`. Assumptions: independent identically distributed normal draws per corner; the bound's calibration rests on normality, which the engine's Anderson-Darling test assesses per corner. At 95% simultaneous confidence, the upper bound reaches or exceeds 15 mV at 5/45 corners of the 8 um pair (`fs_125c_1.08v`, `tt_125c_1.08v`, `ff_125c_1.08v`, `ss_125c_1.08v`, `sf_125c_1.08v`) and 0/45 corners of the 12 um pair. Where the engine rejects normality, these normal-model bounds are indicative.
 
-At N = 60 the archived 8 um grade's worst point estimate was 13.93 mV at `tt_125c_1.08v` (verdict PASS, 45/45 valid); at N = 200 that corner reads 13.261 mV and the worst moves to `fs_125c_1.08v`. The ratified grade is INCOMPLETE rather than PASS because one corner is short of 200 usable draws; the worst valid point estimate is 1.631 mV under the Target.
+At N = 60 the archived 8 um grade's worst point estimate was 13.93 mV at `tt_125c_1.08v` (verdict PASS, 45/45 valid). At N = 200 that corner reads 13.261 mV. The worst valid point is `fs_125c_1.08v`.
 
-## What this does and does not establish
-
-- **Establishes**, at every corner of both widths: a charge integral paired with a demonstrated fresh latch decision, and a residue on the programmed stimulus after a demonstrated decision. The 8 um pair's worst decision-qualified charge is below the 25 fC Target at all 45 corners; the committed 12 um pair's is above it at 39.
-- **Establishes** for the 8 um pair at N = 200: a worst valid 3sigma point estimate below 15 mV, zero draws outside +/-15 mV at any corner, and a per-corner 95 % bound below 15 mV everywhere.
-- **Does not establish** that the 8 um pair's 3sigma offset is below 15 mV at every corner at 95 % simultaneous confidence: the Bonferroni bound is above 15 mV at 5 corners, where the 12 um pair's is not.
-- **Does not**: make the Row 1 grade PASS (one corner is short of 200 usable draws); make any bound distribution-free (every corner fails the engine's normality test, so the bounds are indicative, for both widths); address Row 2 noise, extracted (PEX) charge, `w10`, or the adoption decision itself, which stays with the operator on PR #490.
+Row 2 noise, extracted (PEX) charge and `w10` are outside these campaigns. The adoption decision stays with the operator on PR #490.
 
 ## Sources
 
-- Kickback: [`sim/klt-corner-verification/campaigns/20261207-issue634-kickback-init.md`](../klt-corner-verification/campaigns/20261207-issue634-kickback-init.md) (stored evidence: `manifests/artifacts/klt-corner-verification-20261207-issue634-kickback-init.manifest.json`).
-- Offset, 8 um: [`sim/klt-corner-verification/campaigns/20261207-issue634-offset-n200-w8.md`](../klt-corner-verification/campaigns/20261207-issue634-offset-n200-w8.md) and [`sim/klt-yield/campaigns/20261207-issue634-offset-n200-w8/population-report.md`](../sim/klt-yield/campaigns/20261207-issue634-offset-n200-w8/population-report.md).
+- Kickback: [`sim/klt-corner-verification/campaigns/20261207-issue634-kickback-init.md`](20261207-issue634-kickback-init.md) (stored evidence: `manifests/artifacts/klt-corner-verification-20261207-issue634-kickback-init.manifest.json`).
+- Offset, 8 um: [`sim/klt-corner-verification/campaigns/20261207-issue634-offset-n200-w8.md`](20261207-issue634-offset-n200-w8.md) and [`sim/klt-yield/campaigns/20261207-issue634-offset-n200-w8/population-report.md`](../../klt-yield/campaigns/20261207-issue634-offset-n200-w8/population-report.md).
 - Offset reference, 12 um: the committed `sim/klt-corner-verification/campaigns/20261010-n200` and `sim/klt-yield/campaigns/20261010-n200` (issue #167), read only.
 - Archived N = 60 grade of the 8 um pair: the committed `sim/klt-corner-verification/campaigns/20261009-issue92/full_w8_l034/grading.json`, read only.
