@@ -486,10 +486,47 @@ def _rule_gates(values: dict, gates) -> tuple[bool, str]:
     return True, f"{'; '.join(ok)} at {END_NS} ns, all >= {kip.GATE_MIN:g}"
 
 
-def corner_values(corner: dict) -> tuple[dict | None, str | None, dict]:
+_DECLARED_UNITS: dict[str, str | None] = {}
+
+
+def declared_units() -> dict[str, str | None]:
+    """Measurement name -> the unit the bench request declares for it. Every
+    rule and target in this module is expressed in these units."""
+    if not _DECLARED_UNITS:
+        _DECLARED_UNITS.update({m["name"]: m.get("unit") for m in request("w12")["measurements"]})
+    return _DECLARED_UNITS
+
+
+def normalise_measurement(m: dict, declared: str | None):
+    """The measurement's value in the bench-declared unit, or ``(None, why)``
+    when its recorded unit is missing, unknown or of another dimension, or its
+    value is not finite. Never a raw pass-through of a differently-scaled number."""
+    try:
+        value = grade_mod.convert(grade_mod.finite(m.get("value")), m.get("unit"), declared)
+        return grade_mod.finite(value), None
+    except grade_mod.NonFiniteError:
+        return None, None  # unmeasured: reported by the rules as before
+    except grade_mod.UnitError as exc:
+        return None, (f"{m.get('name')}: recorded unit {m.get('unit')!r} cannot be "
+                      f"normalised to the declared {declared!r} ({exc})")
+
+
+def corner_values(corner: dict) -> tuple[dict | None, str | None, dict, list[str]]:
+    """``(index, bad, values, unit_problems)``: ``values`` are in the bench-declared
+    units; a measurement whose unit is missing or incompatible is None and named
+    in ``unit_problems``."""
     index, bad = grade_mod.measurement_index(corner)
-    values = {} if index is None else {n: _finite(m.get("value")) for n, m in index.items()}
-    return index, bad, values
+    values, problems = {}, []
+    if index is not None:
+        declared = declared_units()
+        for n, m in index.items():
+            if n not in declared:
+                values[n] = _finite(m.get("value"))
+                continue
+            values[n], why = normalise_measurement(m, declared[n])
+            if why:
+                problems.append(why)
+    return index, bad, values, problems
 
 
 def validity_failures(corner: dict, bad: str | None, diagnostics: list[dict]) -> list[str]:
@@ -514,7 +551,7 @@ def validity_failures(corner: dict, bad: str | None, diagnostics: list[dict]) ->
 def evaluate_corner(corner: dict) -> dict:
     """Apply the qualification rules (module docstring) to one corner's
     measurements; grade each row only where that row is qualified."""
-    _, bad, values = corner_values(corner)
+    _, bad, values, unit_problems = corner_values(corner)
     diagnostics = [d for d in corner.get("diagnostics") or [] if isinstance(d, dict)]
     validity = validity_failures(corner, bad, diagnostics)
     release_ok, release_detail = _rule_release(values)
@@ -535,6 +572,8 @@ def evaluate_corner(corner: dict) -> dict:
         for name in (*spec["required"], spec["value"]):
             if values.get(name) is None:
                 failed.append(f"{name} missing or not finite")
+        # a unit problem disqualifies exactly the rows that consume the measurement
+        failed += [p for p in unit_problems if any(p.split(":", 1)[0] in f for f in failed)]
         value = values.get(spec["value"])
         qualified = not failed
         verdict = None if not qualified else ("MET" if value <= spec["target"] else "NOT MET")
@@ -646,7 +685,7 @@ def archived_context(name: str) -> dict:
     corners, notes = kb.load_points(env)
     out["problems"] += notes
     for key, corner in corners.items():
-        _, _, values = corner_values(corner)
+        _, _, values, _ = corner_values(corner)
         out["points"][point_label(key)] = {
             "corner_status": corner.get("status"),
             "qkick_p_fc": values.get("qkick_p_fc"), "qkick_n_fc": values.get("qkick_n_fc"),
@@ -699,7 +738,7 @@ def report(campaign_dir: Path, names: tuple[str, ...] = tuple(WIDTHS)) -> dict:
                              "request": _sha(out_dir / f"{TAG}.request.json"),
                              "envelope": _sha(env_path)},
             "remote": _remote(env), "environment": _environment(env),
-            "klt_version": invocation.get("klt_version") or out["remote"]["klt_version"],
+            "klt_version": invocation.get("klt_version") or _remote(env)["klt_version"],
             "invocation": {k: invocation.get(k) for k in
                            ("klt_version", "exit_code", "started_utc", "finished_utc")},
             "envelope_status": env.get("status"),

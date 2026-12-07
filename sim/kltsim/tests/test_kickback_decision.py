@@ -338,6 +338,60 @@ class Qualification(unittest.TestCase):
             self.assertTrue(any("diagnostic other" in x for x in rec["rows"][row]["failed"]))
 
 
+    def reunit(self, spec, key=None, **kw):
+        """The first grid corner with measurements re-expressed as
+        ``name -> (value, unit)`` (the same physical quantity, another unit)."""
+        c = corner(key or GRID[1], **kw)
+        for m in c["measurements"]:
+            if m["name"] in spec:
+                m["value"], m["unit"] = spec[m["name"]]
+        return kd.evaluate_corner(c)
+
+    def test_equivalent_unit_representations_grade_identically(self):
+        # (name -> (value in the declared unit, same quantity in another unit))
+        cases = {
+            "charge": ({"qkick_p_fc": 30.0, "qkick_n_fc": 30.0, "qkick_fc": 30.0},
+                       {n: (0.030, "pC") for n in ("qkick_p_fc", "qkick_n_fc", "qkick_fc")}, "row4a"),
+            "residue": ({kd.RESIDUE: 150.0}, {kd.RESIDUE: (0.150, "mV")}, "row4b"),
+            "supply": ({}, {"vdd_meas": (GRID[1][1] * 1e3, "mV")}, "row4a"),
+        }
+        for label, (declared, other, row) in cases.items():
+            with self.subTest(case=label):
+                base = self.evaluate(declared or None)["rows"][row]
+                alt = self.reunit(other)["rows"][row]
+                self.assertEqual((alt["qualified"], alt["verdict"]),
+                                 (base["qualified"], base["verdict"]), alt["failed"])
+                self.assertAlmostEqual(alt["value"], base["value"])
+        # and the failing charge / residue stay failing, never MET
+        self.assertEqual(self.reunit({n: (0.030, "pC") for n in ("qkick_p_fc", "qkick_n_fc", "qkick_fc")}
+                                     )["rows"]["row4a"]["verdict"], "NOT MET")
+        self.assertEqual(self.reunit({kd.RESIDUE: (0.150, "mV")})["rows"]["row4b"]["verdict"], "NOT MET")
+
+    def test_supply_in_millivolts_does_not_flip_the_half_supply_check(self):
+        # 1.08 V as 1080 mV with outputs at 0.8 V must still be judged against 0.54 V
+        loud = {n: 0.8 for n in ("a_dp_30n", "b_dp_30n", "c_dp_30n")}
+        c = corner(GRID[1], loud)
+        raw = kd.evaluate_corner(c)
+        supply = next(m for m in c["measurements"] if m["name"] == "vdd_meas")["value"]
+        for m in c["measurements"]:
+            if m["name"] == "vdd_meas":
+                m["value"], m["unit"] = supply * 1e3, "mV"
+        self.assertEqual(kd.evaluate_corner(c)["rows"], raw["rows"])
+
+    def test_incompatible_or_missing_unit_disqualifies_the_consuming_row_only(self):
+        for unit in ("fC", "pC-ish", None):
+            with self.subTest(unit=unit):
+                rec = self.reunit({kd.RESIDUE: (150.0, unit)})
+                self.assertFalse(rec["rows"]["row4b"]["qualified"])
+                self.assertIsNone(rec["rows"]["row4b"]["verdict"])
+                self.assertTrue(any(kd.RESIDUE in f and "unit" in f
+                                    for f in rec["rows"]["row4b"]["failed"]), rec["rows"]["row4b"]["failed"])
+                self.assertTrue(rec["rows"]["row4a"]["qualified"], rec["rows"]["row4a"]["failed"])
+        rec = self.reunit({"qkick_fc": (20.0, None)})
+        self.assertFalse(rec["rows"]["row4a"]["qualified"])
+        self.assertTrue(rec["rows"]["row4b"]["qualified"])
+
+
 class Summary(unittest.TestCase):
     def records(self, **overrides):
         out = []
@@ -530,6 +584,40 @@ class Runner(unittest.TestCase):
                 err = io.StringIO()
                 with contextlib.redirect_stderr(err):
                     self.assertEqual(rkd.main(["report", "--campaign", "c", "--root", str(root)]), 1)
+
+
+    def test_report_cli_normalises_units_before_grading(self):
+        # The same physical measurements in another unit at one corner must not
+        # change what the published report says.
+        first = GRID[0]
+
+        def run(spec):
+            with tempfile.TemporaryDirectory() as td:
+                root = Path(td)
+                corners = []
+                for k in GRID:
+                    c = corner(k, {"qkick_fc": 30.0, "qkick_p_fc": 30.0, "qkick_n_fc": 30.0,
+                                   kd.RESIDUE: 150.0})
+                    if k == first:
+                        for m in c["measurements"]:
+                            if m["name"] in spec:
+                                m["value"], m["unit"] = spec[m["name"]]
+                    corners.append(c)
+                campaign = materialize(root, {"w12": envelope("w12", corners),
+                                              "w8": envelope("w8", [corner(k) for k in GRID])})
+                with mock.patch.object(kd, "archived_context",
+                                       lambda name: {"points": {}, "problems": []}), \
+                        contextlib.redirect_stdout(io.StringIO()):
+                    rkd.main(["report", "--campaign", "c", "--root", str(root)])
+                rows = json.loads((campaign / "decision-report.json").read_text())["widths"]["w12"]
+                return {r: (rows["summary"][r]["verdict"], rows["summary"][r]["coverage"])
+                        for r in kd.ROWS}
+
+        base = run({})
+        equivalent = run({"qkick_fc": (0.030, "pC"), "qkick_p_fc": (0.030, "pC"),
+                          "qkick_n_fc": (0.030, "pC"), kd.RESIDUE: (0.150, "mV")})
+        self.assertEqual(base, {"row4a": ("NOT MET", "45/45"), "row4b": ("NOT MET", "45/45")})
+        self.assertEqual(equivalent, base)
 
 
 if __name__ == "__main__":
