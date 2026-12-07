@@ -69,13 +69,15 @@ def population(label: str, n: int = op.N, sigma: float = 4.0, seed: int = 0) -> 
         excluded=[])
 
 
-def grader_result(valid: int) -> dict:
+def grader_result(valid: int, worst: str = "tt_125c_1.08v", worst_value: float = 13.5) -> dict:
+    """The grader's Row 1 entry in its committed shape."""
     return {"rows": [{"id": "1", "target_verdict": "PASS" if valid == 45 else "INCOMPLETE",
                       "stretch_verdict": "FAIL",
                       "target": {"points_expected": 45, "points_valid": valid,
                                  "points_missing_or_invalid": [], "failing_points": [],
-                                 "range": {"min": 8.0, "max": 13.5},
-                                 "binding": {"point": "tt_125c_1.08v", "value": 13.5},
+                                 "range": {"min": {"value": 8.0, "point": "sf_-40c_1.32v"},
+                                           "max": {"value": worst_value, "point": worst}},
+                                 "binding": {"point": worst, "value": worst_value},
                                  "verdict": "PASS" if valid == 45 else "INCOMPLETE"}}]}
 
 

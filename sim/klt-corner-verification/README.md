@@ -838,3 +838,86 @@ control bandwidth fixed gives **1.02035 mV rms** (1.09627632 × 33.758 /
 Row 2 fails the 1.0 mV Target despite a 5.0% improvement over the control.
 The 12 µm screen breached Row 3c at
 2.044 ns. Widths between 10 and 12 µm have no timing grade.
+
+## DR-0033 pre-adoption campaigns (issue #634, 2026-12-07)
+
+Append-only continuation; nothing above is edited. The operator authorized
+these two campaigns on [PR #490](https://github.com/2AMLogic/sg13g2-comparator/pull/490)
+on 2026-12-06 (attended `/fleet:decide` r27, option a) ahead of the DR-0033
+adoption decision; they are evidence for that review, propose no bound and
+adopt nothing (`design/comparator.spice`, `sim/dut.json` and `spec/` are
+untouched, and PR #490 stays open). Client: the pinned klt 0.9.2, batch
+backend, engine ngspice 47.
+
+Evidence (the bytes are **stored**, not committed; manifests under
+`manifests/artifacts/`):
+
+- Decision-qualified kickback on both input-pair widths: summary
+  [`campaigns/20261207-issue634-kickback-init.md`](campaigns/20261207-issue634-kickback-init.md)
+  (manifest `klt-corner-verification-20261207-issue634-kickback-init.manifest.json`,
+  14 objects, 4975492 B).
+- N = 200 whole-latch offset on the 8 µm pair: summary
+  [`campaigns/20261207-issue634-offset-n200-w8.md`](campaigns/20261207-issue634-offset-n200-w8.md)
+  (manifest `klt-corner-verification-20261207-issue634-offset-n200-w8.manifest.json`,
+  54 objects, 30058041 B), its `klt yield` report and 3sigma bounds beside it in
+  [`../klt-yield/campaigns/20261207-issue634-offset-n200-w8/`](../klt-yield/campaigns/20261207-issue634-offset-n200-w8/).
+- The comparison note the issue asks for, derived from the two reports:
+  [`campaigns/20261207-issue634-comparison.md`](campaigns/20261207-issue634-comparison.md).
+
+**Decision-qualified kickback.** The `kickback` bench at the 45-point grid,
+20 µA bias and `dut_vcm`, for the committed 12 µm pair and for exactly the
+issue #92 `XM1.w=8u XM2.w=8u` override, with ONE declared body change: the
+#578 bench-only initialization phase, released before the 29 ns baseline.
+Each staged body is the archived uninitialized grid of the same width plus
+that block, and the qualified charges agree with the archived values to
+within 0.017 fC at every corner. Row 4a is graded only where the driven
+branch is LOW at 29 ns and rises through half supply after the strobe; Row
+4b only where the 1 mV / 100 mV stimuli are within ±2 % at the strobe and
+both floating branches decide from LOW. All 90 corner-rows qualified
+(`sim/kltsim/kickback_decision.py` states the rules before grading).
+
+| arm | Row 4a charge, qualified | worst side (fC/side) | Target ≤ 25 fC | Row 4b residue, qualified | worst (µV) | Target ≤ 100 µV |
+|---|---|---|---|---|---|---|
+| 12 µm (committed) | 45/45 | 31.4598 (`ff_125c_1.32v`) | **NOT MET** (39 corners over) | 45/45 | 15.5826 (`ss_-40c_1.08v`) | MET |
+| 8 µm (candidate) | 45/45 | 21.1954 (`ff_125c_1.32v`) | **MET** | 45/45 | 10.2554 (`ss_-40c_1.20v`) | MET |
+
+The ratio of the qualified maxima, 8 µm over 12 µm, is 0.674 for charge and
+0.658 for residue. `ss_-40c_1.08v` on the 8 µm pair, the corner DR-0033 lists
+as a confirmed invalid residue and a fallback-initialized charge, realizes the
+full stimulus here and reads 15.639 fC/side and 6.8229 µV; `sf_-40c_1.20v` on
+the 12 µm pair reproduces the #578 qualified point (10.295 µV).
+
+**N = 200 offset on the 8 µm pair.** The issue #167 offset-only workflow with
+the geometry override on the inlined DUT; the body differs from
+`20261010-n200`'s by the two width fields. 200 draws at every corner, base
+seed 20260916; 44/45 populations have 200 usable draws (`ss_125c_1.20v` has
+199, one draw aborted). The declared-N grader's Row 1 Target verdict is
+**INCOMPLETE** (44/45 valid); the worst valid quantization-corrected 3σ is
+13.369 mV at `fs_125c_1.08v`. `klt yield`: `sufficient` 45/45, over-limit
+control `detected` 45/45, zero draws outside ±15 mV. One-sided 3σ upper
+bounds under the normal model: below 15 mV per corner at 45/45 (binding
+14.660 mV), but the Bonferroni-simultaneous bound is **above** 15 mV at the
+five 125 °C / 1.08 V corners (15.867 mV at `fs_125c_1.08v`), and the engine's
+Anderson-Darling test rejects normality at 45/45, so both bounds are
+indicative. The same method on the committed 12 µm N = 200 campaign gives
+11.411 mV worst, 13.570 mV simultaneous, below 15 mV everywhere.
+
+**Reproducing.**
+
+```bash
+python3 sim/run_kickback_decision.py build  --campaign 20261207-issue634-kickback-init --root sim/.work/issue-634
+python3 sim/run_kickback_decision.py run    --campaign 20261207-issue634-kickback-init --root sim/.work/issue-634 --width w8 --klt <pinned klt 0.9.2> --capacity-wait-s 600
+python3 sim/run_kickback_decision.py report --campaign 20261207-issue634-kickback-init --root sim/.work/issue-634
+C=20261207-issue634-offset-n200-w8
+python3 sim/run_offset_population.py build --campaign $C --root sim/.work/issue-634
+python3 sim/run_offset_population.py smoke --campaign $C --root sim/.work/issue-634 --klt <pinned klt 0.9.2> --capacity-wait-s 600
+python3 sim/run_offset_population.py run   --campaign $C --root sim/.work/issue-634 --klt <pinned klt 0.9.2> --capacity-wait-s 600
+python3 sim/run_offset_population.py grade --campaign $C --root sim/.work/issue-634
+python3 sim/run_offset_population.py yield --campaign $C --root sim/.work/issue-634 --yield-campaign $C
+python3 sim/run_preadoption.py compare --kickback-report <decision-report.json> --offset-report <population-report.json>
+```
+
+Both campaigns are staged under git-ignored scratch and stored through
+`python3 sim/run_store_evidence.py`; every `report` / `grade` / `yield` /
+`compare` has a `--check` read-only twin. Three submits were refused for
+fleet capacity (`batch_no_capacity`) and were resubmitted, never run locally.
