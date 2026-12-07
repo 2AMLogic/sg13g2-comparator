@@ -906,6 +906,7 @@ indicative. The same method on the committed 12 µm N = 200 campaign gives
 
 ```bash
 python3 sim/run_kickback_decision.py build  --campaign 20261207-issue634-kickback-init --root sim/.work/issue-634
+python3 sim/run_kickback_decision.py run    --campaign 20261207-issue634-kickback-init --root sim/.work/issue-634 --width w12 --klt <pinned klt 0.9.2> --capacity-wait-s 600
 python3 sim/run_kickback_decision.py run    --campaign 20261207-issue634-kickback-init --root sim/.work/issue-634 --width w8 --klt <pinned klt 0.9.2> --capacity-wait-s 600
 python3 sim/run_kickback_decision.py report --campaign 20261207-issue634-kickback-init --root sim/.work/issue-634
 C=20261207-issue634-offset-n200-w8

@@ -18,6 +18,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+import run_kickback_decision as rkd  # noqa: E402
 import run_preadoption as rpa  # noqa: E402
 from kltsim import kickback_decision as kd  # noqa: E402
 from kltsim import offset_population as op  # noqa: E402
@@ -179,6 +180,72 @@ class Compare(unittest.TestCase):
             (out / f"{pa.NOTE_STEM}.md").write_text("edited\n", encoding="utf-8")
             with contextlib.redirect_stderr(io.StringIO()):
                 self.assertEqual(rpa.main(argv), 1)  # never overwritten
+
+    def test_clis_withhold_width_ratios_without_matching_environment(self):
+        cases = [
+            ("models_lib_sha256", "cd" * 32, "mismatch"),
+            ("engine_version", "46", "mismatch"),
+            ("engine", "other", "mismatch"),
+            ("models_lib_sha256", "unknown", "invalid"),
+            ("engine_version", None, "missing"),
+        ]
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            matched, population, _ = reports(root)
+            offset = root / "offset.json"
+            offset.write_text(json.dumps(population), encoding="utf-8")
+            for i, (field, value, problem) in enumerate(cases):
+                with self.subTest(field=field, value=value):
+                    scratch = root / str(i)
+                    corners = [tk.corner(key) for key in tk.GRID]
+                    arms = {name: tk.envelope(name, corners) for name in kd.WIDTHS}
+                    if value is None:
+                        # Two absent values do not establish a match.
+                        for envelope in arms.values():
+                            del envelope["environment"][field]
+                    else:
+                        arms["w8"]["environment"][field] = value
+                    campaign = tk.materialize(scratch, arms)
+                    report = campaign / "decision-report.json"
+                    with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                        self.assertEqual(rkd.main(["report", "--campaign", campaign.name,
+                                                   "--root", str(scratch)]), 1)
+                    decision = json.loads(report.read_text())
+                    md = report.with_suffix(".md").read_text()
+                    self.assertIsNone(decision["comparison"])
+                    self.assertTrue(any(field in p and problem in p for p in decision["problems"]))
+                    for width in decision["widths"].values():
+                        self.assertEqual(len(width["corners"]), 45)
+                        for row in kd.ROWS:
+                            self.assertEqual(width["summary"][row]["coverage"], "45/45")
+                    for needle in (field, problem, "Per-corner Row 4a", "Per-corner Row 4b",
+                                   "20 / 20", "9.5"):
+                        self.assertIn(needle, md)
+                    for claim in ("with the same cards and engine", "Width comparison", "ratio 8/12"):
+                        self.assertNotIn(claim, md)
+
+                    # Recheck the raw arm provenance even if a legacy report
+                    # already published ratios and recorded no problems.
+                    legacy = scratch / "legacy.json"
+                    legacy.write_text(json.dumps({**decision, "comparison": matched["comparison"],
+                                                  "problems": []}), encoding="utf-8")
+                    for source in (report, legacy):
+                        out = scratch / source.stem
+                        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                            self.assertEqual(rpa.main(["compare", "--kickback-report", str(source),
+                                                       "--offset-report", str(offset), "--report-dir", str(out)]), 1)
+                        note = json.loads((out / f"{pa.NOTE_STEM}.json").read_text())["kickback"]
+                        self.assertEqual(note["problems"], decision["problems"])
+                        for key in ("charge_ratio_8_over_12", "residue_ratio_8_over_12",
+                                    "per_corner_charge_ratio_range", "corners_both_qualified"):
+                            self.assertIsNone(note[key])
+                        md = (out / f"{pa.NOTE_STEM}.md").read_text()
+                        self.assertIn("| Row 4a charge: qualified coverage | 45/45 | 45/45 |", md)
+                        self.assertIn("| Row 4b residue: qualified coverage | 45/45 | 45/45 |", md)
+                        self.assertIn(field, md)
+                        self.assertIn(problem, md)
+                        self.assertNotIn("matched grids", md)
+                        self.assertNotIn("Ratio of the qualified maxima", md)
 
 
 if __name__ == "__main__":
