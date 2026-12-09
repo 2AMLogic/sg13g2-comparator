@@ -1,6 +1,6 @@
 {
-  "loom_version": "0.20.95",
-  "loom_commit": "e28b3fad8de0844f39df0ec15ce85dfb8162da5a",
+  "loom_version": "0.20.112",
+  "loom_commit": "31782140d5be0c65540df4f3009455e495514d4d",
   "install_date": "2026-09-05",
   "loom_source_remote": "https://github.com/2AMLogic/loom.git",
   "installed_files": [
@@ -43,7 +43,6 @@
     ".claude/commands/loom/judge-reference.md",
     ".claude/commands/loom/judge.md",
     ".claude/commands/loom/loom.md",
-    ".claude/commands/loom/probe-protocol.md",
     ".claude/commands/loom/sweep.md",
     ".claude/commands/loom/watch.md",
     ".claude/README.md",
@@ -127,7 +126,6 @@
     ".loom/roles/judge.md",
     ".loom/roles/loom.json",
     ".loom/roles/loom.md",
-    ".loom/roles/probe-protocol.md",
     ".loom/roles/README.md",
     ".loom/runtimes/aider.json",
     ".loom/runtimes/claude.json",
@@ -835,8 +833,27 @@
     ".loom/scripts/tests/fixtures/champion-workflows/ci-workflow-run-trigger.yml",
     ".loom/scripts/tests/lib/guide-docs-pr-fixture.sh",
     ".loom/scripts/tests/test-dco-gate-routing.sh",
-    ".loom/scripts/tests/test-resync-migrate-project-owned.sh"
+    ".loom/scripts/tests/test-resync-migrate-project-owned.sh",
+    ".loom/scripts/lib/install-metadata-json.sh",
+    ".loom/scripts/tests/lib/macos-readlink.sh",
+    ".loom/scripts/tests/test-verify-install-newline-paths.sh",
+    ".loom/docs/codex-profile-provisioning.md",
+    ".loom/hooks/tests/test-guard-cdpath-root-resolution.sh",
+    ".loom/scripts/tests/test-champion-pr-merge-aged-holds.sh",
+    ".loom/scripts/tests/test-spawn-claude-prompt-cache-ttl.sh",
+    ".agents/skills/loom-driver/SKILL.md",
+    ".loom/hooks/guard-codex-bridge.sh",
+    ".loom/hooks/guard-mcp-tools.sh",
+    ".loom/hooks/guard-uncommitted-work.sh",
+    ".loom/hooks/methodology-inject.sh",
+    ".loom/hooks/skill-router.sh",
+    ".loom/hooks/tests/test-guard-loom-workspace.sh",
+    ".loom/hooks/tests/test-methodology-inject.sh",
+    ".loom/scripts/hermit-backlog-candidates.sh",
+    ".loom/scripts/tests/test-hermit-backlog-candidates.sh",
+    ".loom/scripts/tests/test-run-ci-suites-retry.sh",
+    ".loom/scripts/tests/test-run-ci-suites-shard.sh"
   ],
-  "last_resync": "2026-12-06",
-  "requires_daemon": "0.20.92"
+  "last_resync": "2026-12-08",
+  "requires_daemon": "0.20.107"
 }

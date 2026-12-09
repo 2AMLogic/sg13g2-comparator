@@ -81,6 +81,25 @@ KLT_YIELD_CMD='uvx --from "klayout-tools[yield]==0.9.2" klt' python3 sim/run_klt
   --offset-n 200 --rerun
 ```
 
+### The same workflow on the 8 um input pair (#634)
+
+The draft DR-0033 candidate reuses this offset-only N = 200 form with the
+issue #92 `XM1.w=8u XM2.w=8u` override on the inlined DUT, at `dut_vcm`:
+`campaigns/20261207-issue634-offset-n200-w8/`. It holds the `klt yield` report,
+this index, and a `population-report.{json,md}` with every corner's
+quantization-corrected 3sigma, its one-sided upper confidence bound (per
+corner and Bonferroni-simultaneous), its per-draw yield and the engine's
+Anderson-Darling verdict, skewness and kurtosis. 44/45 populations have 200
+usable draws, so the grade is INCOMPLETE; the simultaneous bound is above
+15 mV at the five 125 C / 1.08 V corners. Verify with the source restored to
+its staged path (see
+`sim/klt-corner-verification/campaigns/20261207-issue634-offset-n200-w8.md`):
+
+```bash
+python3 sim/run_offset_population.py yield --campaign 20261207-issue634-offset-n200-w8 \
+  --root sim/.work/issue-634 --yield-campaign 20261207-issue634-offset-n200-w8 --check
+```
+
 ## Verdict
 
 **Item 6 is cited and renders `unmet` / `undersized_sample`.** The pinned

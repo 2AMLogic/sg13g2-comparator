@@ -324,10 +324,17 @@ def repo_pin_match(prov):
 
 def point_status(own):
     statuses = {r["status"] for r in own}
-    for s in ("error", "failed"):
+    for s in ("error", "fail"):
         if s in statuses:
             return s
     return "pass"
+
+
+def point_counts(own):
+    return {"status": point_status(own),
+            "passed": sum(r["status"] == "pass" for r in own),
+            "failed": sum(r["status"] == "fail" for r in own),
+            "errored": sum(r["status"] == "error" for r in own)}
 
 
 def build_record(env, proc, temp, vdd, request_path, units_per_job, note, source):
@@ -376,11 +383,7 @@ def build_record(env, proc, temp, vdd, request_path, units_per_job, note, source
         "klt_version": prov.get("klt_version"),
         "extracted_netlist_sha256": env["extraction"]["netlist_sha256"],
         "reference_netlist_sha256": env["reference_netlist_sha256"],
-        "envelope": {"status": point_status(own),
-                     "passed": sum(r["status"] == "pass" for r in own),
-                     "failed": sum(r["status"] == "failed" for r in own),
-                     "errored": sum(r["status"] == "error" for r in own),
-                     "corner_count": n},
+        "envelope": {**point_counts(own), "corner_count": n},
         "body_bias": env.get("body_bias"),
         "model_mismatch_kind": (env.get("model_mismatch") or {}).get("kind"),
         "counts": {side: stats[side]["counts"] for side in SIDES},
