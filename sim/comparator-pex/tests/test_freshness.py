@@ -174,23 +174,40 @@ class FreshnessTests(unittest.TestCase):
         return {rel: {m["name"]: m["spice"] for m in json.loads((root / rel).read_text())["measurements"]}
                 for rel in self.OFFSET_REQUESTS}
 
+    def edit_let(self, name: str, fn) -> None:
+        """Rewrite the right-hand side of the bench's `let <name> =` card by name."""
+        tb = self.root / self.OFFSET_TB
+        data = json.loads(tb.read_text())
+        i = next(i for i, a in enumerate(data["analyses"]) if a.split("=")[0].split() == ["let", name])
+        head, _, rhs = data["analyses"][i].partition("=")
+        data["analyses"][i] = f"{head}= {fn(rhs.strip())}"
+        tb.write_text(json.dumps(data, indent=2) + "\n")
+
+    def insert_let(self, name: str, text: str, after: bool) -> None:
+        """Add a `let` card immediately before/after the bench's `let <name> =` card."""
+        tb = self.root / self.OFFSET_TB
+        data = json.loads(tb.read_text())
+        i = next(i for i, a in enumerate(data["analyses"]) if a.split("=")[0].split() == ["let", name])
+        data["analyses"].insert(i + 1 if after else i, f"  {text}")
+        tb.write_text(json.dumps(data, indent=2) + "\n")
+
     def test_offset_vos_card_follows_the_bench_expression(self):
-        self.edit(self.OFFSET_TB, "let vos = -0.048 + (lowcount - 0.5)*0.003",
-                  "let vos = -0.048 + (lowcount - 0.5)*0.004")
+        self.edit_let("vos", lambda rhs: f"({rhs}) + 0.001")
         self.assert_stale("make_requests.py", *self.OFFSET_REQUESTS)
         res = self.run_gen("make_requests.py", "--check")
         self.assertNotIn("noise.mc", res.stderr)
 
     def test_offset_lowcount_card_follows_the_bench_expression(self):
-        self.edit(self.OFFSET_TB, "let lowcount = 33 - (dlev0+", "let lowcount = 33 - (dlev0+dlev0+")
+        self.edit_let("lowcount", lambda rhs: f"({rhs}) + 1")
         self.assert_stale("make_requests.py", *self.OFFSET_REQUESTS)
 
     def test_offset_requests_regenerate_from_the_bench_expression(self):
-        self.edit(self.OFFSET_TB, "let vos = -0.048 + (lowcount - 0.5)*0.003",
-                  "let vos = -0.048 + (lowcount - 0.5)*0.004")
+        self.edit_let("vos", lambda rhs: f"({rhs}) + 0.001")
+        new_rhs = next(a.partition("=")[2] for a in json.loads((self.root / self.OFFSET_TB).read_text())["analyses"]
+                       if a.split("=")[0].split() == ["let", "vos"])
         self.assertEqual(self.run_gen("make_requests.py").returncode, 0)
         for cards in self.offset_cards(self.root).values():
-            self.assertEqual(cards["vos_mv"], ".meas tran vos_mv param='(-0.048+(lowcount-0.5)*0.004)*1e3'")
+            self.assertEqual(cards["vos_mv"], f".meas tran vos_mv param='({''.join(new_rhs.split())})*1e3'")
         self.assert_fresh()
 
     def test_offset_cards_are_the_bench_expressions(self):
@@ -210,6 +227,24 @@ class FreshnessTests(unittest.TestCase):
         self.assertNotEqual(res.returncode, 0)
         self.assertIn("no `let vos =` card", res.stderr)
         self.assertNotIn("Traceback", res.stderr)
+
+    def test_offset_reductions_must_be_unique_assignments(self):
+        # A second `let` of the same name can change what the bench measures; the
+        # generator must refuse it (naming bench and variable) before writing anything.
+        for name, text, after in (("lowcount", "let lowcount = 0", False),
+                                  ("vos", "let vos = vos + 0.001", True)):
+            with self.subTest(name=name):
+                self.insert_let(name, text, after)
+                before = snapshot(self.root)
+                for args in (("--check",), ()):
+                    res = self.run_gen("make_requests.py", *args)
+                    self.assertNotEqual(res.returncode, 0, f"{args}: duplicate `let {name}` accepted")
+                    self.assertNotIn("Traceback", res.stderr)
+                    self.assertIn("comparator-offset-transient-mc/testbench/tb.json", res.stderr)
+                    self.assertIn(f"`let {name} =`", res.stderr)
+                    self.assertEqual(snapshot(self.root), before, f"{args}: wrote on a duplicate `let {name}`")
+                # restore the pristine bench for the next name
+                shutil.copy2(REPO / self.OFFSET_TB, self.root / self.OFFSET_TB)
 
     def test_offset_body_carries_every_level_read(self):
         # The 33 `dlevK` reads feed the request's `lowcount`; without them it

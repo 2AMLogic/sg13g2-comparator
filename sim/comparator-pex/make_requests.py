@@ -90,11 +90,20 @@ MC = {  # stem -> (bench dir, process section suffix, n per point)
 
 
 def let_rhs(tb_path: Path, analyses: list, name: str) -> str:
+    """The right-hand side of the bench's one `let <name> =` card. A second assignment
+    could rewrite the value the bench measures, so duplicates are refused, not resolved."""
+    rhs_all = []
     for a in analyses:
         head, sep, rhs = a.strip().partition("=")
         if sep and head.split() == ["let", name]:
-            return "".join(rhs.split())
-    sys.exit(f"{tb_path.relative_to(SIM.parent)}: no `let {name} =` card in analyses")
+            rhs_all.append("".join(rhs.split()))
+    where = tb_path.relative_to(SIM.parent)
+    if not rhs_all:
+        sys.exit(f"{where}: no `let {name} =` card in analyses")
+    if len(rhs_all) > 1:
+        sys.exit(f"{where}: {len(rhs_all)} `let {name} =` cards in analyses; "
+                 f"the reduction must be one unique assignment")
+    return rhs_all[0]
 
 
 def mc_request(stem: str, probe: bool) -> dict:
