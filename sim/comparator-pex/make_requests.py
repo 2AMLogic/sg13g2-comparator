@@ -89,21 +89,36 @@ MC = {  # stem -> (bench dir, process section suffix, n per point)
 }
 
 
+def let_rhs(tb_path: Path, analyses: list, name: str) -> str:
+    """The right-hand side of the bench's one `let <name> =` card. A second assignment
+    could rewrite the value the bench measures, so duplicates are refused, not resolved."""
+    rhs_all = []
+    for a in analyses:
+        head, sep, rhs = a.strip().partition("=")
+        if sep and head.split() == ["let", name]:
+            rhs_all.append("".join(rhs.split()))
+    where = tb_path.relative_to(SIM.parent)
+    if not rhs_all:
+        sys.exit(f"{where}: no `let {name} =` card in analyses")
+    if len(rhs_all) > 1:
+        sys.exit(f"{where}: {len(rhs_all)} `let {name} =` cards in analyses; "
+                 f"the reduction must be one unique assignment")
+    return rhs_all[0]
+
+
 def mc_request(stem: str, probe: bool) -> dict:
     bench, suffix, n = MC[stem]
-    tb = json.loads((SIM / f"comparator-{bench}/testbench/tb.json").read_text())
+    tb_path = SIM / f"comparator-{bench}/testbench/tb.json"
+    tb = json.loads(tb_path.read_text())
     tran = next(a.strip() for a in tb["analyses"] if a.strip().startswith("tran "))[5:]
     if stem == "offset_mc":
-        levels = sum(a.strip().startswith("meas tran dlev") for a in tb["analyses"])
-        step = 0.003  # DV_STEP of the staircase (tb.json 'let vos' line)
-        dv_min = float(next(a for a in tb["analyses"] if a.strip().startswith("let vos")
-                            ).split("=")[1].split("+")[0])
-        low = "+".join(f"dlev{i}" for i in range(levels))
+        lowcount = let_rhs(tb_path, tb["analyses"], "lowcount")
+        vos = let_rhs(tb_path, tb["analyses"], "vos")
         meas = [
-            {"name": "lowcount", "spice": f".meas tran lowcount param='{levels}-({low})'",
+            {"name": "lowcount", "spice": f".meas tran lowcount param='{lowcount}'",
              "unit": "levels"},
             {"name": "vos_mv",
-             "spice": f".meas tran vos_mv param='({dv_min}+(lowcount-0.5)*{step})*1e3'",
+             "spice": f".meas tran vos_mv param='({vos})*1e3'",
              "unit": "mV"},
             {"name": "vbias_mv", "spice": ".meas tran vbias_mv find par('v(ibn)*1e3') at=5n",
              "unit": "mV"},
