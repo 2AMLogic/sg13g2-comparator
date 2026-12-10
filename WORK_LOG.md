@@ -4,9 +4,17 @@ Merged pull requests and closed issues from the preceding 30 days, recorded by G
 
 ## Archives
 
+- [2026-10](work_log/WORK_LOG_2026-10.md)
 - [2026-09](work_log/WORK_LOG_2026-09.md)
 
 ## Entries
+
+### 2026-12-02
+
+- **PR #596**: refactor: simplify edge campaign options and reuse the chi-square quantile
+- **PR #594**: fix: validate klt manifests with the CI checker's schema before install
+- **Issue #595** (closed): Remove dead code, ignored retry flags, and repeated edge subparser boilerplate in edge_offset
+- **Issue #591** (closed): Share manifest validation so the evidence writer rejects duplicate entries
 
 ### 2026-12-01
 
@@ -531,13 +539,3 @@ Merged pull requests and closed issues from the preceding 30 days, recorded by G
 - **Issue #58** (closed): layout: draw and commit the StrongARM comparator GDS from design/comparator.spice (T1 item 2)
 - **Issue #19** (closed): Install the two-key (RATIFY-KEY) ratification reviewer variants in this repo
 
-### 2026-10-02
-
-- **PR #56**: docs: state ratified design/spec status in the README preamble
-- **Issue #21** (closed): README preamble still says "nothing is designed yet" above a ratified spec table
-
-### 2026-10-01
-
-- **PR #55**: fix: skip loom:needs-capability in the shared work-finder skip source
-- **Issue #54** (closed): loom:needs-capability is documented as skipped by the work finder but is in neither skip source — #19 is rediscovered as the sole Priority-2 candidate every Curator pass
-- **Issue #22** (closed): Certify the offset and noise rows: transient Monte-Carlo and transient-noise benches (DR-0001 Consequence 1)
