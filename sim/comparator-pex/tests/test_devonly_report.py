@@ -12,8 +12,11 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(PEX))
 import make_devonly_report as mdr
 
-DEV_PVT = PEX / "reports/devonly-pvt-batch.20261213.json"
-DEV_PROBE = PEX / "reports/devonly-nominal-probe.20261213.json"
+# The raw batch envelopes live in the artifact store (issue #318); git holds the manifest and the record.
+RUN = "20261213-issue61-devonly"
+MANIFEST = REPO / f"manifests/artifacts/comparator-pex-{RUN}.manifest.json"
+DEV_PVT_NAME = f"sim/comparator-pex/reports/{RUN}/devonly-pvt-batch.20261213.json"
+DEV_PROBE_NAME = f"sim/comparator-pex/reports/{RUN}/devonly-nominal-probe.20261213.json"
 PEX_GRID = PEX / "reports/pex.grid.pvt.20261206.json"
 HIST_NOMINAL = PEX / "reports/devonly-attribution.20261011.json"
 STEM = PEX / "reports/devonly-attribution.pvt.20261213"
@@ -211,6 +214,54 @@ class SyntheticPVT(unittest.TestCase):
             self.assertIn("no value", md)
             self.assertIn("dc_first", md)
 
+    def render_text(self, dev_corners, pex_rows):
+        with tempfile.TemporaryDirectory() as tmp:
+            dev = self.write_json(tmp, "dev.json", make_dev_env(dev_corners))
+            pex = self.write_json(tmp, "pex.json", make_pex_env(pex_rows))
+            rep = mdr.render_pvt(dev, pex)
+            return rep, mdr.render_pvt_md(rep, "synth")
+
+    def test_text_historical_all_error_input_makes_no_polarity_or_increment_claim(self):
+        c1 = "tt/novdd/27C/params:vdd_val=1.2"
+        c2 = "ss/novdd/-40C/params:vdd_val=1.08"
+        err = [{"code": "batch_job_failed", "message": "batch_runner_version_mismatch"}]
+        rep, md = self.render_text(
+            [make_dev_corner(c1, status="error", diagnostics=err), make_dev_corner(c2, status="error", diagnostics=err)],
+            make_pex_delta(c1) + make_pex_delta(c2),
+        )
+        br = rep["input_referred_shift_attribution"]["sampled_polarity_at_18ns"]
+        self.assertEqual((br["dc_first_matched_corners"], br["dc_first_device_only_low_full_pex_high"]), (0, 0))
+        self.assertIn("No corner has a usable device-only", br["reading"])
+        self.assertNotIn("read LOW on device-only and HIGH on full PEX", md)
+        self.assertNotIn("larger conditional increment at **2 of", md)
+        self.assertIn("valid at **0 of 2** corners on device-only", md)
+
+    def test_text_nonnull_full_pex_td_c_reports_the_increment(self):
+        c1 = "tt/novdd/27C/params:vdd_val=1.2"
+        rep, md = self.render_text(
+            [make_dev_corner(c1, td_c=2.2e-9)],
+            make_pex_delta(c1, sch_c=1.1e-9, ext_c=2.5e-9, dc_first_ext=1e-6),
+        )
+        sc = rep["summary"]["td_c"]
+        self.assertEqual((sc["full_pex_valid"], sc["device_only_to_full_pex_valid"]), (1, 1))
+        self.assertAlmostEqual(rep["corners"][0]["delays"]["td_c"]["device_only_to_full_pex"], 0.3e-9)
+        self.assertNotIn("has no value at any corner", md)
+        self.assertNotIn("no value at the other", md.replace("no value at the other 0", ""))
+        self.assertIn("available at **1 of 1** corners (+0.300 .. +0.300 ns", md)
+        self.assertIn("valid at **1 of 1** corners (2.500 .. 2.500 ns", md)
+
+    def test_text_polarity_counts_only_matched_usable_corners(self):
+        c1 = "tt/novdd/27C/params:vdd_val=1.2"
+        c2 = "ss/novdd/-40C/params:vdd_val=1.08"
+        rep, md = self.render_text(
+            [make_dev_corner(c1, dc_first=1e-6), make_dev_corner(c2, status="error", diagnostics=[])],
+            make_pex_delta(c1, dc_first_ext=1.0) + make_pex_delta(c2, dc_first_ext=1.0),
+        )
+        br = rep["input_referred_shift_attribution"]["sampled_polarity_at_18ns"]
+        self.assertEqual((br["dc_first_matched_corners"], br["dc_first_device_only_low_full_pex_high"]), (1, 1))
+        self.assertIn("Of 1 corners with a usable", br["reading"])
+        self.assertIn("not an equilibrium switching threshold", md)
+
     def test_synthetic_errored_devonly_corner_retained(self):
         with tempfile.TemporaryDirectory() as tmp:
             c1 = "tt/novdd/27C/params:vdd_val=1.2"
@@ -295,15 +346,20 @@ class CommittedPVT(unittest.TestCase):
         cls.d = json.loads(Path(str(STEM) + ".json").read_text())
         cls.md = Path(str(STEM) + ".md").read_text()
 
-    def test_committed_report_is_fresh(self):
-        r = subprocess.run(
-            [sys.executable, "-B", str(PEX / "make_devonly_report.py"),
-             "--pvt", "--check", str(DEV_PVT), str(PEX_GRID), str(STEM),
-             "--probe", str(DEV_PROBE)],
-            capture_output=True, text=True, timeout=60,
-        )
-        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
-        self.assertEqual(r.stdout.strip(), "fresh")
+    def test_committed_markdown_states_the_committed_json_findings(self):
+        # The envelopes' bytes are in the store, so CI cannot re-derive the record from them;
+        # `make_devonly_report.py --pvt --check <fetched envelopes> ...` is the out-of-band freshness check.
+        # Here the Markdown must carry the JSON's own conclusions.
+        br = self.d["input_referred_shift_attribution"]["sampled_polarity_at_18ns"]
+        self.assertIn(br["reading"], self.md)
+        sc = self.d["summary"]["td_c"]
+        self.assertIn(f"valid at **{sc['full_pex_valid']} of {sc['total_corners']}** corners and has "
+                      f"**no value at {sc['full_pex_missing']} of {sc['total_corners']}**", self.md)
+        self.assertIn(f"available at **{sc['device_only_to_full_pex_valid']} of {sc['total_corners']}**", self.md)
+
+    def test_no_raw_envelope_in_git(self):
+        self.assertEqual(sorted(p.name for p in (PEX / "reports").glob("devonly-*batch*.20261213.json")), [])
+        self.assertEqual(sorted(p.name for p in (PEX / "reports").glob("devonly-nominal-probe.20261213.json")), [])
 
     def test_committed_all_45_points_and_hashes(self):
         self.assertEqual(self.d["kind"], "diagnostic-attribution-pvt")
@@ -320,12 +376,21 @@ class CommittedPVT(unittest.TestCase):
         self.assertTrue(self.d["probe"]["matches_grid_nominal"])
         self.assertEqual(self.d["probe"]["runner_klt_version"], "0.10.0")
         self.assertEqual(self.d["probe"]["client_klt_version"], "0.10.0")
-        for key, path in (
-            ("devonly_pvt_sha256", DEV_PVT),
-            ("pex_grid_sha256", PEX_GRID),
-            ("probe_sha256", DEV_PROBE),
-        ):
-            self.assertEqual(self.d["inputs"][key], hashlib.sha256(path.read_bytes()).hexdigest())
+        entries = {e["name"]: e for e in json.loads(MANIFEST.read_text())["entries"]}
+        self.assertEqual(sorted(entries), sorted([DEV_PVT_NAME, DEV_PROBE_NAME]))
+        inp = self.d["inputs"]
+        self.assertEqual(inp["devonly_pvt"], DEV_PVT_NAME)
+        self.assertEqual(inp["probe"], DEV_PROBE_NAME)
+        self.assertEqual(inp["devonly_pvt_sha256"], entries[DEV_PVT_NAME]["sha256"])
+        self.assertEqual(inp["probe_sha256"], entries[DEV_PROBE_NAME]["sha256"])
+        self.assertEqual(env["envelope"], DEV_PVT_NAME)
+        self.assertEqual(self.d["probe"]["envelope"], DEV_PROBE_NAME)
+        self.assertEqual(inp["pex_grid_sha256"], hashlib.sha256(PEX_GRID.read_bytes()).hexdigest())
+        for e in entries.values():
+            self.assertTrue(e["uri"].startswith("artifact:"), e["uri"])
+        for sha in (inp["devonly_pvt_sha256"], inp["probe_sha256"]):
+            self.assertIn(sha[:12], self.md)
+        self.assertIn(f"manifests/artifacts/comparator-pex-{RUN}.manifest.json", self.md)
 
     def test_committed_nominal_matches_20261011_single_corner(self):
         hist = json.loads(HIST_NOMINAL.read_text())["rows"]
@@ -366,16 +431,22 @@ class CommittedPVT(unittest.TestCase):
         self.assertIn("comparator-offset-transient-mc", sh["existing_paired_shift_source"]["bench"])
         self.assertIn("mc-grid.20261206-b", sh["existing_paired_shift_source"]["record"])
         self.assertTrue(sh["missing_capability"])
-        br = sh["deterministic_threshold_bracket_from_regeneration"]
+        br = sh["sampled_polarity_at_18ns"]
         self.assertEqual((br["schematic_dc_first_low"], br["device_only_dc_first_low"],
                           br["full_pex_dc_first_high"], br["full_pex_db_first_low"]),
                          (45, 45, 45, 45))
+        self.assertEqual((br["dc_first_matched_corners"], br["dc_first_device_only_low_full_pex_high"]), (45, 45))
+        for bad in ("static threshold >", "strictly inside", "strictly in (", "any corner", "bracket from regeneration"):
+            self.assertNotIn(bad, self.md)
+            self.assertNotIn(bad, json.dumps(sh))
+        self.assertNotIn("deterministic_threshold_bracket_from_regeneration", sh)
         self.assertIn("lumped model", self.d["extraction_scope"])
         self.assertIn("conditional differences", self.md.lower())
         self.assertIn("not an additive", self.md.lower())
         self.assertIn("not compliance evidence", self.md.lower())
         self.assertIn("mc-grid.20261206-b", self.md)
         self.assertIn("no value", self.md)
+        self.assertIn("18 ns", self.md)
 
 
 if __name__ == "__main__":

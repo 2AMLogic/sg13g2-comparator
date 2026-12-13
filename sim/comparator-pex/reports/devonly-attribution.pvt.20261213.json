@@ -4344,7 +4344,7 @@
   "corner_count": 45,
   "engine": "ngspice",
   "engine_version": "47",
-  "envelope": "sim/comparator-pex/reports/devonly-pvt-batch.20261213.json",
+  "envelope": "sim/comparator-pex/reports/20261213-issue61-devonly/devonly-pvt-batch.20261213.json",
   "errored": 0,
   "failed": 0,
   "local_fallback": "none launched (host rule)",
@@ -4399,14 +4399,6 @@
  "extraction_scope": "lumped model: one series R per net terminal, one ground C per net, vertical-overlap coupling only; no lateral coupling, no distributed RC, quasi-static. The device-only leg keeps all 64 fingers (model, W, L, AS, AD, PS, PD verbatim) and removes 252 terminal R (collapsed to parent nets), 16 ground C and 52 coupling C. The bias mirror XMB is outside the layout and identical on all legs. All SPICE elements of layout/comparator/comparator.pex.spice (sha256 9bd443be...980a, the source of dut/comparator.devonly.sp) are identical to the netlist extracted from the current GDS in pex.grid.pvt.20261206.json (sha256 b313a02d...b51d47; differing by one header comment line).",
  "historical_single_corner_issue": 191,
  "input_referred_shift_attribution": {
-  "deterministic_threshold_bracket_from_regeneration": {
-   "device_only_dc_first_low": 45,
-   "full_pex_db_first_low": 45,
-   "full_pex_dc_first_high": 45,
-   "reading": "In the deterministic regeneration bench (-0.1 mV probe dc_first, -1.0 mV probe db_first), dc_first stays low at 45/45 corners on schematic and 45/45 on device-only (static threshold > -0.1 mV), whereas on full PEX dc_first flips high at 45/45 while db_first stays low at 45/45 (static threshold strictly inside (-1.0 mV, -0.1 mV)). The -0.1 mV polarity flip that eliminates td_c appears only when routing parasitics are added (device-only -> full PEX), not on device-only.",
-   "schematic_dc_first_low": 45,
-   "total_corners": 45
-  },
   "existing_paired_shift_source": {
    "bench": "sim/comparator-offset-transient-mc (sim/comparator-pex/dut/tb_offset_mc.sp, requests/offset_mc.mc.json)",
    "corroborating_mc_record": "sim/comparator-transient-noise (dut/tb_noise.sp, requests/noise.mc.json, N = 80 trials/rung, mc-grid.20261206-b.{md,json}): three-rung probit fit static threshold -0.70 to -0.10 mV extracted vs -0.14 to +0.20 mV schematic across 42 resolved points",
@@ -4416,7 +4408,18 @@
   },
   "missing_capability": "A deterministic fine-step static-offset / switching-threshold bench for whole-latch comparator_dut (mismatch off, differential step <= 0.05 mV or bisection/bracket sweep around 0 mV, ported to schematic, extracted-device-only and full-PEX legs).",
   "quantitative_device_only_shift_attributed": false,
-  "structural_netlist_note": "Consistent with the deterministic bracket, dut/comparator.devonly.sp (64 fingers) is mirror-symmetric between the + and - halves up to MOSFET D/S swap with matched AS/AD and PS/PD, whereas layout/comparator/comparator.pex.spice adds asymmetric lumped ground capacitances (C_nn - C_np = +0.437 fF, C_vinn - C_vinp = +0.197 fF, C_doutb - C_dout = +0.170 fF, C_ln - C_lp = +0.164 fF). Recorded as netlist context, not as a measured offset or sigma.",
+  "sampled_polarity_at_18ns": {
+   "dc_first_device_only_low_full_pex_high": 45,
+   "dc_first_matched_corners": 45,
+   "device_only_dc_first_low": 45,
+   "full_pex_db_first_low": 45,
+   "full_pex_dc_first_high": 45,
+   "reading": "dc_first (-0.1 mV input) and db_first (-1.0 mV input) are each one output sample at 18 ns, 8 ns after the first clock edge at 10 ns. Of 45 corners with a usable device-only and a usable full-PEX dc_first reading, 45 read LOW on device-only and HIGH on full PEX. Over all 45 corners, dc_first reads LOW at 45 on schematic and 45 on device-only and HIGH at 45 on full PEX, and db_first reads LOW at 45 on full PEX. These are sampled readings under this stimulus, not an equilibrium switching threshold, and they set no strict bounds on a static offset.",
+   "schematic_dc_first_low": 45,
+   "stimulus": "dc_first: -0.1 mV input; db_first: -1.0 mV input; one sample at 18 ns, first clock edge at 10 ns",
+   "total_corners": 45
+  },
+  "structural_netlist_note": "Netlist context for the sampled polarity readings: dut/comparator.devonly.sp (64 fingers) is mirror-symmetric between the + and - halves up to MOSFET D/S swap with matched AS/AD and PS/PD, whereas layout/comparator/comparator.pex.spice adds asymmetric lumped ground capacitances (C_nn - C_np = +0.437 fF, C_vinn - C_vinp = +0.197 fF, C_doutb - C_dout = +0.170 fF, C_ln - C_lp = +0.164 fF). Recorded as netlist context, not as a measured offset or sigma.",
   "why_unattributed": "No existing deterministic bench in the repository can resolve a sub-millivolt static input-referred shift on whole-latch comparator_dut. comparator-offset-transient-mc (dut/tb_offset_mc.sp) is a Monte Carlo mismatch bench with a 3 mV staircase step (..., -3, 0, +3, ... mV), which cannot resolve ~0.9 mV deterministically without mismatch dithering; running a new 45-corner Monte Carlo is out of scope for this study. comparator-offset-mc uses the loop-broken comparator_dut_analog sub-model with no layout or extracted-device counterpart. comparator-memory is a schematic-only pre-history hysteresis bracket bench, not a zero-history static-offset bench and not ported to comparator-pex."
  },
  "inputs": {
@@ -4432,13 +4435,13 @@
     "sha256": "8db6120b6df1a760b3da808595ab019ef0eb083f94cf6a1e5ff597e0c6f2adee"
    }
   ],
-  "devonly_pvt": "sim/comparator-pex/reports/devonly-pvt-batch.20261213.json",
+  "devonly_pvt": "sim/comparator-pex/reports/20261213-issue61-devonly/devonly-pvt-batch.20261213.json",
   "devonly_pvt_sha256": "a106639ab6dc5a3823a9b9fe545973945a266a6fadde5ff288c798f8d330fb3b",
   "pex_client_klt_version": "0.9.2",
   "pex_extracted_netlist_sha256": "b313a02db7afb50da9348e74baab116c9563156678d5e874564beffa27b51d47",
   "pex_grid": "sim/comparator-pex/reports/pex.grid.pvt.20261206.json",
   "pex_grid_sha256": "6520791acd992b07db694e230f52b1484e522f7108f7c4f053ccd91410ed75b5",
-  "probe": "sim/comparator-pex/reports/devonly-nominal-probe.20261213.json",
+  "probe": "sim/comparator-pex/reports/20261213-issue61-devonly/devonly-nominal-probe.20261213.json",
   "probe_sha256": "e32231fdac6b6f3a6d941f0b3a4c9dd155eb4af7ab1b347470c79e6113f8bd98"
  },
  "issue": 61,
@@ -4448,7 +4451,7 @@
   "client_klt_version": "0.10.0",
   "corner_id": "tt/novdd/27C/params:vdd_val=1.2",
   "elapsed_seconds": 28,
-  "envelope": "sim/comparator-pex/reports/devonly-nominal-probe.20261213.json",
+  "envelope": "sim/comparator-pex/reports/20261213-issue61-devonly/devonly-nominal-probe.20261213.json",
   "job_id": "klt-sim-b23f74c27b69",
   "matches_grid_nominal": true,
   "runner_compatibility": "match",
@@ -4616,6 +4619,7 @@
      0.3383
     ]
    },
+   "device_only_to_full_pex_valid": 45,
    "device_only_valid": 45,
    "dr0002_reference": {
     "crosses_only_with_routing_count": 19,
@@ -5023,6 +5027,7 @@
      0.45455
     ]
    },
+   "device_only_to_full_pex_valid": 45,
    "device_only_valid": 45,
    "full_pex_missing": 0,
    "full_pex_ns": {
@@ -5093,6 +5098,7 @@
    },
    "device_only_share_pct": null,
    "device_only_to_full_pex_ns": null,
+   "device_only_to_full_pex_valid": 0,
    "device_only_valid": 45,
    "dr0002_reference": {
     "crosses_only_with_routing_count": 0,

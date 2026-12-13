@@ -74,6 +74,17 @@ def _rel(path: Path) -> str:
         return p.name
 
 
+STORE_RUN = "20261213-issue61-devonly"
+STORE_PREFIX = f"sim/comparator-pex/reports/{STORE_RUN}"
+STORE_MANIFEST = f"manifests/artifacts/comparator-pex-{STORE_RUN}.manifest.json"
+RESTORE_DIR = "sim/.work/restore"
+
+
+def _stored(path: Path) -> str:
+    """The raw envelopes live in the artifact store, not in git: name one by its stored name."""
+    return f"{STORE_PREFIX}/{Path(path).name}"
+
+
 def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -337,6 +348,7 @@ def render_pvt(dev_path, pex_path, probe_path=None):
             "all_three_valid": len(all3),
             "device_only_missing": len(corner_rows) - len(d_ns),
             "full_pex_missing": len(corner_rows) - len(x_ns),
+            "device_only_to_full_pex_valid": len(inc_r_ns),
             "schematic_ns": _ranged(s_ns),
             "device_only_ns": _ranged(d_ns),
             "full_pex_ns": _ranged(x_ns),
@@ -382,7 +394,7 @@ def render_pvt(dev_path, pex_path, probe_path=None):
     dev_remote = (dev.get("environment") or {}).get("remote") or {}
     dev_prov = dev.get("provenance") or {}
     devonly_batch = {
-        "envelope": _rel(dev_path),
+        "envelope": _stored(dev_path),
         "status": dev.get("status"),
         "corner_count": dev.get("corner_count"),
         "passed": dev.get("passed"),
@@ -414,7 +426,7 @@ def render_pvt(dev_path, pex_path, probe_path=None):
                 g_vals = {k: v[0] for k, v in dev_by_canon[p_ck][2].items()}
                 matches = (p_vals == g_vals)
         probe_info = {
-            "envelope": _rel(probe_path),
+            "envelope": _stored(probe_path),
             "status": probe.get("status"),
             "corner_id": p_corners[0]["corner_id"] if len(p_corners) == 1 else None,
             "job_id": p_shard.get("job_id"),
@@ -427,6 +439,30 @@ def render_pvt(dev_path, pex_path, probe_path=None):
 
     dcf = state_summary["dc_first"]
     dbf = state_summary["db_first"]
+    n_corners = len(corner_rows)
+    usable = ("low", "high")
+    matched = [r for r in corner_rows
+               if r["states"]["dc_first"]["device_only_state"] in usable
+               and r["states"]["dc_first"]["full_pex_state"] in usable]
+    flipped = [r for r in matched
+               if r["states"]["dc_first"]["device_only_state"] == "low"
+               and r["states"]["dc_first"]["full_pex_state"] == "high"]
+    if not matched:
+        polarity_reading = (
+            "No corner has a usable device-only and a usable full-PEX dc_first reading, so no "
+            "device-only -> full-PEX comparison of the sampled polarity is made."
+        )
+    else:
+        polarity_reading = (
+            f"dc_first (-0.1 mV input) and db_first (-1.0 mV input) are each one output sample at 18 ns, "
+            f"8 ns after the first clock edge at 10 ns. Of {len(matched)} corners with a usable device-only and "
+            f"a usable full-PEX dc_first reading, {len(flipped)} read LOW on device-only and HIGH on full PEX. "
+            f"Over all {n_corners} corners, dc_first reads LOW at {dcf['schematic']['low']} on schematic and "
+            f"{dcf['device_only']['low']} on device-only and HIGH at {dcf['full_pex']['high']} on full PEX, and "
+            f"db_first reads LOW at {dbf['full_pex']['low']} on full PEX. These are sampled readings under this "
+            f"stimulus, not an equilibrium switching threshold, and they set no strict bounds on a static offset."
+        )
+
     shift_attr = {
         "existing_paired_shift_source": {
             "bench": "sim/comparator-offset-transient-mc (sim/comparator-pex/dut/tb_offset_mc.sp, requests/offset_mc.mc.json)",
@@ -451,24 +487,19 @@ def render_pvt(dev_path, pex_path, probe_path=None):
             "(mismatch off, differential step <= 0.05 mV or bisection/bracket sweep around 0 mV, ported to "
             "schematic, extracted-device-only and full-PEX legs)."
         ),
-        "deterministic_threshold_bracket_from_regeneration": {
+        "sampled_polarity_at_18ns": {
+            "stimulus": "dc_first: -0.1 mV input; db_first: -1.0 mV input; one sample at 18 ns, first clock edge at 10 ns",
+            "total_corners": n_corners,
             "schematic_dc_first_low": dcf["schematic"]["low"],
             "device_only_dc_first_low": dcf["device_only"]["low"],
             "full_pex_dc_first_high": dcf["full_pex"]["high"],
             "full_pex_db_first_low": dbf["full_pex"]["low"],
-            "total_corners": len(corner_rows),
-            "reading": (
-                f"In the deterministic regeneration bench (-0.1 mV probe dc_first, -1.0 mV probe db_first), "
-                f"dc_first stays low at {dcf['schematic']['low']}/{len(corner_rows)} corners on schematic and "
-                f"{dcf['device_only']['low']}/{len(corner_rows)} on device-only (static threshold > -0.1 mV), "
-                f"whereas on full PEX dc_first flips high at {dcf['full_pex']['high']}/{len(corner_rows)} "
-                f"while db_first stays low at {dbf['full_pex']['low']}/{len(corner_rows)} (static threshold "
-                f"strictly inside (-1.0 mV, -0.1 mV)). The -0.1 mV polarity flip that eliminates td_c appears "
-                f"only when routing parasitics are added (device-only -> full PEX), not on device-only."
-            ),
+            "dc_first_matched_corners": len(matched),
+            "dc_first_device_only_low_full_pex_high": len(flipped),
+            "reading": polarity_reading,
         },
         "structural_netlist_note": (
-            "Consistent with the deterministic bracket, dut/comparator.devonly.sp (64 fingers) is mirror-symmetric "
+            "Netlist context for the sampled polarity readings: dut/comparator.devonly.sp (64 fingers) is mirror-symmetric "
             "between the + and - halves up to MOSFET D/S swap with matched AS/AD and PS/PD, whereas "
             "layout/comparator/comparator.pex.spice adds asymmetric lumped ground capacitances "
             "(C_nn - C_np = +0.437 fF, C_vinn - C_vinp = +0.197 fF, C_doutb - C_dout = +0.170 fF, "
@@ -477,7 +508,7 @@ def render_pvt(dev_path, pex_path, probe_path=None):
     }
 
     inputs = {
-        "devonly_pvt": _rel(dev_path),
+        "devonly_pvt": _stored(dev_path),
         "devonly_pvt_sha256": _sha256(dev_path),
         "pex_grid": _rel(pex_path),
         "pex_grid_sha256": _sha256(pex_path),
@@ -486,7 +517,7 @@ def render_pvt(dev_path, pex_path, probe_path=None):
         "devonly_netlist_closure": (dev.get("environment") or {}).get("netlist_closure"),
     }
     if probe_path is not None:
-        inputs["probe"] = _rel(probe_path)
+        inputs["probe"] = _stored(probe_path)
         inputs["probe_sha256"] = _sha256(probe_path)
 
     return {
@@ -528,6 +559,10 @@ def _span_signed_ns(r):
     return f"{r['min'][1]:+.3f} .. {r['max'][1]:+.3f} ns (median {r['median']:+.3f} ns)"
 
 
+def _paren(fn, r):
+    return "" if r is None else f"({fn(r)}) "
+
+
 def _span_pct(r):
     if r is None:
         return "n/a"
@@ -538,10 +573,13 @@ def render_pvt_md(r, stem_name):
     inp = r["inputs"]
     devb = r["devonly_batch"]
     sa, sb, sc = r["summary"]["td_a"], r["summary"]["td_b"], r["summary"]["td_c"]
-    probe_arg = f" --probe {inp['probe']}" if "probe" in inp else ""
+    local = f"{RESTORE_DIR}/{STORE_PREFIX}"
+    probe_arg = f" --probe {local}/{Path(inp['probe']).name}" if "probe" in inp else ""
     repro = (
+        f"klt artifact get {STORE_MANIFEST} --all -o {RESTORE_DIR} && "
         f"python3 sim/comparator-pex/make_devonly_report.py --pvt --check "
-        f"{inp['devonly_pvt']} {inp['pex_grid']} sim/comparator-pex/reports/{stem_name}{probe_arg}"
+        f"{local}/{Path(inp['devonly_pvt']).name} {inp['pex_grid']} "
+        f"sim/comparator-pex/reports/{stem_name}{probe_arg}"
     )
 
     L = [
@@ -559,7 +597,7 @@ def render_pvt_md(r, stem_name):
         "geometry together; those two effects are not separated here. `dc_first` and missing "
         "`td_c` values are reported explicitly as such.",
         "",
-        f"Verify freshness (read-only): `{repro}`",
+        f"Verify freshness (read-only; the raw envelopes are in the artifact store, hash-verified on fetch): `{repro}`",
         "",
         "## Extraction scope",
         "",
@@ -567,7 +605,7 @@ def render_pvt_md(r, stem_name):
         "",
         "## Batch execution and bounded probe provenance",
         "",
-        f"- **Device-only 45-corner PVT run**: `{inp['devonly_pvt']}` (sha256 `{inp['devonly_pvt_sha256'][:12]}...`), "
+        f"- **Device-only 45-corner PVT run**: `{inp['devonly_pvt']}` (artifact store, sha256 `{inp['devonly_pvt_sha256']}`), "
         f"status `{devb['status']}`, {devb['passed']} pass / {devb['failed']} fail / {devb['errored']} error "
         f"of {devb['corner_count']} corners retained; client `klt {devb['client_klt_version']}`, "
         f"runner compatibility `{devb['runner_compatibility']}`, engine `{devb['engine']} {devb['engine_version']}`. "
@@ -576,7 +614,7 @@ def render_pvt_md(r, stem_name):
     if r["probe"] is not None:
         pr = r["probe"]
         L.append(
-            f"- **Bounded 1-corner probe**: `{pr['envelope']}` (job `{pr['job_id']}`, status `{pr['status']}`, "
+            f"- **Bounded 1-corner probe**: `{pr['envelope']}` (artifact store, sha256 `{inp['probe_sha256']}`, job `{pr['job_id']}`, status `{pr['status']}`, "
             f"corner `{pr['corner_id']}`, client `klt {pr['client_klt_version']}`, "
             f"runner `klt {pr['runner_klt_version']}`, compatibility `{pr['runner_compatibility']}`, "
             f"{pr['elapsed_seconds']} s); matches grid nominal corner value-for-value: `{pr['matches_grid_nominal']}`."
@@ -635,8 +673,11 @@ def render_pvt_md(r, stem_name):
         f"- **`td_c` (0.1 mV overdrive, DR-0002 Row 3 reference <= 2.0 ns)**: valid at "
         f"**{sc['device_only_valid']} of {sc['total_corners']}** corners on device-only "
         f"({_span_ns(sc['device_only_ns'])}; already above 2.0 ns at {ref_c['device_only_exceeds_count']} corners "
-        f"without routing RC), and **no value at {sc['full_pex_missing']} of {sc['total_corners']}** corners on "
-        f"full PEX (`device-only -> full PEX` has no value at any corner).",
+        f"without routing RC); on full PEX it is valid at **{sc['full_pex_valid']} of {sc['total_corners']}** corners "
+        f"{_paren(_span_ns, sc['full_pex_ns'])}and has **no value at {sc['full_pex_missing']} of {sc['total_corners']}**. "
+        f"`device-only -> full PEX` is available at **{sc['device_only_to_full_pex_valid']} of "
+        f"{sc['total_corners']}** corners {_paren(_span_signed_ns, sc['device_only_to_full_pex_ns'])}and has no value "
+        f"at the other {sc['total_corners'] - sc['device_only_to_full_pex_valid']}.",
         "",
         "### `td_a` conditional increments by temperature and process",
         "",
@@ -671,7 +712,7 @@ def render_pvt_md(r, stem_name):
 
     sh = r["input_referred_shift_attribution"]
     src = sh["existing_paired_shift_source"]
-    br = sh["deterministic_threshold_bracket_from_regeneration"]
+    br = sh["sampled_polarity_at_18ns"]
     L += [
         "",
         "## Input-referred shift attribution",
@@ -682,7 +723,7 @@ def render_pvt_md(r, stem_name):
         f"- **Quantitative attribution on device-only**: **not attributed** (`quantitative_device_only_shift_attributed: false`). "
         f"{sh['why_unattributed']}",
         f"- **Missing capability**: {sh['missing_capability']}",
-        f"- **Deterministic threshold bracket from regeneration**: {br['reading']}",
+        f"- **Sampled polarity at 18 ns (not a threshold)**: {br['reading']}",
         f"- **Netlist symmetry context**: {sh['structural_netlist_note']}",
         "",
         "## Per-corner attribution: `td_a` (50 mV) and `td_b` (1 mV)",
