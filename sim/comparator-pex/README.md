@@ -1066,7 +1066,10 @@ layout, sizing, manifest or signoff-report change is made.
   store, so CI does not re-derive the record from them; fetch them hash-verified, then verify read-only:
   ```bash
   python3 sim/comparator-pex/make_devonly.py --check
-  klt artifact get manifests/artifacts/comparator-pex-20261213-issue61-devonly.manifest.json --all -o sim/.work/restore
+  mkdir -p sim/.work/restore/sim/comparator-pex/reports/20261213-issue61-devonly
+  klt artifact get "manifests/artifacts/comparator-pex-20261213-issue61-devonly.manifest.json#sim/comparator-pex/reports/20261213-issue61-devonly/devonly-pvt-batch.20261213.json" -o sim/.work/restore/sim/comparator-pex/reports/20261213-issue61-devonly/devonly-pvt-batch.20261213.json
+  mkdir -p sim/.work/restore/sim/comparator-pex/reports/20261213-issue61-devonly
+  klt artifact get "manifests/artifacts/comparator-pex-20261213-issue61-devonly.manifest.json#sim/comparator-pex/reports/20261213-issue61-devonly/devonly-nominal-probe.20261213.json" -o sim/.work/restore/sim/comparator-pex/reports/20261213-issue61-devonly/devonly-nominal-probe.20261213.json
   python3 sim/comparator-pex/make_devonly_report.py --pvt --check \
     sim/.work/restore/sim/comparator-pex/reports/20261213-issue61-devonly/devonly-pvt-batch.20261213.json \
     sim/comparator-pex/reports/pex.grid.pvt.20261206.json \

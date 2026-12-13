@@ -80,9 +80,40 @@ STORE_MANIFEST = f"manifests/artifacts/comparator-pex-{STORE_RUN}.manifest.json"
 RESTORE_DIR = "sim/.work/restore"
 
 
+def _store_entries():
+    """The committed artifact manifest's entries by name -> sha256 ({} if the manifest is absent)."""
+    try:
+        doc = json.loads((REPO / STORE_MANIFEST).read_text())
+    except (OSError, ValueError):
+        return {}
+    return {e["name"]: e["sha256"] for e in doc.get("entries", [])}
+
+
 def _stored(path: Path) -> str:
-    """The raw envelopes live in the artifact store, not in git: name one by its stored name."""
-    return f"{STORE_PREFIX}/{Path(path).name}"
+    """Name an input by its stored name only when the manifest holds these exact bytes.
+
+    A basename match is not enough: a different run's envelope may share a basename. Any other
+    input (a local or historical file) keeps its own path, so its provenance is never
+    attributed to this run's manifest.
+    """
+    path = Path(path)
+    name = f"{STORE_PREFIX}/{path.name}"
+    if _store_entries().get(name) == _sha256(path):
+        return name
+    return _rel(path)
+
+
+def _is_stored(name: str) -> bool:
+    return name in _store_entries()
+
+
+def _restore_cmds(names):
+    """One `klt artifact get MANIFEST#NAME -o FILE` per stored name (the pinned klt has no --all)."""
+    return [
+        f'mkdir -p "{RESTORE_DIR}/{Path(n).parent.as_posix()}" && '
+        f'klt artifact get "{STORE_MANIFEST}#{n}" -o "{RESTORE_DIR}/{n}"'
+        for n in names
+    ]
 
 
 def _sha256(path: Path) -> str:
@@ -573,13 +604,21 @@ def render_pvt_md(r, stem_name):
     inp = r["inputs"]
     devb = r["devonly_batch"]
     sa, sb, sc = r["summary"]["td_a"], r["summary"]["td_b"], r["summary"]["td_c"]
-    local = f"{RESTORE_DIR}/{STORE_PREFIX}"
-    probe_arg = f" --probe {local}/{Path(inp['probe']).name}" if "probe" in inp else ""
-    repro = (
-        f"klt artifact get {STORE_MANIFEST} --all -o {RESTORE_DIR} && "
-        f"python3 sim/comparator-pex/make_devonly_report.py --pvt --check "
-        f"{local}/{Path(inp['devonly_pvt']).name} {inp['pex_grid']} "
-        f"sim/comparator-pex/reports/{stem_name}{probe_arg}"
+    def _arg(name):
+        return f"{RESTORE_DIR}/{name}" if _is_stored(name) else name
+
+    def _where(name):
+        return "artifact store" if _is_stored(name) else "local file"
+
+    stored = [n for n in (inp["devonly_pvt"], inp.get("probe")) if n and _is_stored(n)]
+    probe_arg = f" --probe {_arg(inp['probe'])}" if "probe" in inp else ""
+    repro = " && ".join(
+        _restore_cmds(stored)
+        + [
+            f"python3 sim/comparator-pex/make_devonly_report.py --pvt --check "
+            f"{_arg(inp['devonly_pvt'])} {inp['pex_grid']} "
+            f"sim/comparator-pex/reports/{stem_name}{probe_arg}"
+        ]
     )
 
     L = [
@@ -597,7 +636,7 @@ def render_pvt_md(r, stem_name):
         "geometry together; those two effects are not separated here. `dc_first` and missing "
         "`td_c` values are reported explicitly as such.",
         "",
-        f"Verify freshness (read-only; the raw envelopes are in the artifact store, hash-verified on fetch): `{repro}`",
+        f"Verify freshness (read-only; {'stored envelopes are fetched hash-verified from the artifact store' if stored else 'all inputs are local files'}): `{repro}`",
         "",
         "## Extraction scope",
         "",
@@ -605,7 +644,7 @@ def render_pvt_md(r, stem_name):
         "",
         "## Batch execution and bounded probe provenance",
         "",
-        f"- **Device-only 45-corner PVT run**: `{inp['devonly_pvt']}` (artifact store, sha256 `{inp['devonly_pvt_sha256']}`), "
+        f"- **Device-only 45-corner PVT run**: `{inp['devonly_pvt']}` ({_where(inp['devonly_pvt'])}, sha256 `{inp['devonly_pvt_sha256']}`), "
         f"status `{devb['status']}`, {devb['passed']} pass / {devb['failed']} fail / {devb['errored']} error "
         f"of {devb['corner_count']} corners retained; client `klt {devb['client_klt_version']}`, "
         f"runner compatibility `{devb['runner_compatibility']}`, engine `{devb['engine']} {devb['engine_version']}`. "
@@ -614,7 +653,7 @@ def render_pvt_md(r, stem_name):
     if r["probe"] is not None:
         pr = r["probe"]
         L.append(
-            f"- **Bounded 1-corner probe**: `{pr['envelope']}` (artifact store, sha256 `{inp['probe_sha256']}`, job `{pr['job_id']}`, status `{pr['status']}`, "
+            f"- **Bounded 1-corner probe**: `{pr['envelope']}` ({_where(pr['envelope'])}, sha256 `{inp['probe_sha256']}`, job `{pr['job_id']}`, status `{pr['status']}`, "
             f"corner `{pr['corner_id']}`, client `klt {pr['client_klt_version']}`, "
             f"runner `klt {pr['runner_klt_version']}`, compatibility `{pr['runner_compatibility']}`, "
             f"{pr['elapsed_seconds']} s); matches grid nominal corner value-for-value: `{pr['matches_grid_nominal']}`."

@@ -236,6 +236,29 @@ class SyntheticPVT(unittest.TestCase):
         self.assertNotIn("larger conditional increment at **2 of", md)
         self.assertIn("valid at **0 of 2** corners on device-only", md)
 
+    def test_historical_input_keeps_its_own_path_and_has_no_restore_step(self):
+        # The October envelope is not in this run's manifest: its provenance must name the real file and
+        # the reproduction command must not claim to fetch it from the December store.
+        hist = PEX / "reports/devonly-pvt-batch.20261011.json"
+        rep = mdr.render_pvt(hist, PEX_GRID)
+        md = mdr.render_pvt_md(rep, "devonly-attribution.pvt.hist")
+        want = "sim/comparator-pex/reports/devonly-pvt-batch.20261011.json"
+        self.assertEqual(rep["inputs"]["devonly_pvt"], want)
+        self.assertEqual(rep["devonly_batch"]["envelope"], want)
+        self.assertNotIn(RUN, rep["inputs"]["devonly_pvt"])
+        self.assertNotIn("klt artifact get", md)
+        self.assertIn(f"`{want}` (local file", md)
+        self.assertIn(f"--check {want} ", md)
+
+    def test_same_basename_different_bytes_is_not_attributed_to_the_store(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            c1 = "tt/novdd/27C/params:vdd_val=1.2"
+            dev = self.write_json(tmp, "devonly-pvt-batch.20261213.json", make_dev_env([make_dev_corner(c1)]))
+            pex = self.write_json(tmp, "pex.json", make_pex_env(make_pex_delta(c1)))
+            rep = mdr.render_pvt(dev, pex)
+            self.assertEqual(rep["inputs"]["devonly_pvt"], "devonly-pvt-batch.20261213.json")
+            self.assertNotIn("klt artifact get", mdr.render_pvt_md(rep, "synth"))
+
     def test_text_nonnull_full_pex_td_c_reports_the_increment(self):
         c1 = "tt/novdd/27C/params:vdd_val=1.2"
         rep, md = self.render_text(
@@ -356,6 +379,15 @@ class CommittedPVT(unittest.TestCase):
         self.assertIn(f"valid at **{sc['full_pex_valid']} of {sc['total_corners']}** corners and has "
                       f"**no value at {sc['full_pex_missing']} of {sc['total_corners']}**", self.md)
         self.assertIn(f"available at **{sc['device_only_to_full_pex_valid']} of {sc['total_corners']}**", self.md)
+
+    def test_stored_inputs_are_fetched_one_entry_at_a_time(self):
+        # klayout-tools 0.10.0 has no `artifact get --all`; every published command fetches `MANIFEST#NAME -o FILE`.
+        self.assertNotIn("--all", self.md)
+        for name in (DEV_PVT_NAME, DEV_PROBE_NAME):
+            self.assertIn(f'klt artifact get "manifests/artifacts/comparator-pex-{RUN}.manifest.json#{name}" '
+                          f'-o "sim/.work/restore/{name}"', self.md)
+        for doc in (PEX / "README.md", PEX / "reports/20261213-issue61-devonly.md"):
+            self.assertNotIn("artifact get", "\n".join(l for l in doc.read_text().splitlines() if "--all" in l))
 
     def test_no_raw_envelope_in_git(self):
         self.assertEqual(sorted(p.name for p in (PEX / "reports").glob("devonly-*batch*.20261213.json")), [])
