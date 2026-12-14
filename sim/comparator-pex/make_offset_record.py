@@ -46,6 +46,7 @@ HERE = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True  # --check must leave the tree untouched
 sys.path.insert(0, str(HERE))  # also under `python3 -I`
 from make_mc_rollup import CORNER, _offset_point, offset_entry, offset_rank, point_key  # noqa: E402
+from make_noise_record import point_counts  # noqa: E402
 
 SIDES = ("schematic", "extracted")
 ROW_KEYS = ("spec_row", "corner_id", "status", "schematic_value", "extracted_value", "delta_pct")
@@ -138,14 +139,6 @@ def envelope_corners(env):
     return list(dict.fromkeys(r["corner_id"].rsplit("/", 1)[0] for r in env["delta"]))
 
 
-def point_status(own):
-    statuses = {r["status"] for r in own}
-    for s in ("error", "fail"):
-        if s in statuses:
-            return s
-    return "pass"
-
-
 def single_testbench(env):
     if len(env["testbenches"]) != 1:
         raise SystemExit(f"expected one testbench in the envelope, found {len(env['testbenches'])}")
@@ -211,10 +204,7 @@ def build_record(env, proc, temp, vdd, monte_carlo, section, envelope_sha256, pi
         "extracted_netlist_sha256": env["extraction"]["netlist_sha256"],
         "body_bias": {k: env["body_bias"].get(k) for k in
                       ("status", "unbiased_device_count", "unbiased_nets", "unbiased_pmos_body_nets")},
-        "status": point_status(own),
-        "passed": sum(r["status"] == "pass" for r in own),
-        "failed": sum(r["status"] == "fail" for r in own),
-        "errored": sum(r["status"] == "error" for r in own),
+        **point_counts(own),
         "rows": [{k: r.get(k) for k in ROW_KEYS} for r in own],
         "provenance": provenance,
     }
