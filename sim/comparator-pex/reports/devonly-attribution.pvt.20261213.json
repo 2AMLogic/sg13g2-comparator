@@ -1,0 +1,5145 @@
+{
+ "compliance": "NOT compliance evidence; T1 item 7 remains unmet / check_failed citing pex.grid.pvt.20261206.json, and DR-0002 bounds are unchanged",
+ "corners": [
+  {
+   "corner_id": "tt/novdd/-40C/params:vdd_val=1.08",
+   "delays": {
+    "td_a": {
+     "device_only": 1.70727e-09,
+     "device_only_share_pct": 64.25,
+     "device_only_to_full_pex": 5.629899999999999e-10,
+     "full_pex": 2.27026e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 6.95392e-10,
+     "schematic_to_device_only": 1.011878e-09,
+     "schematic_to_full_pex": 1.574868e-09
+    },
+    "td_b": {
+     "device_only": 2.42443e-09,
+     "device_only_share_pct": 65.09,
+     "device_only_to_full_pex": 7.403099999999999e-10,
+     "full_pex": 3.16474e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 1.04436e-09,
+     "schematic_to_device_only": 1.3800700000000002e-09,
+     "schematic_to_full_pex": 2.12038e-09
+    },
+    "td_c": {
+     "device_only": 2.81381e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 1.25767e-09,
+     "schematic_to_device_only": 1.5561399999999998e-09,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [],
+   "in_grid": true,
+   "process": "tt",
+   "states": {
+    "da_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 1.13662e-08,
+     "device_only_state": "low",
+     "full_pex": 1.84549e-09,
+     "full_pex_state": "low",
+     "schematic": 9.99329e-08,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 1.13627e-08,
+     "device_only_state": "low",
+     "full_pex": 8.72395e-07,
+     "full_pex_state": "low",
+     "schematic": 8.15436e-07,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 1.13578e-08,
+     "device_only_state": "low",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 5.89561e-07,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": -40,
+   "vdd_v": 1.08
+  },
+  {
+   "corner_id": "tt/novdd/-40C/params:vdd_val=1.2",
+   "delays": {
+    "td_a": {
+     "device_only": 1.80405e-09,
+     "device_only_share_pct": 66.35,
+     "device_only_to_full_pex": 5.621000000000002e-10,
+     "full_pex": 2.36615e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 6.95522e-10,
+     "schematic_to_device_only": 1.1085279999999999e-09,
+     "schematic_to_full_pex": 1.6706280000000002e-09
+    },
+    "td_b": {
+     "device_only": 2.36044e-09,
+     "device_only_share_pct": 64.63,
+     "device_only_to_full_pex": 7.6925e-10,
+     "full_pex": 3.12969e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 9.55017e-10,
+     "schematic_to_device_only": 1.4054230000000002e-09,
+     "schematic_to_full_pex": 2.1746730000000004e-09
+    },
+    "td_c": {
+     "device_only": 2.61314e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 1.10324e-09,
+     "schematic_to_device_only": 1.5099e-09,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [],
+   "in_grid": true,
+   "process": "tt",
+   "states": {
+    "da_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 1.04072e-06,
+     "device_only_state": "low",
+     "full_pex": 8.28203e-07,
+     "full_pex_state": "low",
+     "schematic": 1.15522e-08,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 1.34624e-08,
+     "device_only_state": "low",
+     "full_pex": 1.00178e-06,
+     "full_pex_state": "low",
+     "schematic": 1.00255e-06,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 1.34972e-08,
+     "device_only_state": "low",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 2.3466e-08,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": -40,
+   "vdd_v": 1.2
+  },
+  {
+   "corner_id": "tt/novdd/-40C/params:vdd_val=1.32",
+   "delays": {
+    "td_a": {
+     "device_only": 1.92508e-09,
+     "device_only_share_pct": 68.03,
+     "device_only_to_full_pex": 5.6849e-10,
+     "full_pex": 2.49357e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 7.15293e-10,
+     "schematic_to_device_only": 1.209787e-09,
+     "schematic_to_full_pex": 1.778277e-09
+    },
+    "td_b": {
+     "device_only": 2.45033e-09,
+     "device_only_share_pct": 65.72,
+     "device_only_to_full_pex": 7.933299999999998e-10,
+     "full_pex": 3.24366e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 9.29639e-10,
+     "schematic_to_device_only": 1.5206910000000002e-09,
+     "schematic_to_full_pex": 2.314021e-09
+    },
+    "td_c": {
+     "device_only": 2.63483e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 1.04514e-09,
+     "schematic_to_device_only": 1.5896900000000001e-09,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [],
+   "in_grid": true,
+   "process": "tt",
+   "states": {
+    "da_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 1.67299e-08,
+     "device_only_state": "low",
+     "full_pex": 7.87016e-07,
+     "full_pex_state": "low",
+     "schematic": 1.08808e-06,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 1.67389e-08,
+     "device_only_state": "low",
+     "full_pex": 9.91685e-07,
+     "full_pex_state": "low",
+     "schematic": 1.15544e-06,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 1.29493e-06,
+     "device_only_state": "low",
+     "full_pex": 0.999998,
+     "full_pex_state": "high",
+     "schematic": 5.07955e-08,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": -40,
+   "vdd_v": 1.32
+  },
+  {
+   "corner_id": "tt/novdd/27C/params:vdd_val=1.08",
+   "delays": {
+    "td_a": {
+     "device_only": 1.45197e-09,
+     "device_only_share_pct": 59.9,
+     "device_only_to_full_pex": 4.987500000000002e-10,
+     "full_pex": 1.95072e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 7.07056e-10,
+     "schematic_to_device_only": 7.449139999999999e-10,
+     "schematic_to_full_pex": 1.243664e-09
+    },
+    "td_b": {
+     "device_only": 2.04881e-09,
+     "device_only_share_pct": 60.59,
+     "device_only_to_full_pex": 6.597000000000001e-10,
+     "full_pex": 2.70851e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 1.03459e-09,
+     "schematic_to_device_only": 1.01422e-09,
+     "schematic_to_full_pex": 1.6739200000000002e-09
+    },
+    "td_c": {
+     "device_only": 2.35687e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 1.2208e-09,
+     "schematic_to_device_only": 1.13607e-09,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [],
+   "in_grid": true,
+   "process": "tt",
+   "states": {
+    "da_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 1.89504e-08,
+     "device_only_state": "low",
+     "full_pex": 1.05295e-08,
+     "full_pex_state": "low",
+     "schematic": 1.70389e-08,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 1.88086e-08,
+     "device_only_state": "low",
+     "full_pex": 1.03685e-08,
+     "full_pex_state": "low",
+     "schematic": 1.71977e-08,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 1.87877e-08,
+     "device_only_state": "low",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.90237e-08,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": 27,
+   "vdd_v": 1.08
+  },
+  {
+   "corner_id": "tt/novdd/27C/params:vdd_val=1.2",
+   "delays": {
+    "td_a": {
+     "device_only": 1.53575e-09,
+     "device_only_share_pct": 62.11,
+     "device_only_to_full_pex": 5.038600000000002e-10,
+     "full_pex": 2.03961e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 7.09689e-10,
+     "schematic_to_device_only": 8.260609999999999e-10,
+     "schematic_to_full_pex": 1.3299210000000002e-09
+    },
+    "td_b": {
+     "device_only": 2.00535e-09,
+     "device_only_share_pct": 60.64,
+     "device_only_to_full_pex": 6.7639e-10,
+     "full_pex": 2.68174e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 9.63272e-10,
+     "schematic_to_device_only": 1.042078e-09,
+     "schematic_to_full_pex": 1.718468e-09
+    },
+    "td_c": {
+     "device_only": 2.22961e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 1.10599e-09,
+     "schematic_to_device_only": 1.12362e-09,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [],
+   "in_grid": true,
+   "process": "tt",
+   "states": {
+    "da_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 2.30842e-08,
+     "device_only_state": "low",
+     "full_pex": 3.09229e-06,
+     "full_pex_state": "low",
+     "schematic": 3.32417e-06,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 2.29475e-08,
+     "device_only_state": "low",
+     "full_pex": 3.69232e-06,
+     "full_pex_state": "low",
+     "schematic": 3.3668e-06,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 3.80598e-06,
+     "device_only_state": "low",
+     "full_pex": 0.999993,
+     "full_pex_state": "high",
+     "schematic": 3.31935e-06,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": 27,
+   "vdd_v": 1.2
+  },
+  {
+   "corner_id": "tt/novdd/27C/params:vdd_val=1.32",
+   "delays": {
+    "td_a": {
+     "device_only": 1.64467e-09,
+     "device_only_share_pct": 63.89,
+     "device_only_to_full_pex": 5.155399999999999e-10,
+     "full_pex": 2.16021e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 7.3249e-10,
+     "schematic_to_device_only": 9.1218e-10,
+     "schematic_to_full_pex": 1.42772e-09
+    },
+    "td_b": {
+     "device_only": 2.08924e-09,
+     "device_only_share_pct": 62.08,
+     "device_only_to_full_pex": 6.978399999999997e-10,
+     "full_pex": 2.78708e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 9.46774e-10,
+     "schematic_to_device_only": 1.142466e-09,
+     "schematic_to_full_pex": 1.8403059999999998e-09
+    },
+    "td_c": {
+     "device_only": 2.27207e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 1.0643e-09,
+     "schematic_to_device_only": 1.20777e-09,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [],
+   "in_grid": true,
+   "process": "tt",
+   "states": {
+    "da_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 2.76447e-06,
+     "device_only_state": "low",
+     "full_pex": 2.73188e-06,
+     "full_pex_state": "low",
+     "schematic": 2.76274e-08,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 2.93969e-08,
+     "device_only_state": "low",
+     "full_pex": 3.23475e-06,
+     "full_pex_state": "low",
+     "schematic": 2.60625e-08,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 3.22022e-06,
+     "device_only_state": "low",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 3.08859e-06,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": 27,
+   "vdd_v": 1.32
+  },
+  {
+   "corner_id": "tt/novdd/125C/params:vdd_val=1.08",
+   "delays": {
+    "td_a": {
+     "device_only": 1.19719e-09,
+     "device_only_share_pct": 53.74,
+     "device_only_to_full_pex": 4.123499999999999e-10,
+     "full_pex": 1.60954e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 7.18151e-10,
+     "schematic_to_device_only": 4.790390000000001e-10,
+     "schematic_to_full_pex": 8.913890000000001e-10
+    },
+    "td_b": {
+     "device_only": 1.66693e-09,
+     "device_only_share_pct": 53.98,
+     "device_only_to_full_pex": 5.500199999999999e-10,
+     "full_pex": 2.21695e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 1.02169e-09,
+     "schematic_to_device_only": 6.452399999999999e-10,
+     "schematic_to_full_pex": 1.1952599999999999e-09
+    },
+    "td_c": {
+     "device_only": 1.91089e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 1.18849e-09,
+     "schematic_to_device_only": 7.223999999999997e-10,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [],
+   "in_grid": true,
+   "process": "tt",
+   "states": {
+    "da_end": {
+     "device_only": 0.999994,
+     "device_only_state": "high",
+     "full_pex": 0.999997,
+     "full_pex_state": "high",
+     "schematic": 0.999994,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 7.506e-06,
+     "device_only_state": "low",
+     "full_pex": 7.84391e-06,
+     "full_pex_state": "low",
+     "schematic": 1.72577e-07,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 0.999994,
+     "device_only_state": "high",
+     "full_pex": 0.999997,
+     "full_pex_state": "high",
+     "schematic": 0.999994,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 8.06842e-06,
+     "device_only_state": "low",
+     "full_pex": 1.71594e-07,
+     "full_pex_state": "low",
+     "schematic": 8.3363e-06,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 0.999994,
+     "device_only_state": "high",
+     "full_pex": 0.999997,
+     "full_pex_state": "high",
+     "schematic": 0.999994,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 1.89026e-07,
+     "device_only_state": "low",
+     "full_pex": 0.99998,
+     "full_pex_state": "high",
+     "schematic": 1.72459e-07,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": 125,
+   "vdd_v": 1.08
+  },
+  {
+   "corner_id": "tt/novdd/125C/params:vdd_val=1.2",
+   "delays": {
+    "td_a": {
+     "device_only": 1.25975e-09,
+     "device_only_share_pct": 55.89,
+     "device_only_to_full_pex": 4.240400000000001e-10,
+     "full_pex": 1.68379e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 7.22461e-10,
+     "schematic_to_device_only": 5.372889999999999e-10,
+     "schematic_to_full_pex": 9.613290000000001e-10
+    },
+    "td_b": {
+     "device_only": 1.64653e-09,
+     "device_only_share_pct": 54.54,
+     "device_only_to_full_pex": 5.624599999999997e-10,
+     "full_pex": 2.20899e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 9.71728e-10,
+     "schematic_to_device_only": 6.74802e-10,
+     "schematic_to_full_pex": 1.2372619999999997e-09
+    },
+    "td_c": {
+     "device_only": 1.84725e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 1.11168e-09,
+     "schematic_to_device_only": 7.3557e-10,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [],
+   "in_grid": true,
+   "process": "tt",
+   "states": {
+    "da_end": {
+     "device_only": 0.999995,
+     "device_only_state": "high",
+     "full_pex": 0.999997,
+     "full_pex_state": "high",
+     "schematic": 0.999995,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 1.80925e-07,
+     "device_only_state": "low",
+     "full_pex": 1.56934e-07,
+     "full_pex_state": "low",
+     "schematic": 1.60329e-07,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 0.999995,
+     "device_only_state": "high",
+     "full_pex": 0.999997,
+     "full_pex_state": "high",
+     "schematic": 0.999995,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 1.74282e-07,
+     "device_only_state": "low",
+     "full_pex": 1.51399e-07,
+     "full_pex_state": "low",
+     "schematic": 1.6008e-07,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 0.999995,
+     "device_only_state": "high",
+     "full_pex": 0.999997,
+     "full_pex_state": "high",
+     "schematic": 0.999995,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 1.71821e-07,
+     "device_only_state": "low",
+     "full_pex": 0.999983,
+     "full_pex_state": "high",
+     "schematic": 1.59334e-07,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": 125,
+   "vdd_v": 1.2
+  },
+  {
+   "corner_id": "tt/novdd/125C/params:vdd_val=1.32",
+   "delays": {
+    "td_a": {
+     "device_only": 1.34674e-09,
+     "device_only_share_pct": 57.53,
+     "device_only_to_full_pex": 4.4177e-10,
+     "full_pex": 1.78851e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 7.48261e-10,
+     "schematic_to_device_only": 5.984790000000001e-10,
+     "schematic_to_full_pex": 1.040249e-09
+    },
+    "td_b": {
+     "device_only": 1.71844e-09,
+     "device_only_share_pct": 56.23,
+     "device_only_to_full_pex": 5.8573e-10,
+     "full_pex": 2.30417e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 9.65942e-10,
+     "schematic_to_device_only": 7.524979999999998e-10,
+     "schematic_to_full_pex": 1.3382279999999998e-09
+    },
+    "td_c": {
+     "device_only": 1.90083e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 1.08917e-09,
+     "schematic_to_device_only": 8.116599999999999e-10,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [],
+   "in_grid": true,
+   "process": "tt",
+   "states": {
+    "da_end": {
+     "device_only": 0.999996,
+     "device_only_state": "high",
+     "full_pex": 0.999997,
+     "full_pex_state": "high",
+     "schematic": 0.999996,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 5.20783e-06,
+     "device_only_state": "low",
+     "full_pex": 1.51357e-07,
+     "full_pex_state": "low",
+     "schematic": 1.64028e-07,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 0.999996,
+     "device_only_state": "high",
+     "full_pex": 0.999997,
+     "full_pex_state": "high",
+     "schematic": 0.999996,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 5.50263e-06,
+     "device_only_state": "low",
+     "full_pex": 1.47763e-07,
+     "full_pex_state": "low",
+     "schematic": 1.63462e-07,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 0.999996,
+     "device_only_state": "high",
+     "full_pex": 0.999997,
+     "full_pex_state": "high",
+     "schematic": 0.999996,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 5.66853e-06,
+     "device_only_state": "low",
+     "full_pex": 0.999986,
+     "full_pex_state": "high",
+     "schematic": 1.62615e-07,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": 125,
+   "vdd_v": 1.32
+  },
+  {
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.08",
+   "delays": {
+    "td_a": {
+     "device_only": 1.3768e-09,
+     "device_only_share_pct": 62.94,
+     "device_only_to_full_pex": 4.593999999999999e-10,
+     "full_pex": 1.8362e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 5.96482e-10,
+     "schematic_to_device_only": 7.80318e-10,
+     "schematic_to_full_pex": 1.239718e-09
+    },
+    "td_b": {
+     "device_only": 1.91402e-09,
+     "device_only_share_pct": 62.55,
+     "device_only_to_full_pex": 6.252999999999999e-10,
+     "full_pex": 2.53932e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 8.69791e-10,
+     "schematic_to_device_only": 1.044229e-09,
+     "schematic_to_full_pex": 1.6695289999999998e-09
+    },
+    "td_c": {
+     "device_only": 2.18839e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 1.02161e-09,
+     "schematic_to_device_only": 1.1667800000000002e-09,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [],
+   "in_grid": true,
+   "process": "ff",
+   "states": {
+    "da_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 2.94563e-06,
+     "device_only_state": "low",
+     "full_pex": 2.78773e-06,
+     "full_pex_state": "low",
+     "schematic": 3.1497e-06,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 3.69513e-08,
+     "device_only_state": "low",
+     "full_pex": 3.3014e-06,
+     "full_pex_state": "low",
+     "schematic": 3.02921e-06,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 3.55628e-06,
+     "device_only_state": "low",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 3.83613e-08,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": -40,
+   "vdd_v": 1.08
+  },
+  {
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.2",
+   "delays": {
+    "td_a": {
+     "device_only": 1.48142e-09,
+     "device_only_share_pct": 65.25,
+     "device_only_to_full_pex": 4.671700000000002e-10,
+     "full_pex": 1.94859e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 6.04333e-10,
+     "schematic_to_device_only": 8.77087e-10,
+     "schematic_to_full_pex": 1.3442570000000001e-09
+    },
+    "td_b": {
+     "device_only": 1.92502e-09,
+     "device_only_share_pct": 63.28,
+     "device_only_to_full_pex": 6.4334e-10,
+     "full_pex": 2.56836e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 8.16391e-10,
+     "schematic_to_device_only": 1.108629e-09,
+     "schematic_to_full_pex": 1.751969e-09
+    },
+    "td_c": {
+     "device_only": 2.11702e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 9.35423e-10,
+     "schematic_to_device_only": 1.1815970000000002e-09,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [],
+   "in_grid": true,
+   "process": "ff",
+   "states": {
+    "da_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 4.56342e-08,
+     "device_only_state": "low",
+     "full_pex": 3.93426e-08,
+     "full_pex_state": "low",
+     "schematic": 5.68267e-08,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 2.8505e-06,
+     "device_only_state": "low",
+     "full_pex": 2.94598e-06,
+     "full_pex_state": "low",
+     "schematic": 2.78838e-06,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 4.556e-08,
+     "device_only_state": "low",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 2.79422e-06,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": -40,
+   "vdd_v": 1.2
+  },
+  {
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32",
+   "delays": {
+    "td_a": {
+     "device_only": 1.60726e-09,
+     "device_only_share_pct": 67.09,
+     "device_only_to_full_pex": 4.8e-10,
+     "full_pex": 2.08726e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 6.28788e-10,
+     "schematic_to_device_only": 9.78472e-10,
+     "schematic_to_full_pex": 1.458472e-09
+    },
+    "td_b": {
+     "device_only": 2.05468e-09,
+     "device_only_share_pct": 65.14,
+     "device_only_to_full_pex": 6.652599999999998e-10,
+     "full_pex": 2.71994e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 8.11682e-10,
+     "schematic_to_device_only": 1.2429980000000001e-09,
+     "schematic_to_full_pex": 1.908258e-09
+    },
+    "td_c": {
+     "device_only": 2.2254e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 9.09752e-10,
+     "schematic_to_device_only": 1.3156480000000003e-09,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [],
+   "in_grid": true,
+   "process": "ff",
+   "states": {
+    "da_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 5.82665e-08,
+     "device_only_state": "low",
+     "full_pex": 2.20723e-06,
+     "full_pex_state": "low",
+     "schematic": 2.37803e-06,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 2.43245e-06,
+     "device_only_state": "low",
+     "full_pex": 4.67457e-08,
+     "full_pex_state": "low",
+     "schematic": 2.4988e-06,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 5.8198e-08,
+     "device_only_state": "low",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 2.55397e-06,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": -40,
+   "vdd_v": 1.32
+  },
+  {
+   "corner_id": "ff/novdd/27C/params:vdd_val=1.08",
+   "delays": {
+    "td_a": {
+     "device_only": 1.18938e-09,
+     "device_only_share_pct": 58.77,
+     "device_only_to_full_pex": 4.0667e-10,
+     "full_pex": 1.59605e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 6.09637e-10,
+     "schematic_to_device_only": 5.797430000000001e-10,
+     "schematic_to_full_pex": 9.864130000000002e-10
+    },
+    "td_b": {
+     "device_only": 1.63818e-09,
+     "device_only_share_pct": 58.22,
+     "device_only_to_full_pex": 5.502599999999999e-10,
+     "full_pex": 2.18844e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 8.71313e-10,
+     "schematic_to_device_only": 7.66867e-10,
+     "schematic_to_full_pex": 1.3171269999999999e-09
+    },
+    "td_c": {
+     "device_only": 1.87073e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 1.01445e-09,
+     "schematic_to_device_only": 8.562799999999999e-10,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [],
+   "in_grid": true,
+   "process": "ff",
+   "states": {
+    "da_end": {
+     "device_only": 0.999999,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 0.999999,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 4.7021e-06,
+     "device_only_state": "low",
+     "full_pex": 4.8679e-06,
+     "full_pex_state": "low",
+     "schematic": 6.20737e-08,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 0.999999,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 0.999999,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 6.58101e-08,
+     "device_only_state": "low",
+     "full_pex": 5.59646e-06,
+     "full_pex_state": "low",
+     "schematic": 6.47743e-08,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 0.999999,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 0.999999,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 6.53803e-08,
+     "device_only_state": "low",
+     "full_pex": 0.999999,
+     "full_pex_state": "high",
+     "schematic": 6.22256e-08,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": 27,
+   "vdd_v": 1.08
+  },
+  {
+   "corner_id": "ff/novdd/27C/params:vdd_val=1.2",
+   "delays": {
+    "td_a": {
+     "device_only": 1.27846e-09,
+     "device_only_share_pct": 61.07,
+     "device_only_to_full_pex": 4.195300000000001e-10,
+     "full_pex": 1.69799e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 6.20371e-10,
+     "schematic_to_device_only": 6.580889999999999e-10,
+     "schematic_to_full_pex": 1.077619e-09
+    },
+    "td_b": {
+     "device_only": 1.65811e-09,
+     "device_only_share_pct": 59.33,
+     "device_only_to_full_pex": 5.673600000000002e-10,
+     "full_pex": 2.22547e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 8.30284e-10,
+     "schematic_to_device_only": 8.27826e-10,
+     "schematic_to_full_pex": 1.3951860000000002e-09
+    },
+    "td_c": {
+     "device_only": 1.83843e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 9.48196e-10,
+     "schematic_to_device_only": 8.90234e-10,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [],
+   "in_grid": true,
+   "process": "ff",
+   "states": {
+    "da_end": {
+     "device_only": 0.999999,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 0.999999,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 3.93467e-06,
+     "device_only_state": "low",
+     "full_pex": 7.63541e-08,
+     "full_pex_state": "low",
+     "schematic": 7.79468e-08,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 0.999999,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 0.999999,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 4.21086e-06,
+     "device_only_state": "low",
+     "full_pex": 4.64913e-06,
+     "full_pex_state": "low",
+     "schematic": 7.47455e-08,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 0.999999,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 0.999999,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 4.36158e-06,
+     "device_only_state": "low",
+     "full_pex": 0.999999,
+     "full_pex_state": "high",
+     "schematic": 4.34068e-06,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": 27,
+   "vdd_v": 1.2
+  },
+  {
+   "corner_id": "ff/novdd/27C/params:vdd_val=1.32",
+   "delays": {
+    "td_a": {
+     "device_only": 1.38884e-09,
+     "device_only_share_pct": 62.88,
+     "device_only_to_full_pex": 4.3741000000000004e-10,
+     "full_pex": 1.82625e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 6.47926e-10,
+     "schematic_to_device_only": 7.409139999999999e-10,
+     "schematic_to_full_pex": 1.178324e-09
+    },
+    "td_b": {
+     "device_only": 1.77595e-09,
+     "device_only_share_pct": 61.46,
+     "device_only_to_full_pex": 5.913300000000001e-10,
+     "full_pex": 2.36728e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 8.32907e-10,
+     "schematic_to_device_only": 9.43043e-10,
+     "schematic_to_full_pex": 1.534373e-09
+    },
+    "td_c": {
+     "device_only": 1.94772e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 9.34447e-10,
+     "schematic_to_device_only": 1.0132729999999999e-09,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [],
+   "in_grid": true,
+   "process": "ff",
+   "states": {
+    "da_end": {
+     "device_only": 0.999999,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 0.999999,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 1.09127e-07,
+     "device_only_state": "low",
+     "full_pex": 3.62393e-06,
+     "full_pex_state": "low",
+     "schematic": 3.5736e-06,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 0.999999,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 0.999999,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 3.64274e-06,
+     "device_only_state": "low",
+     "full_pex": 4.03957e-06,
+     "full_pex_state": "low",
+     "schematic": 3.68898e-06,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 0.999999,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 0.999999,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 3.75495e-06,
+     "device_only_state": "low",
+     "full_pex": 0.999999,
+     "full_pex_state": "high",
+     "schematic": 3.75092e-06,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": 27,
+   "vdd_v": 1.32
+  },
+  {
+   "corner_id": "ff/novdd/125C/params:vdd_val=1.08",
+   "delays": {
+    "td_a": {
+     "device_only": 9.9941e-10,
+     "device_only_share_pct": 52.83,
+     "device_only_to_full_pex": 3.3829999999999996e-10,
+     "full_pex": 1.33771e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 6.20484e-10,
+     "schematic_to_device_only": 3.789259999999999e-10,
+     "schematic_to_full_pex": 7.172259999999999e-10
+    },
+    "td_b": {
+     "device_only": 1.36574e-09,
+     "device_only_share_pct": 52.19,
+     "device_only_to_full_pex": 4.5454999999999984e-10,
+     "full_pex": 1.82029e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 8.69522e-10,
+     "schematic_to_device_only": 4.962180000000001e-10,
+     "schematic_to_full_pex": 9.507679999999998e-10
+    },
+    "td_c": {
+     "device_only": 1.56243e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 1.00638e-09,
+     "schematic_to_device_only": 5.5605e-10,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [],
+   "in_grid": true,
+   "process": "ff",
+   "states": {
+    "da_end": {
+     "device_only": 0.999982,
+     "device_only_state": "high",
+     "full_pex": 0.999983,
+     "full_pex_state": "high",
+     "schematic": 0.999982,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 9.08381e-06,
+     "device_only_state": "low",
+     "full_pex": 5.22164e-07,
+     "full_pex_state": "low",
+     "schematic": 9.67642e-06,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 0.999982,
+     "device_only_state": "high",
+     "full_pex": 0.999983,
+     "full_pex_state": "high",
+     "schematic": 0.999982,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 9.46499e-06,
+     "device_only_state": "low",
+     "full_pex": 4.42926e-07,
+     "full_pex_state": "low",
+     "schematic": 3.37777e-07,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 0.999982,
+     "device_only_state": "high",
+     "full_pex": 0.999983,
+     "full_pex_state": "high",
+     "schematic": 0.999982,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 9.68474e-06,
+     "device_only_state": "low",
+     "full_pex": 0.999972,
+     "full_pex_state": "high",
+     "schematic": 1.00748e-05,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": 125,
+   "vdd_v": 1.08
+  },
+  {
+   "corner_id": "ff/novdd/125C/params:vdd_val=1.2",
+   "delays": {
+    "td_a": {
+     "device_only": 1.0639e-09,
+     "device_only_share_pct": 54.97,
+     "device_only_to_full_pex": 3.5405000000000003e-10,
+     "full_pex": 1.41795e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 6.31758e-10,
+     "schematic_to_device_only": 4.3214200000000004e-10,
+     "schematic_to_full_pex": 7.861920000000001e-10
+    },
+    "td_b": {
+     "device_only": 1.38739e-09,
+     "device_only_share_pct": 53.52,
+     "device_only_to_full_pex": 4.728800000000001e-10,
+     "full_pex": 1.86027e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 8.42878e-10,
+     "schematic_to_device_only": 5.445119999999999e-10,
+     "schematic_to_full_pex": 1.0173920000000002e-09
+    },
+    "td_c": {
+     "device_only": 1.5584e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 9.62754e-10,
+     "schematic_to_device_only": 5.956459999999999e-10,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [],
+   "in_grid": true,
+   "process": "ff",
+   "states": {
+    "da_end": {
+     "device_only": 0.999984,
+     "device_only_state": "high",
+     "full_pex": 0.999985,
+     "full_pex_state": "high",
+     "schematic": 0.999984,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 7.5831e-06,
+     "device_only_state": "low",
+     "full_pex": 4.80392e-07,
+     "full_pex_state": "low",
+     "schematic": 3.27653e-07,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 0.999984,
+     "device_only_state": "high",
+     "full_pex": 0.999985,
+     "full_pex_state": "high",
+     "schematic": 0.999984,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 7.85759e-06,
+     "device_only_state": "low",
+     "full_pex": 4.20056e-07,
+     "full_pex_state": "low",
+     "schematic": 8.21725e-06,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 0.999984,
+     "device_only_state": "high",
+     "full_pex": 0.999985,
+     "full_pex_state": "high",
+     "schematic": 0.999984,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 8.01629e-06,
+     "device_only_state": "low",
+     "full_pex": 0.999989,
+     "full_pex_state": "high",
+     "schematic": 3.17805e-07,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": 125,
+   "vdd_v": 1.2
+  },
+  {
+   "corner_id": "ff/novdd/125C/params:vdd_val=1.32",
+   "delays": {
+    "td_a": {
+     "device_only": 1.14864e-09,
+     "device_only_share_pct": 56.5,
+     "device_only_to_full_pex": 3.7535999999999983e-10,
+     "full_pex": 1.524e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 6.61046e-10,
+     "schematic_to_device_only": 4.875940000000001e-10,
+     "schematic_to_full_pex": 8.629539999999999e-10
+    },
+    "td_b": {
+     "device_only": 1.48329e-09,
+     "device_only_share_pct": 55.67,
+     "device_only_to_full_pex": 5.014600000000003e-10,
+     "full_pex": 1.98475e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 8.53448e-10,
+     "schematic_to_device_only": 6.29842e-10,
+     "schematic_to_full_pex": 1.1313020000000002e-09
+    },
+    "td_c": {
+     "device_only": 1.65612e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 9.63062e-10,
+     "schematic_to_device_only": 6.930580000000001e-10,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [],
+   "in_grid": true,
+   "process": "ff",
+   "states": {
+    "da_end": {
+     "device_only": 0.999986,
+     "device_only_state": "high",
+     "full_pex": 0.999986,
+     "full_pex_state": "high",
+     "schematic": 0.999986,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 6.5951e-06,
+     "device_only_state": "low",
+     "full_pex": 5.2042e-07,
+     "full_pex_state": "low",
+     "schematic": 3.57754e-07,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 0.999986,
+     "device_only_state": "high",
+     "full_pex": 0.999986,
+     "full_pex_state": "high",
+     "schematic": 0.999986,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 6.83597e-06,
+     "device_only_state": "low",
+     "full_pex": 7.47046e-06,
+     "full_pex_state": "low",
+     "schematic": 3.56647e-07,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 0.999986,
+     "device_only_state": "high",
+     "full_pex": 0.999986,
+     "full_pex_state": "high",
+     "schematic": 0.999986,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 6.97352e-06,
+     "device_only_state": "low",
+     "full_pex": 0.999989,
+     "full_pex_state": "high",
+     "schematic": 7.16698e-06,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": 125,
+   "vdd_v": 1.32
+  },
+  {
+   "corner_id": "ss/novdd/-40C/params:vdd_val=1.08",
+   "delays": {
+    "td_a": {
+     "device_only": 2.11895e-09,
+     "device_only_share_pct": 65.6,
+     "device_only_to_full_pex": 6.8592e-10,
+     "full_pex": 2.80487e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 8.11196e-10,
+     "schematic_to_device_only": 1.307754e-09,
+     "schematic_to_full_pex": 1.993674e-09
+    },
+    "td_b": {
+     "device_only": 3.03554e-09,
+     "device_only_share_pct": 67.22,
+     "device_only_to_full_pex": 8.576399999999999e-10,
+     "full_pex": 3.89318e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 1.27653e-09,
+     "schematic_to_device_only": 1.7590100000000001e-09,
+     "schematic_to_full_pex": 2.61665e-09
+    },
+    "td_c": {
+     "device_only": 3.67747e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 1.66165e-09,
+     "schematic_to_device_only": 2.01582e-09,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [
+    {
+     "code": "dc_homotopy_recovery",
+     "message": "DC operating point recovered via dynamic gmin stepping"
+    }
+   ],
+   "in_grid": true,
+   "process": "ss",
+   "states": {
+    "da_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 3.56128e-09,
+     "device_only_state": "low",
+     "full_pex": 6.52853e-08,
+     "full_pex_state": "low",
+     "schematic": 5.87001e-09,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 3.54478e-09,
+     "device_only_state": "low",
+     "full_pex": 4.55405e-08,
+     "full_pex_state": "low",
+     "schematic": 6.37227e-09,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 8.34602e-08,
+     "device_only_state": "low",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 3.46449e-09,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": -40,
+   "vdd_v": 1.08
+  },
+  {
+   "corner_id": "ss/novdd/-40C/params:vdd_val=1.2",
+   "delays": {
+    "td_a": {
+     "device_only": 2.20704e-09,
+     "device_only_share_pct": 67.49,
+     "device_only_to_full_pex": 6.766500000000001e-10,
+     "full_pex": 2.88369e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 8.02469e-10,
+     "schematic_to_device_only": 1.4045709999999997e-09,
+     "schematic_to_full_pex": 2.081221e-09
+    },
+    "td_b": {
+     "device_only": 2.91068e-09,
+     "device_only_share_pct": 66.24,
+     "device_only_to_full_pex": 9.100900000000001e-10,
+     "full_pex": 3.82077e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 1.12523e-09,
+     "schematic_to_device_only": 1.78545e-09,
+     "schematic_to_full_pex": 2.6955400000000004e-09
+    },
+    "td_c": {
+     "device_only": 3.27191e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 1.32908e-09,
+     "schematic_to_device_only": 1.94283e-09,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [
+    {
+     "code": "dc_homotopy_recovery",
+     "message": "DC operating point recovered via dynamic gmin stepping"
+    }
+   ],
+   "in_grid": true,
+   "process": "ss",
+   "states": {
+    "da_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 4.08974e-09,
+     "device_only_state": "low",
+     "full_pex": -4.06623e-08,
+     "full_pex_state": "low",
+     "schematic": 7.95442e-09,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 4.11711e-09,
+     "device_only_state": "low",
+     "full_pex": -4.10251e-08,
+     "full_pex_state": "low",
+     "schematic": 8.21394e-08,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 4.05655e-09,
+     "device_only_state": "low",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.25425e-08,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": -40,
+   "vdd_v": 1.2
+  },
+  {
+   "corner_id": "ss/novdd/-40C/params:vdd_val=1.32",
+   "delays": {
+    "td_a": {
+     "device_only": 2.31887e-09,
+     "device_only_share_pct": 68.98,
+     "device_only_to_full_pex": 6.7543e-10,
+     "full_pex": 2.9943e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 8.17089e-10,
+     "schematic_to_device_only": 1.5017809999999999e-09,
+     "schematic_to_full_pex": 2.1772109999999997e-09
+    },
+    "td_b": {
+     "device_only": 2.95048e-09,
+     "device_only_share_pct": 66.53,
+     "device_only_to_full_pex": 9.457899999999999e-10,
+     "full_pex": 3.89627e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 1.07012e-09,
+     "schematic_to_device_only": 1.88036e-09,
+     "schematic_to_full_pex": 2.82615e-09
+    },
+    "td_c": {
+     "device_only": 3.17339e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 1.21013e-09,
+     "schematic_to_device_only": 1.96326e-09,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [
+    {
+     "code": "dc_homotopy_recovery",
+     "message": "DC operating point recovered via dynamic gmin stepping"
+    }
+   ],
+   "in_grid": true,
+   "process": "ss",
+   "states": {
+    "da_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 5.00945e-09,
+     "device_only_state": "low",
+     "full_pex": 8.41863e-09,
+     "full_pex_state": "low",
+     "schematic": 1.23101e-07,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 1.53691e-07,
+     "device_only_state": "low",
+     "full_pex": 2.36104e-08,
+     "full_pex_state": "low",
+     "schematic": -1.2222e-08,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 1.71092e-07,
+     "device_only_state": "low",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 9.15101e-08,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": -40,
+   "vdd_v": 1.32
+  },
+  {
+   "corner_id": "ss/novdd/27C/params:vdd_val=1.08",
+   "delays": {
+    "td_a": {
+     "device_only": 1.79284e-09,
+     "device_only_share_pct": 61.29,
+     "device_only_to_full_pex": 6.107700000000002e-10,
+     "full_pex": 2.40361e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 8.25971e-10,
+     "schematic_to_device_only": 9.66869e-10,
+     "schematic_to_full_pex": 1.577639e-09
+    },
+    "td_b": {
+     "device_only": 2.58112e-09,
+     "device_only_share_pct": 63.22,
+     "device_only_to_full_pex": 7.7178e-10,
+     "full_pex": 3.3529e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 1.25443e-09,
+     "schematic_to_device_only": 1.3266899999999999e-09,
+     "schematic_to_full_pex": 2.09847e-09
+    },
+    "td_c": {
+     "device_only": 3.03483e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 1.53526e-09,
+     "schematic_to_device_only": 1.49957e-09,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [],
+   "in_grid": true,
+   "process": "ss",
+   "states": {
+    "da_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 5.71831e-09,
+     "device_only_state": "low",
+     "full_pex": -1.32459e-08,
+     "full_pex_state": "low",
+     "schematic": 1.67715e-07,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 5.71315e-09,
+     "device_only_state": "low",
+     "full_pex": -1.33927e-08,
+     "full_pex_state": "low",
+     "schematic": 5.65275e-09,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 5.71497e-09,
+     "device_only_state": "low",
+     "full_pex": 0.999998,
+     "full_pex_state": "high",
+     "schematic": 7.2082e-09,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": 27,
+   "vdd_v": 1.08
+  },
+  {
+   "corner_id": "ss/novdd/27C/params:vdd_val=1.2",
+   "delays": {
+    "td_a": {
+     "device_only": 1.86654e-09,
+     "device_only_share_pct": 63.35,
+     "device_only_to_full_pex": 6.063399999999998e-10,
+     "full_pex": 2.47288e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 8.18658e-10,
+     "schematic_to_device_only": 1.0478820000000001e-09,
+     "schematic_to_full_pex": 1.654222e-09
+    },
+    "td_b": {
+     "device_only": 2.46235e-09,
+     "device_only_share_pct": 62.41,
+     "device_only_to_full_pex": 8.022e-10,
+     "full_pex": 3.26455e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 1.13049e-09,
+     "schematic_to_device_only": 1.3318599999999998e-09,
+     "schematic_to_full_pex": 2.1340599999999996e-09
+    },
+    "td_c": {
+     "device_only": 2.75851e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 1.31466e-09,
+     "schematic_to_device_only": 1.4438499999999997e-09,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [],
+   "in_grid": true,
+   "process": "ss",
+   "states": {
+    "da_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 6.83025e-09,
+     "device_only_state": "low",
+     "full_pex": 1.05219e-06,
+     "full_pex_state": "low",
+     "schematic": 6.22417e-09,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 6.82151e-09,
+     "device_only_state": "low",
+     "full_pex": -1.81861e-08,
+     "full_pex_state": "low",
+     "schematic": 1.06817e-06,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 6.81915e-09,
+     "device_only_state": "low",
+     "full_pex": 0.999997,
+     "full_pex_state": "high",
+     "schematic": 6.31345e-09,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": 27,
+   "vdd_v": 1.2
+  },
+  {
+   "corner_id": "ss/novdd/27C/params:vdd_val=1.32",
+   "delays": {
+    "td_a": {
+     "device_only": 1.96861e-09,
+     "device_only_share_pct": 65.0,
+     "device_only_to_full_pex": 6.1042e-10,
+     "full_pex": 2.57903e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 8.35126e-10,
+     "schematic_to_device_only": 1.133484e-09,
+     "schematic_to_full_pex": 1.743904e-09
+    },
+    "td_b": {
+     "device_only": 2.49618e-09,
+     "device_only_share_pct": 63.07,
+     "device_only_to_full_pex": 8.252200000000002e-10,
+     "full_pex": 3.3214e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 1.08698e-09,
+     "schematic_to_device_only": 1.4092e-09,
+     "schematic_to_full_pex": 2.2344200000000002e-09
+    },
+    "td_c": {
+     "device_only": 2.70798e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 1.22654e-09,
+     "schematic_to_device_only": 1.48144e-09,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [],
+   "in_grid": true,
+   "process": "ss",
+   "states": {
+    "da_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 1.2158e-06,
+     "device_only_state": "low",
+     "full_pex": 9.83512e-07,
+     "full_pex_state": "low",
+     "schematic": 1.20093e-06,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 8.67321e-09,
+     "device_only_state": "low",
+     "full_pex": 1.21746e-06,
+     "full_pex_state": "low",
+     "schematic": 1.22667e-06,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 1.6116e-06,
+     "device_only_state": "low",
+     "full_pex": 0.999997,
+     "full_pex_state": "high",
+     "schematic": 1.14004e-06,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": 27,
+   "vdd_v": 1.32
+  },
+  {
+   "corner_id": "ss/novdd/125C/params:vdd_val=1.08",
+   "delays": {
+    "td_a": {
+     "device_only": 1.44967e-09,
+     "device_only_share_pct": 54.84,
+     "device_only_to_full_pex": 5.050100000000001e-10,
+     "full_pex": 1.95468e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 8.36464e-10,
+     "schematic_to_device_only": 6.132060000000001e-10,
+     "schematic_to_full_pex": 1.1182160000000003e-09
+    },
+    "td_b": {
+     "device_only": 2.06727e-09,
+     "device_only_share_pct": 56.25,
+     "device_only_to_full_pex": 6.594899999999998e-10,
+     "full_pex": 2.72676e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 1.21919e-09,
+     "schematic_to_device_only": 8.4808e-10,
+     "schematic_to_full_pex": 1.5075699999999998e-09
+    },
+    "td_c": {
+     "device_only": 2.38571e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 1.43685e-09,
+     "schematic_to_device_only": 9.4886e-10,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [],
+   "in_grid": true,
+   "process": "ss",
+   "states": {
+    "da_end": {
+     "device_only": 0.999999,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 0.999999,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 6.74586e-06,
+     "device_only_state": "low",
+     "full_pex": 6.75624e-06,
+     "full_pex_state": "low",
+     "schematic": 6.99775e-06,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 0.999999,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 0.999999,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 1.4289e-07,
+     "device_only_state": "low",
+     "full_pex": 7.71924e-06,
+     "full_pex_state": "low",
+     "schematic": 1.40946e-07,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 0.999999,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 0.999999,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 1.42799e-07,
+     "device_only_state": "low",
+     "full_pex": 0.999999,
+     "full_pex_state": "high",
+     "schematic": 6.53335e-06,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": 125,
+   "vdd_v": 1.08
+  },
+  {
+   "corner_id": "ss/novdd/125C/params:vdd_val=1.2",
+   "delays": {
+    "td_a": {
+     "device_only": 1.50456e-09,
+     "device_only_share_pct": 56.93,
+     "device_only_to_full_pex": 5.1004e-10,
+     "full_pex": 2.0146e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 8.3042e-10,
+     "schematic_to_device_only": 6.7414e-10,
+     "schematic_to_full_pex": 1.18418e-09
+    },
+    "td_b": {
+     "device_only": 1.98617e-09,
+     "device_only_share_pct": 56.08,
+     "device_only_to_full_pex": 6.700900000000001e-10,
+     "full_pex": 2.65626e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 1.13064e-09,
+     "schematic_to_device_only": 8.5553e-10,
+     "schematic_to_full_pex": 1.5256200000000002e-09
+    },
+    "td_c": {
+     "device_only": 2.23166e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 1.30012e-09,
+     "schematic_to_device_only": 9.3154e-10,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [],
+   "in_grid": true,
+   "process": "ss",
+   "states": {
+    "da_end": {
+     "device_only": 0.999999,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 0.999999,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 1.24362e-07,
+     "device_only_state": "low",
+     "full_pex": 9.67998e-08,
+     "full_pex_state": "low",
+     "schematic": 1.22644e-07,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 0.999999,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 0.999999,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 6.05952e-06,
+     "device_only_state": "low",
+     "full_pex": 6.50689e-06,
+     "full_pex_state": "low",
+     "schematic": 5.83119e-06,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 0.999999,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 0.999999,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 1.23539e-07,
+     "device_only_state": "low",
+     "full_pex": 0.999999,
+     "full_pex_state": "high",
+     "schematic": 5.80305e-06,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": 125,
+   "vdd_v": 1.2
+  },
+  {
+   "corner_id": "ss/novdd/125C/params:vdd_val=1.32",
+   "delays": {
+    "td_a": {
+     "device_only": 1.58991e-09,
+     "device_only_share_pct": 58.62,
+     "device_only_to_full_pex": 5.220799999999999e-10,
+     "full_pex": 2.11199e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 8.50185e-10,
+     "schematic_to_device_only": 7.397249999999999e-10,
+     "schematic_to_full_pex": 1.2618049999999999e-09
+    },
+    "td_b": {
+     "device_only": 2.01997e-09,
+     "device_only_share_pct": 57.13,
+     "device_only_to_full_pex": 6.886500000000001e-10,
+     "full_pex": 2.70862e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 1.10219e-09,
+     "schematic_to_device_only": 9.177799999999999e-10,
+     "schematic_to_full_pex": 1.60643e-09
+    },
+    "td_c": {
+     "device_only": 2.22247e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 1.24379e-09,
+     "schematic_to_device_only": 9.786800000000002e-10,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [],
+   "in_grid": true,
+   "process": "ss",
+   "states": {
+    "da_end": {
+     "device_only": 0.999999,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 0.999999,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 4.66468e-06,
+     "device_only_state": "low",
+     "full_pex": 4.7622e-06,
+     "full_pex_state": "low",
+     "schematic": 4.87334e-06,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 0.999999,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 0.999999,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 1.14896e-07,
+     "device_only_state": "low",
+     "full_pex": 7.81793e-08,
+     "full_pex_state": "low",
+     "schematic": 1.15256e-07,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 0.999999,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 0.999999,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 5.32118e-06,
+     "device_only_state": "low",
+     "full_pex": 0.999999,
+     "full_pex_state": "high",
+     "schematic": 5.14885e-06,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": 125,
+   "vdd_v": 1.32
+  },
+  {
+   "corner_id": "fs/novdd/-40C/params:vdd_val=1.08",
+   "delays": {
+    "td_a": {
+     "device_only": 1.59943e-09,
+     "device_only_share_pct": 62.72,
+     "device_only_to_full_pex": 5.462299999999999e-10,
+     "full_pex": 2.14566e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 6.80601e-10,
+     "schematic_to_device_only": 9.188289999999999e-10,
+     "schematic_to_full_pex": 1.4650589999999998e-09
+    },
+    "td_b": {
+     "device_only": 2.34736e-09,
+     "device_only_share_pct": 64.9,
+     "device_only_to_full_pex": 7.0619e-10,
+     "full_pex": 3.05355e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 1.04136e-09,
+     "schematic_to_device_only": 1.306e-09,
+     "schematic_to_full_pex": 2.0121900000000003e-09
+    },
+    "td_c": {
+     "device_only": 2.76182e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 1.26099e-09,
+     "schematic_to_device_only": 1.5008299999999999e-09,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [],
+   "in_grid": true,
+   "process": "fs",
+   "states": {
+    "da_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 1.13717e-08,
+     "device_only_state": "low",
+     "full_pex": 5.00478e-09,
+     "full_pex_state": "low",
+     "schematic": 1.63626e-08,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 1.13633e-08,
+     "device_only_state": "low",
+     "full_pex": 4.96287e-09,
+     "full_pex_state": "low",
+     "schematic": 3.86946e-09,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 1.1396e-08,
+     "device_only_state": "low",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 6.09063e-09,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": -40,
+   "vdd_v": 1.08
+  },
+  {
+   "corner_id": "fs/novdd/-40C/params:vdd_val=1.2",
+   "delays": {
+    "td_a": {
+     "device_only": 1.6909e-09,
+     "device_only_share_pct": 65.04,
+     "device_only_to_full_pex": 5.4528e-10,
+     "full_pex": 2.23618e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 6.76317e-10,
+     "schematic_to_device_only": 1.0145830000000002e-09,
+     "schematic_to_full_pex": 1.5598630000000002e-09
+    },
+    "td_b": {
+     "device_only": 2.24835e-09,
+     "device_only_share_pct": 63.69,
+     "device_only_to_full_pex": 7.43e-10,
+     "full_pex": 2.99135e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 9.45065e-10,
+     "schematic_to_device_only": 1.303285e-09,
+     "schematic_to_full_pex": 2.046285e-09
+    },
+    "td_c": {
+     "device_only": 2.51757e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 1.09715e-09,
+     "schematic_to_device_only": 1.42042e-09,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [],
+   "in_grid": true,
+   "process": "fs",
+   "states": {
+    "da_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 4.01751e-07,
+     "device_only_state": "low",
+     "full_pex": 2.99172e-07,
+     "full_pex_state": "low",
+     "schematic": 4.21655e-07,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 1.50162e-08,
+     "device_only_state": "low",
+     "full_pex": 3.80774e-07,
+     "full_pex_state": "low",
+     "schematic": 3.63639e-07,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 5.86598e-07,
+     "device_only_state": "low",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 6.63786e-11,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": -40,
+   "vdd_v": 1.2
+  },
+  {
+   "corner_id": "fs/novdd/-40C/params:vdd_val=1.32",
+   "delays": {
+    "td_a": {
+     "device_only": 1.80948e-09,
+     "device_only_share_pct": 66.88,
+     "device_only_to_full_pex": 5.520099999999998e-10,
+     "full_pex": 2.36149e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 6.94818e-10,
+     "schematic_to_device_only": 1.1146620000000002e-09,
+     "schematic_to_full_pex": 1.6666719999999998e-09
+    },
+    "td_b": {
+     "device_only": 2.30479e-09,
+     "device_only_share_pct": 64.52,
+     "device_only_to_full_pex": 7.666800000000001e-10,
+     "full_pex": 3.07147e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 9.10295e-10,
+     "schematic_to_device_only": 1.3944949999999997e-09,
+     "schematic_to_full_pex": 2.161175e-09
+    },
+    "td_c": {
+     "device_only": 2.49007e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 1.02865e-09,
+     "schematic_to_device_only": 1.46142e-09,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [],
+   "in_grid": true,
+   "process": "fs",
+   "states": {
+    "da_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 4.05352e-07,
+     "device_only_state": "low",
+     "full_pex": 3.00807e-07,
+     "full_pex_state": "low",
+     "schematic": 4.41726e-07,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 2.05004e-08,
+     "device_only_state": "low",
+     "full_pex": 4.18597e-07,
+     "full_pex_state": "low",
+     "schematic": -1.1375e-08,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 2.04846e-08,
+     "device_only_state": "low",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 4.78338e-07,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": -40,
+   "vdd_v": 1.32
+  },
+  {
+   "corner_id": "fs/novdd/27C/params:vdd_val=1.08",
+   "delays": {
+    "td_a": {
+     "device_only": 1.37644e-09,
+     "device_only_share_pct": 58.39,
+     "device_only_to_full_pex": 4.8533e-10,
+     "full_pex": 1.86177e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 6.9542e-10,
+     "schematic_to_device_only": 6.810200000000001e-10,
+     "schematic_to_full_pex": 1.1663500000000002e-09
+    },
+    "td_b": {
+     "device_only": 2.00142e-09,
+     "device_only_share_pct": 60.17,
+     "device_only_to_full_pex": 6.3975e-10,
+     "full_pex": 2.64117e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 1.03487e-09,
+     "schematic_to_device_only": 9.6655e-10,
+     "schematic_to_full_pex": 1.6063e-09
+    },
+    "td_c": {
+     "device_only": 2.32398e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 1.22572e-09,
+     "schematic_to_device_only": 1.09826e-09,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [],
+   "in_grid": true,
+   "process": "fs",
+   "states": {
+    "da_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 2.49253e-06,
+     "device_only_state": "low",
+     "full_pex": 1.2721e-08,
+     "full_pex_state": "low",
+     "schematic": 1.78109e-08,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 1.90207e-08,
+     "device_only_state": "low",
+     "full_pex": 1.26286e-08,
+     "full_pex_state": "low",
+     "schematic": 2.19325e-06,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 1.90045e-08,
+     "device_only_state": "low",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.9047e-06,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": 27,
+   "vdd_v": 1.08
+  },
+  {
+   "corner_id": "fs/novdd/27C/params:vdd_val=1.2",
+   "delays": {
+    "td_a": {
+     "device_only": 1.45441e-09,
+     "device_only_share_pct": 60.78,
+     "device_only_to_full_pex": 4.9082e-10,
+     "full_pex": 1.94523e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 6.93669e-10,
+     "schematic_to_device_only": 7.607409999999999e-10,
+     "schematic_to_full_pex": 1.2515609999999999e-09
+    },
+    "td_b": {
+     "device_only": 1.9247e-09,
+     "device_only_share_pct": 59.52,
+     "device_only_to_full_pex": 6.593199999999997e-10,
+     "full_pex": 2.58402e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 9.55321e-10,
+     "schematic_to_device_only": 9.693790000000001e-10,
+     "schematic_to_full_pex": 1.6286989999999999e-09
+    },
+    "td_c": {
+     "device_only": 2.15856e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 1.10123e-09,
+     "schematic_to_device_only": 1.0573300000000001e-09,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [],
+   "in_grid": true,
+   "process": "fs",
+   "states": {
+    "da_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 2.22638e-06,
+     "device_only_state": "low",
+     "full_pex": 1.99643e-06,
+     "full_pex_state": "low",
+     "schematic": 2.32929e-06,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 2.70007e-06,
+     "device_only_state": "low",
+     "full_pex": 1.7237e-08,
+     "full_pex_state": "low",
+     "schematic": 2.73466e-08,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 2.88079e-06,
+     "device_only_state": "low",
+     "full_pex": 0.999995,
+     "full_pex_state": "high",
+     "schematic": 2.69888e-08,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": 27,
+   "vdd_v": 1.2
+  },
+  {
+   "corner_id": "fs/novdd/27C/params:vdd_val=1.32",
+   "delays": {
+    "td_a": {
+     "device_only": 1.56098e-09,
+     "device_only_share_pct": 62.7,
+     "device_only_to_full_pex": 5.030300000000003e-10,
+     "full_pex": 2.06401e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 7.1523e-10,
+     "schematic_to_device_only": 8.457499999999999e-10,
+     "schematic_to_full_pex": 1.3487800000000002e-09
+    },
+    "td_b": {
+     "device_only": 1.98064e-09,
+     "device_only_share_pct": 60.76,
+     "device_only_to_full_pex": 6.786300000000002e-10,
+     "full_pex": 2.65927e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 9.29837e-10,
+     "schematic_to_device_only": 1.0508029999999999e-09,
+     "schematic_to_full_pex": 1.729433e-09
+    },
+    "td_c": {
+     "device_only": 2.16065e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 1.04942e-09,
+     "schematic_to_device_only": 1.1112299999999999e-09,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [],
+   "in_grid": true,
+   "process": "fs",
+   "states": {
+    "da_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 2.03991e-06,
+     "device_only_state": "low",
+     "full_pex": 2.34956e-08,
+     "full_pex_state": "low",
+     "schematic": 3.98388e-08,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 3.63927e-08,
+     "device_only_state": "low",
+     "full_pex": 2.30291e-06,
+     "full_pex_state": "low",
+     "schematic": 2.35883e-06,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 2.52791e-06,
+     "device_only_state": "low",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 2.39037e-06,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": 27,
+   "vdd_v": 1.32
+  },
+  {
+   "corner_id": "fs/novdd/125C/params:vdd_val=1.08",
+   "delays": {
+    "td_a": {
+     "device_only": 1.15233e-09,
+     "device_only_share_pct": 52.42,
+     "device_only_to_full_pex": 4.0311999999999995e-10,
+     "full_pex": 1.55545e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 7.0829e-10,
+     "schematic_to_device_only": 4.4404000000000005e-10,
+     "schematic_to_full_pex": 8.4716e-10
+    },
+    "td_b": {
+     "device_only": 1.63796e-09,
+     "device_only_share_pct": 53.3,
+     "device_only_to_full_pex": 5.413899999999999e-10,
+     "full_pex": 2.17935e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 1.0201e-09,
+     "schematic_to_device_only": 6.1786e-10,
+     "schematic_to_full_pex": 1.15925e-09
+    },
+    "td_c": {
+     "device_only": 1.88746e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 1.18941e-09,
+     "schematic_to_device_only": 6.980500000000001e-10,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [],
+   "in_grid": true,
+   "process": "fs",
+   "states": {
+    "da_end": {
+     "device_only": 0.999988,
+     "device_only_state": "high",
+     "full_pex": 0.99999,
+     "full_pex_state": "high",
+     "schematic": 0.999988,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 1.74022e-07,
+     "device_only_state": "low",
+     "full_pex": 6.88743e-06,
+     "full_pex_state": "low",
+     "schematic": 1.61519e-07,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 0.999988,
+     "device_only_state": "high",
+     "full_pex": 0.99999,
+     "full_pex_state": "high",
+     "schematic": 0.999988,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 1.69557e-07,
+     "device_only_state": "low",
+     "full_pex": 1.56105e-07,
+     "full_pex_state": "low",
+     "schematic": 1.61174e-07,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 0.999988,
+     "device_only_state": "high",
+     "full_pex": 0.99999,
+     "full_pex_state": "high",
+     "schematic": 0.999988,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 7.56843e-06,
+     "device_only_state": "low",
+     "full_pex": 0.999988,
+     "full_pex_state": "high",
+     "schematic": 1.61218e-07,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": 125,
+   "vdd_v": 1.08
+  },
+  {
+   "corner_id": "fs/novdd/125C/params:vdd_val=1.2",
+   "delays": {
+    "td_a": {
+     "device_only": 1.20907e-09,
+     "device_only_share_pct": 54.67,
+     "device_only_to_full_pex": 4.1485999999999995e-10,
+     "full_pex": 1.62393e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 7.08656e-10,
+     "schematic_to_device_only": 5.004140000000001e-10,
+     "schematic_to_full_pex": 9.15274e-10
+    },
+    "td_b": {
+     "device_only": 1.59387e-09,
+     "device_only_share_pct": 53.36,
+     "device_only_to_full_pex": 5.516600000000001e-10,
+     "full_pex": 2.14553e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 9.62818e-10,
+     "schematic_to_device_only": 6.31052e-10,
+     "schematic_to_full_pex": 1.1827120000000002e-09
+    },
+    "td_c": {
+     "device_only": 1.79719e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 1.10453e-09,
+     "schematic_to_device_only": 6.926600000000002e-10,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [],
+   "in_grid": true,
+   "process": "fs",
+   "states": {
+    "da_end": {
+     "device_only": 0.999989,
+     "device_only_state": "high",
+     "full_pex": 0.999991,
+     "full_pex_state": "high",
+     "schematic": 0.999989,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 1.68483e-07,
+     "device_only_state": "low",
+     "full_pex": 1.5184e-07,
+     "full_pex_state": "low",
+     "schematic": 1.5945e-07,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 0.999989,
+     "device_only_state": "high",
+     "full_pex": 0.999991,
+     "full_pex_state": "high",
+     "schematic": 0.999989,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 6.00274e-06,
+     "device_only_state": "low",
+     "full_pex": 1.49025e-07,
+     "full_pex_state": "low",
+     "schematic": 6.26926e-06,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 0.999989,
+     "device_only_state": "high",
+     "full_pex": 0.999991,
+     "full_pex_state": "high",
+     "schematic": 0.999989,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 1.64099e-07,
+     "device_only_state": "low",
+     "full_pex": 0.99999,
+     "full_pex_state": "high",
+     "schematic": 1.58739e-07,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": 125,
+   "vdd_v": 1.2
+  },
+  {
+   "corner_id": "fs/novdd/125C/params:vdd_val=1.32",
+   "delays": {
+    "td_a": {
+     "device_only": 1.29389e-09,
+     "device_only_share_pct": 56.44,
+     "device_only_to_full_pex": 4.331000000000001e-10,
+     "full_pex": 1.72699e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 7.32792e-10,
+     "schematic_to_device_only": 5.610979999999999e-10,
+     "schematic_to_full_pex": 9.94198e-10
+    },
+    "td_b": {
+     "device_only": 1.64521e-09,
+     "device_only_share_pct": 54.87,
+     "device_only_to_full_pex": 5.724400000000001e-10,
+     "full_pex": 2.21765e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 9.49118e-10,
+     "schematic_to_device_only": 6.96092e-10,
+     "schematic_to_full_pex": 1.2685320000000002e-09
+    },
+    "td_c": {
+     "device_only": 1.82108e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 1.07292e-09,
+     "schematic_to_device_only": 7.4816e-10,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [],
+   "in_grid": true,
+   "process": "fs",
+   "states": {
+    "da_end": {
+     "device_only": 0.99999,
+     "device_only_state": "high",
+     "full_pex": 0.999992,
+     "full_pex_state": "high",
+     "schematic": 0.99999,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 1.79684e-07,
+     "device_only_state": "low",
+     "full_pex": 1.5898e-07,
+     "full_pex_state": "low",
+     "schematic": 5.21272e-06,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 0.99999,
+     "device_only_state": "high",
+     "full_pex": 0.999992,
+     "full_pex_state": "high",
+     "schematic": 0.99999,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 1.78461e-07,
+     "device_only_state": "low",
+     "full_pex": 5.64919e-06,
+     "full_pex_state": "low",
+     "schematic": 1.71483e-07,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 0.99999,
+     "device_only_state": "high",
+     "full_pex": 0.999992,
+     "full_pex_state": "high",
+     "schematic": 0.99999,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 1.77131e-07,
+     "device_only_state": "low",
+     "full_pex": 0.999991,
+     "full_pex_state": "high",
+     "schematic": 5.51724e-06,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": 125,
+   "vdd_v": 1.32
+  },
+  {
+   "corner_id": "sf/novdd/-40C/params:vdd_val=1.08",
+   "delays": {
+    "td_a": {
+     "device_only": 1.83142e-09,
+     "device_only_share_pct": 65.77,
+     "device_only_to_full_pex": 5.8173e-10,
+     "full_pex": 2.41315e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 7.13472e-10,
+     "schematic_to_device_only": 1.117948e-09,
+     "schematic_to_full_pex": 1.699678e-09
+    },
+    "td_b": {
+     "device_only": 2.51494e-09,
+     "device_only_share_pct": 65.56,
+     "device_only_to_full_pex": 7.711799999999998e-10,
+     "full_pex": 3.28612e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 1.047e-09,
+     "schematic_to_device_only": 1.46794e-09,
+     "schematic_to_full_pex": 2.2391199999999996e-09
+    },
+    "td_c": {
+     "device_only": 2.88e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 1.25419e-09,
+     "schematic_to_device_only": 1.62581e-09,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [],
+   "in_grid": true,
+   "process": "sf",
+   "states": {
+    "da_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 1.61562e-08,
+     "device_only_state": "low",
+     "full_pex": 1.07317e-09,
+     "full_pex_state": "low",
+     "schematic": 1.62322e-08,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 2.40334e-06,
+     "device_only_state": "low",
+     "full_pex": 9.57463e-10,
+     "full_pex_state": "low",
+     "schematic": 1.57869e-08,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 1.61468e-08,
+     "device_only_state": "low",
+     "full_pex": 0.999997,
+     "full_pex_state": "high",
+     "schematic": 1.59204e-08,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": -40,
+   "vdd_v": 1.08
+  },
+  {
+   "corner_id": "sf/novdd/-40C/params:vdd_val=1.2",
+   "delays": {
+    "td_a": {
+     "device_only": 1.93333e-09,
+     "device_only_share_pct": 67.69,
+     "device_only_to_full_pex": 5.807299999999999e-10,
+     "full_pex": 2.51406e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 7.16619e-10,
+     "schematic_to_device_only": 1.216711e-09,
+     "schematic_to_full_pex": 1.7974409999999999e-09
+    },
+    "td_b": {
+     "device_only": 2.4943e-09,
+     "device_only_share_pct": 65.74,
+     "device_only_to_full_pex": 7.963000000000002e-10,
+     "full_pex": 3.2906e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 9.66178e-10,
+     "schematic_to_device_only": 1.528122e-09,
+     "schematic_to_full_pex": 2.3244220000000004e-09
+    },
+    "td_c": {
+     "device_only": 2.73095e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 1.10983e-09,
+     "schematic_to_device_only": 1.6211199999999999e-09,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [],
+   "in_grid": true,
+   "process": "sf",
+   "states": {
+    "da_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 1.93762e-06,
+     "device_only_state": "low",
+     "full_pex": 1.69117e-06,
+     "full_pex_state": "low",
+     "schematic": 2.10887e-08,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 1.75557e-08,
+     "device_only_state": "low",
+     "full_pex": 1.98246e-06,
+     "full_pex_state": "low",
+     "schematic": 1.01302e-08,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 1.75754e-08,
+     "device_only_state": "low",
+     "full_pex": 0.999996,
+     "full_pex_state": "high",
+     "schematic": 1.73835e-06,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": -40,
+   "vdd_v": 1.2
+  },
+  {
+   "corner_id": "sf/novdd/-40C/params:vdd_val=1.32",
+   "delays": {
+    "td_a": {
+     "device_only": 2.05775e-09,
+     "device_only_share_pct": 69.23,
+     "device_only_to_full_pex": 5.869200000000003e-10,
+     "full_pex": 2.64467e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 7.37453e-10,
+     "schematic_to_device_only": 1.320297e-09,
+     "schematic_to_full_pex": 1.9072170000000002e-09
+    },
+    "td_b": {
+     "device_only": 2.61436e-09,
+     "device_only_share_pct": 66.94,
+     "device_only_to_full_pex": 8.215599999999998e-10,
+     "full_pex": 3.43592e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 9.50992e-10,
+     "schematic_to_device_only": 1.663368e-09,
+     "schematic_to_full_pex": 2.484928e-09
+    },
+    "td_c": {
+     "device_only": 2.80469e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 1.06307e-09,
+     "schematic_to_device_only": 1.7416200000000002e-09,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [],
+   "in_grid": true,
+   "process": "sf",
+   "states": {
+    "da_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 2.0025e-08,
+     "device_only_state": "low",
+     "full_pex": -2.96439e-08,
+     "full_pex_state": "low",
+     "schematic": 3.90246e-08,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 1.97786e-06,
+     "device_only_state": "low",
+     "full_pex": -3.01117e-08,
+     "full_pex_state": "low",
+     "schematic": 3.29313e-08,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 2.08563e-06,
+     "device_only_state": "low",
+     "full_pex": 0.999996,
+     "full_pex_state": "high",
+     "schematic": 1.87294e-06,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": -40,
+   "vdd_v": 1.32
+  },
+  {
+   "corner_id": "sf/novdd/27C/params:vdd_val=1.08",
+   "delays": {
+    "td_a": {
+     "device_only": 1.54421e-09,
+     "device_only_share_pct": 61.46,
+     "device_only_to_full_pex": 5.145999999999999e-10,
+     "full_pex": 2.05881e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 7.23648e-10,
+     "schematic_to_device_only": 8.20562e-10,
+     "schematic_to_full_pex": 1.335162e-09
+    },
+    "td_b": {
+     "device_only": 2.11417e-09,
+     "device_only_share_pct": 61.34,
+     "device_only_to_full_pex": 6.7864e-10,
+     "full_pex": 2.79281e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 1.03762e-09,
+     "schematic_to_device_only": 1.07655e-09,
+     "schematic_to_full_pex": 1.75519e-09
+    },
+    "td_c": {
+     "device_only": 2.40845e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 1.21972e-09,
+     "schematic_to_device_only": 1.1887299999999999e-09,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [],
+   "in_grid": true,
+   "process": "sf",
+   "states": {
+    "da_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 4.80861e-06,
+     "device_only_state": "low",
+     "full_pex": 4.86596e-06,
+     "full_pex_state": "low",
+     "schematic": 4.95049e-06,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 5.31727e-06,
+     "device_only_state": "low",
+     "full_pex": 1.53458e-08,
+     "full_pex_state": "low",
+     "schematic": 4.85505e-06,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 5.56874e-06,
+     "device_only_state": "low",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 4.69125e-06,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": 27,
+   "vdd_v": 1.08
+  },
+  {
+   "corner_id": "sf/novdd/27C/params:vdd_val=1.2",
+   "delays": {
+    "td_a": {
+     "device_only": 1.63297e-09,
+     "device_only_share_pct": 63.51,
+     "device_only_to_full_pex": 5.194000000000001e-10,
+     "full_pex": 2.15237e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 7.29108e-10,
+     "schematic_to_device_only": 9.03862e-10,
+     "schematic_to_full_pex": 1.4232620000000001e-09
+    },
+    "td_b": {
+     "device_only": 2.10671e-09,
+     "device_only_share_pct": 61.95,
+     "device_only_to_full_pex": 6.952100000000001e-10,
+     "full_pex": 2.80192e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 9.74609e-10,
+     "schematic_to_device_only": 1.132101e-09,
+     "schematic_to_full_pex": 1.827311e-09
+    },
+    "td_c": {
+     "device_only": 2.32243e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 1.11395e-09,
+     "schematic_to_device_only": 1.2084799999999997e-09,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [],
+   "in_grid": true,
+   "process": "sf",
+   "states": {
+    "da_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 3.89948e-06,
+     "device_only_state": "low",
+     "full_pex": 4.0097e-06,
+     "full_pex_state": "low",
+     "schematic": 3.97842e-06,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 4.29168e-06,
+     "device_only_state": "low",
+     "full_pex": 4.68513e-06,
+     "full_pex_state": "low",
+     "schematic": 3.15918e-08,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 4.50024e-06,
+     "device_only_state": "low",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 3.1474e-08,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": 27,
+   "vdd_v": 1.2
+  },
+  {
+   "corner_id": "sf/novdd/27C/params:vdd_val=1.32",
+   "delays": {
+    "td_a": {
+     "device_only": 1.74464e-09,
+     "device_only_share_pct": 65.16,
+     "device_only_to_full_pex": 5.303999999999999e-10,
+     "full_pex": 2.27504e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 7.5276e-10,
+     "schematic_to_device_only": 9.9188e-10,
+     "schematic_to_full_pex": 1.52228e-09
+    },
+    "td_b": {
+     "device_only": 2.21444e-09,
+     "device_only_share_pct": 63.45,
+     "device_only_to_full_pex": 7.183699999999999e-10,
+     "full_pex": 2.93281e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 9.67459e-10,
+     "schematic_to_device_only": 1.246981e-09,
+     "schematic_to_full_pex": 1.965351e-09
+    },
+    "td_c": {
+     "device_only": 2.40515e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 1.08263e-09,
+     "schematic_to_device_only": 1.32252e-09,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [],
+   "in_grid": true,
+   "process": "sf",
+   "states": {
+    "da_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 3.31059e-06,
+     "device_only_state": "low",
+     "full_pex": 3.44013e-06,
+     "full_pex_state": "low",
+     "schematic": 4.60884e-08,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 3.62517e-06,
+     "device_only_state": "low",
+     "full_pex": 4.01648e-06,
+     "full_pex_state": "low",
+     "schematic": 3.17267e-08,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 1.0,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.0,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 3.51655e-08,
+     "device_only_state": "low",
+     "full_pex": 0.999993,
+     "full_pex_state": "high",
+     "schematic": 3.52319e-06,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": 27,
+   "vdd_v": 1.32
+  },
+  {
+   "corner_id": "sf/novdd/125C/params:vdd_val=1.08",
+   "delays": {
+    "td_a": {
+     "device_only": 1.255e-09,
+     "device_only_share_pct": 55.17,
+     "device_only_to_full_pex": 4.2407000000000017e-10,
+     "full_pex": 1.67907e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 7.33214e-10,
+     "schematic_to_device_only": 5.217859999999999e-10,
+     "schematic_to_full_pex": 9.45856e-10
+    },
+    "td_b": {
+     "device_only": 1.70989e-09,
+     "device_only_share_pct": 54.91,
+     "device_only_to_full_pex": 5.5999e-10,
+     "full_pex": 2.26988e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 1.02793e-09,
+     "schematic_to_device_only": 6.8196e-10,
+     "schematic_to_full_pex": 1.24195e-09
+    },
+    "td_c": {
+     "device_only": 1.94864e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 1.1925e-09,
+     "schematic_to_device_only": 7.5614e-10,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [],
+   "in_grid": true,
+   "process": "sf",
+   "states": {
+    "da_end": {
+     "device_only": 0.999998,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 0.999998,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 2.72315e-07,
+     "device_only_state": "low",
+     "full_pex": 9.0336e-06,
+     "full_pex_state": "low",
+     "schematic": 2.10892e-07,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 0.999998,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 0.999998,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 2.56176e-07,
+     "device_only_state": "low",
+     "full_pex": 1.02908e-05,
+     "full_pex_state": "low",
+     "schematic": 9.39096e-06,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 0.999998,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 0.999998,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 9.46998e-06,
+     "device_only_state": "low",
+     "full_pex": 0.999985,
+     "full_pex_state": "high",
+     "schematic": 2.10328e-07,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": 125,
+   "vdd_v": 1.08
+  },
+  {
+   "corner_id": "sf/novdd/125C/params:vdd_val=1.2",
+   "delays": {
+    "td_a": {
+     "device_only": 1.32149e-09,
+     "device_only_share_pct": 57.17,
+     "device_only_to_full_pex": 4.3545e-10,
+     "full_pex": 1.75694e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 7.40203e-10,
+     "schematic_to_device_only": 5.812869999999999e-10,
+     "schematic_to_full_pex": 1.0167369999999998e-09
+    },
+    "td_b": {
+     "device_only": 1.71388e-09,
+     "device_only_share_pct": 55.9,
+     "device_only_to_full_pex": 5.753499999999999e-10,
+     "full_pex": 2.28923e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 9.84663e-10,
+     "schematic_to_device_only": 7.292170000000002e-10,
+     "schematic_to_full_pex": 1.304567e-09
+    },
+    "td_c": {
+     "device_only": 1.91325e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 1.12282e-09,
+     "schematic_to_device_only": 7.904300000000001e-10,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [],
+   "in_grid": true,
+   "process": "sf",
+   "states": {
+    "da_end": {
+     "device_only": 0.999998,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 0.999998,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 2.37537e-07,
+     "device_only_state": "low",
+     "full_pex": 7.2954e-06,
+     "full_pex_state": "low",
+     "schematic": 1.87362e-07,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 0.999998,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 0.999998,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 7.28911e-06,
+     "device_only_state": "low",
+     "full_pex": 8.19112e-06,
+     "full_pex_state": "low",
+     "schematic": 7.48235e-06,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 0.999998,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 0.999998,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 2.18563e-07,
+     "device_only_state": "low",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 1.87099e-07,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": 125,
+   "vdd_v": 1.2
+  },
+  {
+   "corner_id": "sf/novdd/125C/params:vdd_val=1.32",
+   "delays": {
+    "td_a": {
+     "device_only": 1.41045e-09,
+     "device_only_share_pct": 58.73,
+     "device_only_to_full_pex": 4.5243000000000006e-10,
+     "full_pex": 1.86288e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 7.66686e-10,
+     "schematic_to_device_only": 6.43764e-10,
+     "schematic_to_full_pex": 1.0961940000000002e-09
+    },
+    "td_b": {
+     "device_only": 1.80244e-09,
+     "device_only_share_pct": 57.62,
+     "device_only_to_full_pex": 5.999999999999998e-10,
+     "full_pex": 2.40244e-09,
+     "larger_increment": "device_only",
+     "missing_reasons": {},
+     "schematic": 9.86614e-10,
+     "schematic_to_device_only": 8.15826e-10,
+     "schematic_to_full_pex": 1.4158259999999998e-09
+    },
+    "td_c": {
+     "device_only": 1.99438e-09,
+     "device_only_share_pct": null,
+     "device_only_to_full_pex": null,
+     "full_pex": null,
+     "larger_increment": null,
+     "missing_reasons": {
+      "full_pex": "measurement 'td_c' produced no value -- ngspice reported: out of interval (dc_first already high before the input flip)"
+     },
+     "schematic": 1.10936e-09,
+     "schematic_to_device_only": 8.850199999999999e-10,
+     "schematic_to_full_pex": null
+    }
+   },
+   "dev_corner_status": "pass",
+   "dev_diagnostics": [],
+   "in_grid": true,
+   "process": "sf",
+   "states": {
+    "da_end": {
+     "device_only": 0.999998,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 0.999998,
+     "schematic_state": "high"
+    },
+    "da_first": {
+     "device_only": 2.30158e-07,
+     "device_only_state": "low",
+     "full_pex": 6.17271e-06,
+     "full_pex_state": "low",
+     "schematic": 6.06287e-06,
+     "schematic_state": "low"
+    },
+    "db_end": {
+     "device_only": 0.999998,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 0.999998,
+     "schematic_state": "high"
+    },
+    "db_first": {
+     "device_only": 2.23012e-07,
+     "device_only_state": "low",
+     "full_pex": 6.92448e-06,
+     "full_pex_state": "low",
+     "schematic": 6.23984e-06,
+     "schematic_state": "low"
+    },
+    "dc_end": {
+     "device_only": 0.999998,
+     "device_only_state": "high",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 0.999998,
+     "schematic_state": "high"
+    },
+    "dc_first": {
+     "device_only": 6.30972e-06,
+     "device_only_state": "low",
+     "full_pex": 1.0,
+     "full_pex_state": "high",
+     "schematic": 6.3409e-06,
+     "schematic_state": "low"
+    }
+   },
+   "temperature_c": 125,
+   "vdd_v": 1.32
+  }
+ ],
+ "devonly_batch": {
+  "client_klt_git_commit": "9152898a2cde84ba0ec2d95b1053ba3274053108",
+  "client_klt_version": "0.10.0",
+  "client_reinstall_spec": "klayout-tools==0.10.0",
+  "corner_count": 45,
+  "engine": "ngspice",
+  "engine_version": "47",
+  "envelope": "sim/comparator-pex/reports/20261213-issue61-devonly/devonly-pvt-batch.20261213.json",
+  "errored": 0,
+  "failed": 0,
+  "local_fallback": "none launched (host rule)",
+  "passed": 45,
+  "runner_compatibility": "match",
+  "shards": [
+   {
+    "ami_id": "ami-01b98ef0fd8bb0910",
+    "client_klt_version": "0.10.0",
+    "elapsed_seconds": 57,
+    "engine_build_comparison": "match",
+    "exit_code": "0",
+    "instance_type": "m6i.4xlarge",
+    "job_id": "klt-sim-4b7afeb49587",
+    "pdk_stamp_comparison": "match",
+    "runner_compatibility": "match",
+    "runner_klt_version": "0.10.0",
+    "runner_request_features_status": "supported",
+    "state": "done"
+   },
+   {
+    "ami_id": "ami-01b98ef0fd8bb0910",
+    "client_klt_version": "0.10.0",
+    "elapsed_seconds": 54,
+    "engine_build_comparison": "match",
+    "exit_code": "0",
+    "instance_type": "m6i.4xlarge",
+    "job_id": "klt-sim-9abc4a63ad58",
+    "pdk_stamp_comparison": "match",
+    "runner_compatibility": "match",
+    "runner_klt_version": "0.10.0",
+    "runner_request_features_status": "supported",
+    "state": "done"
+   },
+   {
+    "ami_id": "ami-01b98ef0fd8bb0910",
+    "client_klt_version": "0.10.0",
+    "elapsed_seconds": 52,
+    "engine_build_comparison": "match",
+    "exit_code": "0",
+    "instance_type": "m6i.4xlarge",
+    "job_id": "klt-sim-973f7e0e919f",
+    "pdk_stamp_comparison": "match",
+    "runner_compatibility": "match",
+    "runner_klt_version": "0.10.0",
+    "runner_request_features_status": "supported",
+    "state": "done"
+   }
+  ],
+  "status": "pass"
+ },
+ "extraction_scope": "lumped model: one series R per net terminal, one ground C per net, vertical-overlap coupling only; no lateral coupling, no distributed RC, quasi-static. The device-only leg keeps all 64 fingers (model, W, L, AS, AD, PS, PD verbatim) and removes 252 terminal R (collapsed to parent nets), 16 ground C and 52 coupling C. The bias mirror XMB is outside the layout and identical on all legs. All SPICE elements of layout/comparator/comparator.pex.spice (sha256 9bd443be...980a, the source of dut/comparator.devonly.sp) are identical to the netlist extracted from the current GDS in pex.grid.pvt.20261206.json (sha256 b313a02d...b51d47; differing by one header comment line).",
+ "historical_single_corner_issue": 191,
+ "input_referred_shift_attribution": {
+  "existing_paired_shift_source": {
+   "bench": "sim/comparator-offset-transient-mc (sim/comparator-pex/dut/tb_offset_mc.sp, requests/offset_mc.mc.json)",
+   "corroborating_mc_record": "sim/comparator-transient-noise (dut/tb_noise.sp, requests/noise.mc.json, N = 80 trials/rung, mc-grid.20261206-b.{md,json}): three-rung probit fit static threshold -0.70 to -0.10 mV extracted vs -0.14 to +0.20 mV schematic across 42 resolved points",
+   "kind": "Monte Carlo (mos_*_mismatch, N = 60 draws per PVT point, seed 20260916, seed_scope per_corner, 33-level 3 mV staircase -48 .. +48 mV) -- not a deterministic single-corner bench",
+   "record": "sim/comparator-pex/reports/mc-grid.20261206-b.{md,json} (make_mc_grid.py)",
+   "value_summary": "paired shift (extracted minus schematic over the same 60 samples): -1.30 to -0.45 mV (mean -0.91 mV), negative at 45 of 45 corners, beyond 2 s.e. at 3 of 45"
+  },
+  "missing_capability": "A deterministic fine-step static-offset / switching-threshold bench for whole-latch comparator_dut (mismatch off, differential step <= 0.05 mV or bisection/bracket sweep around 0 mV, ported to schematic, extracted-device-only and full-PEX legs).",
+  "quantitative_device_only_shift_attributed": false,
+  "sampled_polarity_at_18ns": {
+   "dc_first_device_only_low_full_pex_high": 45,
+   "dc_first_matched_corners": 45,
+   "device_only_dc_first_low": 45,
+   "full_pex_db_first_low": 45,
+   "full_pex_dc_first_high": 45,
+   "reading": "dc_first (-0.1 mV input) and db_first (-1.0 mV input) are each one output sample at 18 ns, 8 ns after the first clock edge at 10 ns. Of 45 corners with a usable device-only and a usable full-PEX dc_first reading, 45 read LOW on device-only and HIGH on full PEX. Over all 45 corners, dc_first reads LOW at 45 on schematic and 45 on device-only and HIGH at 45 on full PEX, and db_first reads LOW at 45 on full PEX. These are sampled readings under this stimulus, not an equilibrium switching threshold, and they set no strict bounds on a static offset.",
+   "schematic_dc_first_low": 45,
+   "stimulus": "dc_first: -0.1 mV input; db_first: -1.0 mV input; one sample at 18 ns, first clock edge at 10 ns",
+   "total_corners": 45
+  },
+  "structural_netlist_note": "Netlist context for the sampled polarity readings: dut/comparator.devonly.sp (64 fingers) is mirror-symmetric between the + and - halves up to MOSFET D/S swap with matched AS/AD and PS/PD, whereas layout/comparator/comparator.pex.spice adds asymmetric lumped ground capacitances (C_nn - C_np = +0.437 fF, C_vinn - C_vinp = +0.197 fF, C_doutb - C_dout = +0.170 fF, C_ln - C_lp = +0.164 fF). Recorded as netlist context, not as a measured offset or sigma.",
+  "why_unattributed": "No existing deterministic bench in the repository can resolve a sub-millivolt static input-referred shift on whole-latch comparator_dut. comparator-offset-transient-mc (dut/tb_offset_mc.sp) is a Monte Carlo mismatch bench with a 3 mV staircase step (..., -3, 0, +3, ... mV), which cannot resolve ~0.9 mV deterministically without mismatch dithering; running a new 45-corner Monte Carlo is out of scope for this study. comparator-offset-mc uses the loop-broken comparator_dut_analog sub-model with no layout or extracted-device counterpart. comparator-memory is a schematic-only pre-history hysteresis bracket bench, not a zero-history static-offset bench and not ported to comparator-pex."
+ },
+ "inputs": {
+  "devonly_netlist_closure": [
+   {
+    "path": "sim/comparator-pex/dut/tb_regeneration.devonly.sp",
+    "scope": "repo",
+    "sha256": "f184a266457e14364168b70a4e3a24dfff10723615a7b247df1bf49d956f5fb1"
+   },
+   {
+    "path": "sim/comparator-pex/dut/comparator.devonly.sp",
+    "scope": "repo",
+    "sha256": "8db6120b6df1a760b3da808595ab019ef0eb083f94cf6a1e5ff597e0c6f2adee"
+   }
+  ],
+  "devonly_pvt": "sim/comparator-pex/reports/20261213-issue61-devonly/devonly-pvt-batch.20261213.json",
+  "devonly_pvt_sha256": "a106639ab6dc5a3823a9b9fe545973945a266a6fadde5ff288c798f8d330fb3b",
+  "pex_client_klt_version": "0.9.2",
+  "pex_extracted_netlist_sha256": "b313a02db7afb50da9348e74baab116c9563156678d5e874564beffa27b51d47",
+  "pex_grid": "sim/comparator-pex/reports/pex.grid.pvt.20261206.json",
+  "pex_grid_sha256": "6520791acd992b07db694e230f52b1484e522f7108f7c4f053ccd91410ed75b5",
+  "probe": "sim/comparator-pex/reports/20261213-issue61-devonly/devonly-nominal-probe.20261213.json",
+  "probe_sha256": "e32231fdac6b6f3a6d941f0b3a4c9dd155eb4af7ab1b347470c79e6113f8bd98"
+ },
+ "issue": 61,
+ "kind": "diagnostic-attribution-pvt",
+ "methodology_note": "The schematic -> device-only and device-only -> full-PEX increments are conditional differences in a nonlinear circuit, not an additive physical decomposition. The device-only leg changes finger count (24 -> 64) and drawn AS/AD/PS/PD junction geometry together; they are not separated from each other. Schematic and full-PEX values come unmodified from pex.grid.pvt.20261206.json (not re-simulated).",
+ "probe": {
+  "client_klt_version": "0.10.0",
+  "corner_id": "tt/novdd/27C/params:vdd_val=1.2",
+  "elapsed_seconds": 28,
+  "envelope": "sim/comparator-pex/reports/20261213-issue61-devonly/devonly-nominal-probe.20261213.json",
+  "job_id": "klt-sim-b23f74c27b69",
+  "matches_grid_nominal": true,
+  "runner_compatibility": "match",
+  "runner_klt_version": "0.10.0",
+  "status": "pass"
+ },
+ "state_summary": {
+  "da_end": {
+   "device_only": {
+    "high": 45,
+    "indeterminate": 0,
+    "low": 0,
+    "missing": 0
+   },
+   "full_pex": {
+    "high": 45,
+    "indeterminate": 0,
+    "low": 0,
+    "missing": 0
+   },
+   "schematic": {
+    "high": 45,
+    "indeterminate": 0,
+    "low": 0,
+    "missing": 0
+   }
+  },
+  "da_first": {
+   "device_only": {
+    "high": 0,
+    "indeterminate": 0,
+    "low": 45,
+    "missing": 0
+   },
+   "full_pex": {
+    "high": 0,
+    "indeterminate": 0,
+    "low": 45,
+    "missing": 0
+   },
+   "schematic": {
+    "high": 0,
+    "indeterminate": 0,
+    "low": 45,
+    "missing": 0
+   }
+  },
+  "db_end": {
+   "device_only": {
+    "high": 45,
+    "indeterminate": 0,
+    "low": 0,
+    "missing": 0
+   },
+   "full_pex": {
+    "high": 45,
+    "indeterminate": 0,
+    "low": 0,
+    "missing": 0
+   },
+   "schematic": {
+    "high": 45,
+    "indeterminate": 0,
+    "low": 0,
+    "missing": 0
+   }
+  },
+  "db_first": {
+   "device_only": {
+    "high": 0,
+    "indeterminate": 0,
+    "low": 45,
+    "missing": 0
+   },
+   "full_pex": {
+    "high": 0,
+    "indeterminate": 0,
+    "low": 45,
+    "missing": 0
+   },
+   "schematic": {
+    "high": 0,
+    "indeterminate": 0,
+    "low": 45,
+    "missing": 0
+   }
+  },
+  "dc_end": {
+   "device_only": {
+    "high": 45,
+    "indeterminate": 0,
+    "low": 0,
+    "missing": 0
+   },
+   "full_pex": {
+    "high": 45,
+    "indeterminate": 0,
+    "low": 0,
+    "missing": 0
+   },
+   "schematic": {
+    "high": 45,
+    "indeterminate": 0,
+    "low": 0,
+    "missing": 0
+   }
+  },
+  "dc_first": {
+   "device_only": {
+    "high": 0,
+    "indeterminate": 0,
+    "low": 45,
+    "missing": 0
+   },
+   "full_pex": {
+    "high": 45,
+    "indeterminate": 0,
+    "low": 0,
+    "missing": 0
+   },
+   "schematic": {
+    "high": 0,
+    "indeterminate": 0,
+    "low": 45,
+    "missing": 0
+   }
+  }
+ },
+ "statistical_basis": "none: deterministic 45-corner PVT transient; no Monte Carlo, no seeds, no sigma",
+ "summary": {
+  "td_a": {
+   "all_three_valid": 45,
+   "device_only_larger_count": 45,
+   "device_only_missing": 0,
+   "device_only_ns": {
+    "max": [
+     "ss/novdd/-40C/params:vdd_val=1.32",
+     2.31887
+    ],
+    "median": 1.53575,
+    "min": [
+     "ff/novdd/125C/params:vdd_val=1.08",
+     0.99941
+    ]
+   },
+   "device_only_share_pct": {
+    "max": [
+     "sf/novdd/-40C/params:vdd_val=1.32",
+     69.23
+    ],
+    "median": 62.11,
+    "min": [
+     "fs/novdd/125C/params:vdd_val=1.08",
+     52.42
+    ]
+   },
+   "device_only_to_full_pex_ns": {
+    "max": [
+     "ss/novdd/-40C/params:vdd_val=1.08",
+     0.68592
+    ],
+    "median": 0.50386,
+    "min": [
+     "ff/novdd/125C/params:vdd_val=1.08",
+     0.3383
+    ]
+   },
+   "device_only_to_full_pex_valid": 45,
+   "device_only_valid": 45,
+   "dr0002_reference": {
+    "crosses_only_with_routing_count": 19,
+    "device_only_exceeds_count": 24,
+    "full_pex_exceeds_count": 43,
+    "full_pex_valid_count": 45,
+    "limit_ns": 1.5,
+    "note": "diagnostic comparison against ratified DR-0002 Row 3 bound only; bounds unchanged, not compliance evidence",
+    "schematic_exceeds_count": 0
+   },
+   "full_pex_missing": 0,
+   "full_pex_ns": {
+    "max": [
+     "ss/novdd/-40C/params:vdd_val=1.32",
+     2.9943
+    ],
+    "median": 2.03961,
+    "min": [
+     "ff/novdd/125C/params:vdd_val=1.08",
+     1.33771
+    ]
+   },
+   "full_pex_valid": 45,
+   "opposite_signs_count": 0,
+   "routing_rc_larger_count": 0,
+   "schematic_ns": {
+    "max": [
+     "ss/novdd/125C/params:vdd_val=1.32",
+     0.850185
+    ],
+    "median": 0.715293,
+    "min": [
+     "ff/novdd/-40C/params:vdd_val=1.08",
+     0.596482
+    ]
+   },
+   "schematic_to_device_only_ns": {
+    "max": [
+     "ss/novdd/-40C/params:vdd_val=1.32",
+     1.501781
+    ],
+    "median": 0.820562,
+    "min": [
+     "ff/novdd/125C/params:vdd_val=1.08",
+     0.378926
+    ]
+   },
+   "schematic_to_full_pex_ns": {
+    "max": [
+     "ss/novdd/-40C/params:vdd_val=1.32",
+     2.177211
+    ],
+    "median": 1.329921,
+    "min": [
+     "ff/novdd/125C/params:vdd_val=1.08",
+     0.717226
+    ]
+   },
+   "schematic_valid": 45,
+   "tie_count": 0,
+   "total_corners": 45
+  },
+  "td_a_by_process": {
+   "ff": {
+    "corners": 9,
+    "device_only_larger_count": 9,
+    "device_only_share_pct": {
+     "max": [
+      "ff/novdd/-40C/params:vdd_val=1.32",
+      67.09
+     ],
+     "median": 61.07,
+     "min": [
+      "ff/novdd/125C/params:vdd_val=1.08",
+      52.83
+     ]
+    },
+    "device_only_to_full_pex_ns": {
+     "max": [
+      "ff/novdd/-40C/params:vdd_val=1.32",
+      0.48
+     ],
+     "median": 0.41953,
+     "min": [
+      "ff/novdd/125C/params:vdd_val=1.08",
+      0.3383
+     ]
+    },
+    "routing_rc_larger_count": 0,
+    "schematic_to_device_only_ns": {
+     "max": [
+      "ff/novdd/-40C/params:vdd_val=1.32",
+      0.978472
+     ],
+     "median": 0.658089,
+     "min": [
+      "ff/novdd/125C/params:vdd_val=1.08",
+      0.378926
+     ]
+    }
+   },
+   "fs": {
+    "corners": 9,
+    "device_only_larger_count": 9,
+    "device_only_share_pct": {
+     "max": [
+      "fs/novdd/-40C/params:vdd_val=1.32",
+      66.88
+     ],
+     "median": 60.78,
+     "min": [
+      "fs/novdd/125C/params:vdd_val=1.08",
+      52.42
+     ]
+    },
+    "device_only_to_full_pex_ns": {
+     "max": [
+      "fs/novdd/-40C/params:vdd_val=1.32",
+      0.55201
+     ],
+     "median": 0.49082,
+     "min": [
+      "fs/novdd/125C/params:vdd_val=1.08",
+      0.40312
+     ]
+    },
+    "routing_rc_larger_count": 0,
+    "schematic_to_device_only_ns": {
+     "max": [
+      "fs/novdd/-40C/params:vdd_val=1.32",
+      1.114662
+     ],
+     "median": 0.760741,
+     "min": [
+      "fs/novdd/125C/params:vdd_val=1.08",
+      0.44404
+     ]
+    }
+   },
+   "sf": {
+    "corners": 9,
+    "device_only_larger_count": 9,
+    "device_only_share_pct": {
+     "max": [
+      "sf/novdd/-40C/params:vdd_val=1.32",
+      69.23
+     ],
+     "median": 63.51,
+     "min": [
+      "sf/novdd/125C/params:vdd_val=1.08",
+      55.17
+     ]
+    },
+    "device_only_to_full_pex_ns": {
+     "max": [
+      "sf/novdd/-40C/params:vdd_val=1.32",
+      0.58692
+     ],
+     "median": 0.5194,
+     "min": [
+      "sf/novdd/125C/params:vdd_val=1.08",
+      0.42407
+     ]
+    },
+    "routing_rc_larger_count": 0,
+    "schematic_to_device_only_ns": {
+     "max": [
+      "sf/novdd/-40C/params:vdd_val=1.32",
+      1.320297
+     ],
+     "median": 0.903862,
+     "min": [
+      "sf/novdd/125C/params:vdd_val=1.08",
+      0.521786
+     ]
+    }
+   },
+   "ss": {
+    "corners": 9,
+    "device_only_larger_count": 9,
+    "device_only_share_pct": {
+     "max": [
+      "ss/novdd/-40C/params:vdd_val=1.32",
+      68.98
+     ],
+     "median": 63.35,
+     "min": [
+      "ss/novdd/125C/params:vdd_val=1.08",
+      54.84
+     ]
+    },
+    "device_only_to_full_pex_ns": {
+     "max": [
+      "ss/novdd/-40C/params:vdd_val=1.08",
+      0.68592
+     ],
+     "median": 0.61042,
+     "min": [
+      "ss/novdd/125C/params:vdd_val=1.08",
+      0.50501
+     ]
+    },
+    "routing_rc_larger_count": 0,
+    "schematic_to_device_only_ns": {
+     "max": [
+      "ss/novdd/-40C/params:vdd_val=1.32",
+      1.501781
+     ],
+     "median": 1.047882,
+     "min": [
+      "ss/novdd/125C/params:vdd_val=1.08",
+      0.613206
+     ]
+    }
+   },
+   "tt": {
+    "corners": 9,
+    "device_only_larger_count": 9,
+    "device_only_share_pct": {
+     "max": [
+      "tt/novdd/-40C/params:vdd_val=1.32",
+      68.03
+     ],
+     "median": 62.11,
+     "min": [
+      "tt/novdd/125C/params:vdd_val=1.08",
+      53.74
+     ]
+    },
+    "device_only_to_full_pex_ns": {
+     "max": [
+      "tt/novdd/-40C/params:vdd_val=1.32",
+      0.56849
+     ],
+     "median": 0.50386,
+     "min": [
+      "tt/novdd/125C/params:vdd_val=1.08",
+      0.41235
+     ]
+    },
+    "routing_rc_larger_count": 0,
+    "schematic_to_device_only_ns": {
+     "max": [
+      "tt/novdd/-40C/params:vdd_val=1.32",
+      1.209787
+     ],
+     "median": 0.826061,
+     "min": [
+      "tt/novdd/125C/params:vdd_val=1.08",
+      0.479039
+     ]
+    }
+   }
+  },
+  "td_a_by_temperature_c": {
+   "-40": {
+    "corners": 15,
+    "device_only_larger_count": 15,
+    "device_only_share_pct": {
+     "max": [
+      "sf/novdd/-40C/params:vdd_val=1.32",
+      69.23
+     ],
+     "median": 66.35,
+     "min": [
+      "fs/novdd/-40C/params:vdd_val=1.08",
+      62.72
+     ]
+    },
+    "device_only_to_full_pex_ns": {
+     "max": [
+      "ss/novdd/-40C/params:vdd_val=1.08",
+      0.68592
+     ],
+     "median": 0.56299,
+     "min": [
+      "ff/novdd/-40C/params:vdd_val=1.08",
+      0.4594
+     ]
+    },
+    "routing_rc_larger_count": 0,
+    "schematic_to_device_only_ns": {
+     "max": [
+      "ss/novdd/-40C/params:vdd_val=1.32",
+      1.501781
+     ],
+     "median": 1.114662,
+     "min": [
+      "ff/novdd/-40C/params:vdd_val=1.08",
+      0.780318
+     ]
+    }
+   },
+   "125": {
+    "corners": 15,
+    "device_only_larger_count": 15,
+    "device_only_share_pct": {
+     "max": [
+      "sf/novdd/125C/params:vdd_val=1.32",
+      58.73
+     ],
+     "median": 55.89,
+     "min": [
+      "fs/novdd/125C/params:vdd_val=1.08",
+      52.42
+     ]
+    },
+    "device_only_to_full_pex_ns": {
+     "max": [
+      "ss/novdd/125C/params:vdd_val=1.32",
+      0.52208
+     ],
+     "median": 0.42407,
+     "min": [
+      "ff/novdd/125C/params:vdd_val=1.08",
+      0.3383
+     ]
+    },
+    "routing_rc_larger_count": 0,
+    "schematic_to_device_only_ns": {
+     "max": [
+      "ss/novdd/125C/params:vdd_val=1.32",
+      0.739725
+     ],
+     "median": 0.537289,
+     "min": [
+      "ff/novdd/125C/params:vdd_val=1.08",
+      0.378926
+     ]
+    }
+   },
+   "27": {
+    "corners": 15,
+    "device_only_larger_count": 15,
+    "device_only_share_pct": {
+     "max": [
+      "sf/novdd/27C/params:vdd_val=1.32",
+      65.16
+     ],
+     "median": 62.11,
+     "min": [
+      "fs/novdd/27C/params:vdd_val=1.08",
+      58.39
+     ]
+    },
+    "device_only_to_full_pex_ns": {
+     "max": [
+      "ss/novdd/27C/params:vdd_val=1.08",
+      0.61077
+     ],
+     "median": 0.50386,
+     "min": [
+      "ff/novdd/27C/params:vdd_val=1.08",
+      0.40667
+     ]
+    },
+    "routing_rc_larger_count": 0,
+    "schematic_to_device_only_ns": {
+     "max": [
+      "ss/novdd/27C/params:vdd_val=1.32",
+      1.133484
+     ],
+     "median": 0.826061,
+     "min": [
+      "ff/novdd/27C/params:vdd_val=1.08",
+      0.579743
+     ]
+    }
+   }
+  },
+  "td_b": {
+   "all_three_valid": 45,
+   "device_only_larger_count": 45,
+   "device_only_missing": 0,
+   "device_only_ns": {
+    "max": [
+     "ss/novdd/-40C/params:vdd_val=1.08",
+     3.03554
+    ],
+    "median": 2.01997,
+    "min": [
+     "ff/novdd/125C/params:vdd_val=1.08",
+     1.36574
+    ]
+   },
+   "device_only_share_pct": {
+    "max": [
+     "ss/novdd/-40C/params:vdd_val=1.08",
+     67.22
+    ],
+    "median": 61.34,
+    "min": [
+     "ff/novdd/125C/params:vdd_val=1.08",
+     52.19
+    ]
+   },
+   "device_only_to_full_pex_ns": {
+    "max": [
+     "ss/novdd/-40C/params:vdd_val=1.32",
+     0.94579
+    ],
+    "median": 0.67009,
+    "min": [
+     "ff/novdd/125C/params:vdd_val=1.08",
+     0.45455
+    ]
+   },
+   "device_only_to_full_pex_valid": 45,
+   "device_only_valid": 45,
+   "full_pex_missing": 0,
+   "full_pex_ns": {
+    "max": [
+     "ss/novdd/-40C/params:vdd_val=1.32",
+     3.89627
+    ],
+    "median": 2.70851,
+    "min": [
+     "ff/novdd/125C/params:vdd_val=1.08",
+     1.82029
+    ]
+   },
+   "full_pex_valid": 45,
+   "opposite_signs_count": 0,
+   "routing_rc_larger_count": 0,
+   "schematic_ns": {
+    "max": [
+     "ss/novdd/-40C/params:vdd_val=1.08",
+     1.27653
+    ],
+    "median": 0.967459,
+    "min": [
+     "ff/novdd/-40C/params:vdd_val=1.32",
+     0.811682
+    ]
+   },
+   "schematic_to_device_only_ns": {
+    "max": [
+     "ss/novdd/-40C/params:vdd_val=1.32",
+     1.88036
+    ],
+    "median": 1.044229,
+    "min": [
+     "ff/novdd/125C/params:vdd_val=1.08",
+     0.496218
+    ]
+   },
+   "schematic_to_full_pex_ns": {
+    "max": [
+     "ss/novdd/-40C/params:vdd_val=1.32",
+     2.82615
+    ],
+    "median": 1.718468,
+    "min": [
+     "ff/novdd/125C/params:vdd_val=1.08",
+     0.950768
+    ]
+   },
+   "schematic_valid": 45,
+   "tie_count": 0,
+   "total_corners": 45
+  },
+  "td_c": {
+   "all_three_valid": 0,
+   "device_only_larger_count": 0,
+   "device_only_missing": 0,
+   "device_only_ns": {
+    "max": [
+     "ss/novdd/-40C/params:vdd_val=1.08",
+     3.67747
+    ],
+    "median": 2.23166,
+    "min": [
+     "ff/novdd/125C/params:vdd_val=1.2",
+     1.5584
+    ]
+   },
+   "device_only_share_pct": null,
+   "device_only_to_full_pex_ns": null,
+   "device_only_to_full_pex_valid": 0,
+   "device_only_valid": 45,
+   "dr0002_reference": {
+    "crosses_only_with_routing_count": 0,
+    "device_only_exceeds_count": 30,
+    "full_pex_exceeds_count": 0,
+    "full_pex_valid_count": 0,
+    "limit_ns": 2.0,
+    "note": "diagnostic comparison against ratified DR-0002 Row 3 bound only; bounds unchanged, not compliance evidence",
+    "schematic_exceeds_count": 0
+   },
+   "full_pex_missing": 45,
+   "full_pex_ns": null,
+   "full_pex_valid": 0,
+   "opposite_signs_count": 0,
+   "routing_rc_larger_count": 0,
+   "schematic_ns": {
+    "max": [
+     "ss/novdd/-40C/params:vdd_val=1.08",
+     1.66165
+    ],
+    "median": 1.10936,
+    "min": [
+     "ff/novdd/-40C/params:vdd_val=1.32",
+     0.909752
+    ]
+   },
+   "schematic_to_device_only_ns": {
+    "max": [
+     "ss/novdd/-40C/params:vdd_val=1.08",
+     2.01582
+    ],
+    "median": 1.13607,
+    "min": [
+     "ff/novdd/125C/params:vdd_val=1.08",
+     0.55605
+    ]
+   },
+   "schematic_to_full_pex_ns": null,
+   "schematic_valid": 45,
+   "tie_count": 0,
+   "total_corners": 45
+  }
+ }
+}
