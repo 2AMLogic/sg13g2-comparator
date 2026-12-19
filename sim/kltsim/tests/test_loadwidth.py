@@ -312,6 +312,35 @@ class ReportTests(unittest.TestCase):
         self.assertAlmostEqual(candidate["control_bandwidth_projection_mv"], 1.02035, places=5)
         self.assertIn("full_w10/grading.json", (self.campaign / "loadwidth.md").read_text())
 
+    def test_cli_missing_or_non_directory_campaign_exits_1_without_traceback(self):
+        (self.root / "afile").write_text("not a directory", encoding="utf-8")
+        for campaign in ("nope", "afile"):
+            with self.subTest(campaign=campaign):
+                err = io.StringIO()
+                with mock.patch.object(cli, "CAMPAIGNS_DIR", self.root), \
+                        contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+                    code = cli.main(["loadwidth-report", "--campaign", campaign])
+                self.assertEqual(code, 1)
+                self.assertTrue(err.getvalue().startswith("loadwidth-report: "), err.getvalue())
+                self.assertNotIn("Traceback", err.getvalue())
+
+    def test_cli_conflicting_report_exits_1_and_preserves_the_pair(self):
+        build.commit_inputs(loadwidth.plan_all_scr_inputs(self.campaign))
+        self.report()
+        json_before = ((self.campaign / "loadwidth.json").read_bytes(),
+                       (self.campaign / "loadwidth.json").stat().st_mtime_ns)
+        (self.campaign / "loadwidth.md").write_text("historical", encoding="utf-8")
+        err = io.StringIO()
+        with mock.patch.object(cli, "CAMPAIGNS_DIR", self.root), \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
+            code = cli.main(["loadwidth-report", "--campaign", self.campaign.name])
+        self.assertEqual(code, 1)
+        self.assertIn("--report-name", err.getvalue())
+        self.assertEqual((self.campaign / "loadwidth.md").read_text(encoding="utf-8"), "historical")
+        json_after = ((self.campaign / "loadwidth.json").read_bytes(),
+                      (self.campaign / "loadwidth.json").stat().st_mtime_ns)
+        self.assertEqual(json_after, json_before)
+
 
 class ControlTests(unittest.TestCase):
     def test_archived_control_screen_mean_matches_the_issue_figure(self):

@@ -296,6 +296,72 @@ class DerivedExtract(unittest.TestCase):
                              ["grid.regeneration.json", "grid.regeneration.md"])
 
 
+class CommittedFullGrid(unittest.TestCase):
+    """Issue #61: the 45-corner `klt pex` envelope cited for T1 item 7, and its committed table."""
+
+    ENVELOPE = REPO / "sim/comparator-pex/reports/pex.grid.pvt.20261206.json"
+    TABLE = REPO / "sim/comparator-pex/reports/batch-extracted-grid.pvt.20261206.json"
+    TD_A = ("NOT MET: extracted exceeds at 43 corner(s); decision states valid at 45/45 graded point(s), "
+            "invalid at 0 point(s) (state rows: wrong 0, indeterminate 0, missing 0) "
+            "(DR-0002 Row 3 Target: <= 1.5 ns at 50 mV overdrive)")
+
+    def render(self):
+        env = mdt.load(self.ENVELOPE)
+        return env, mdt.render(env, self.ENVELOPE.relative_to(REPO).as_posix())[0]
+
+    def test_both_benches_at_every_grid_point(self):
+        env, out = self.render()
+        self.assertEqual((env["status"], env["corner_count"]), ("error", 45))
+        self.assertEqual((env["passed"], env["failed"], env["errored"]), (1305, 0, 45))
+        self.assertEqual((len(env["delta"]), len(out["rows"]), out["pvt_grid_points"]), (1350, 1350, 45))
+        self.assertEqual((out["klt_version"], out["envelope_status"]), ("0.9.2", "error"))
+        self.assertIsNone(out["spec_row_prefix"])  # klt prefixed the rows itself: two testbenches
+        self.assertNotIn("klt_git_commit", out)  # a klt delta[] envelope, not a derived extract
+        self.assertEqual(sorted({r["spec_row"].split(".")[0] for r in out["rows"]}), ["kickback", "regeneration"])
+        self.assertEqual(len({r["spec_row"] for r in out["rows"]}), 30)
+        for corner in out["corners"]:
+            self.assertEqual(sum(r["corner_id"] == corner for r in out["rows"]), 30)
+        self.assertTrue(all(r["schematic_value"] is not None for r in out["rows"]))
+
+    def test_row_3_verdicts(self):
+        _, out = self.render()
+        rows = by(out)
+        self.assertEqual(out["delay_compliance_extracted"]["regeneration.td_a"], self.TD_A)
+        self.assertTrue(out["delay_compliance_extracted"]["regeneration.td_c"].startswith("not established: 0/45"))
+        within = sorted(r["corner_id"] for r in out["rows"]
+                        if r["spec_row"] == "regeneration.pvt.td_a" and r["interpretation"]["verdict"] == "within")
+        self.assertEqual(within, ["ff/novdd/125C/params:vdd_val=1.08", "ff/novdd/125C/params:vdd_val=1.2"])
+        td_c = [r for r in out["rows"] if r["spec_row"] == "regeneration.pvt.td_c"]
+        self.assertEqual(len(td_c), 45)
+        self.assertTrue(all(r["status"] == "error" and r["extracted_value"] is None
+                            and r["interpretation"]["verdict"] == "missing: no verdict" for r in td_c))
+        self.assertEqual(out["delay_decision_validity"]["regeneration.td_c"]["counts"],
+                         {"wrong": 45, "indeterminate": 0, "missing": 0})
+        self.assertEqual(out["delay_decision_validity"]["regeneration.td_a"]["invalid"], [])
+        tt = "tt/novdd/27C/params:vdd_val=1.2"
+        self.assertEqual(rows["regeneration.pvt.dc_first", tt]["interpretation"]["verdict"],
+                         "WRONG STATE (expected low)")
+        for key in ("da_first", "db_first"):
+            self.assertEqual(rows[f"regeneration.pvt.{key}", tt]["interpretation"]["verdict"],
+                             "correct (expected low)")
+        self.assertNotIn("sigma", json.dumps(out["delay_compliance_extracted"]))
+
+    def test_nominal_corner_equals_the_single_corner_report(self):
+        _, out = self.render()
+        rows = by(out)
+        tt = "tt/novdd/27C/params:vdd_val=1.2"
+        single = mdt.load(ENVELOPE)["delta"]
+        self.assertEqual(len(single), 30)
+        for r in single:
+            g = rows[f"{r['spec_row'].split('.')[0]}.pvt.{r['spec_row'].split('.')[-1]}", tt]
+            for f in mdt.FIELDS[2:]:  # values and status; the spec_row differs in its request stem
+                self.assertEqual(g[f], r[f], (r["spec_row"], f))
+
+    def test_committed_table_is_this_render(self):
+        _, out = self.render()
+        self.assertEqual(json.loads(self.TABLE.read_text()), out)
+
+
 class ParamsSupply(unittest.TestCase):
     """Issue #424: the `corners.params` supply spelling is the same physical point.
 

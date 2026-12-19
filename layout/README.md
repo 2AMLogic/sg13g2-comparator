@@ -305,10 +305,13 @@ implant gaps between default 0.40 um island gaps. The generator now encloses
 PMOS islands by `PSD_G = 0.30` um (taps keep `PSD_C`), so neighbouring island
 implants overlap and merge. Result on GDS `583e99c6...`: 0 markers, same pinned
 deck, both controls detected. Device inventory, LVS netlist and sizing are
-unchanged (`lvs_*` files byte-identical). Extracted parasitics may differ:
-`pex_report.json` and everything under `sim/comparator-pex/` still describe the
-previous GDS (`67e44380...`) and are not rewritten; re-extraction belongs to
-the PEX campaign (#61/#191). `layout/tests/klayout_test_implant_geometry.py` checks the committed GDS and
+unchanged (`lvs_*` files byte-identical). Extracted parasitics differ:
+`layout/comparator/pex_report.json` and `comparator.pex.spice` still describe
+the previous GDS (`67e44380...`) and are not rewritten. Re-extraction on the
+current GDS is recorded under `sim/comparator-pex/reports/`: every batch
+record there since 2026-10-30 extracts the netlist sha256 `b313a02d...b51d47`
+from `583e99c6...`, and since 2026-12-06 the T1 item-7 citation is that
+grid's `klt pex` report, `pex.grid.pvt.20261206.json` (#61). `layout/tests/klayout_test_implant_geometry.py` checks the committed GDS and
 that the old geometry is detected. It needs the klayout module, so it is kept
 out of the stdlib-only CI discovery (`test_*.py`); it runs in the
 KLayout-equipped `layout-reproducibility` CI job (issue #257), where an empty

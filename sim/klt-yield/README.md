@@ -63,6 +63,43 @@ RUSTC_WRAPPER= python3 sim/run_klt_yield.py check --campaign-id 20261010-n200 \
   --source sim/klt-corner-verification/campaigns/20261010-n200 --offset-n 200 --require-cited
 ```
 
+### The same workflow at the DR-0004 band edges (#577)
+
+The 0.55 V and 0.65 V edges reuse this offset-only N = 200 form unchanged, each
+under its own campaign id, from a staged (stored) source campaign whose
+requests carry `dut_vcm` overridden to the edge's absolute common mode:
+`campaigns/20261201-577-vcm-m050-n200/` and `campaigns/20261201-577-vcm-p050-n200/`.
+Each holds the `klt yield` report, this index, and an `edge-report.{json,md}`
+with every corner's quantization-corrected 3sigma and its one-sided upper
+confidence bound (per corner and Bonferroni-simultaneous). Verify with the
+source restored to its staged path (see
+`sim/comparator-offset-cm-band/campaigns/20261201-577-vcm-*-n200.md`):
+
+```bash
+KLT_YIELD_CMD='uvx --from "klayout-tools[yield]==0.9.2" klt' python3 sim/run_klt_yield.py check \
+  --campaign-id 20261201-577-vcm-m050-n200 --source sim/.work/issue-577/20261201-577-vcm-m050-n200 \
+  --offset-n 200 --rerun
+```
+
+### The same workflow on the 8 um input pair (#634)
+
+The draft DR-0033 candidate reuses this offset-only N = 200 form with the
+issue #92 `XM1.w=8u XM2.w=8u` override on the inlined DUT, at `dut_vcm`:
+`campaigns/20261207-issue634-offset-n200-w8/`. It holds the `klt yield` report,
+this index, and a `population-report.{json,md}` with every corner's
+quantization-corrected 3sigma, its one-sided upper confidence bound (per
+corner and Bonferroni-simultaneous), its per-draw yield and the engine's
+Anderson-Darling verdict, skewness and kurtosis. 44/45 populations have 200
+usable draws, so the grade is INCOMPLETE; the simultaneous bound is above
+15 mV at the five 125 C / 1.08 V corners. Verify with the source restored to
+its staged path (see
+`sim/klt-corner-verification/campaigns/20261207-issue634-offset-n200-w8.md`):
+
+```bash
+python3 sim/run_offset_population.py yield --campaign 20261207-issue634-offset-n200-w8 \
+  --root sim/.work/issue-634 --yield-campaign 20261207-issue634-offset-n200-w8 --check
+```
+
 ## Verdict
 
 **Item 6 is cited and renders `unmet` / `undersized_sample`.** The pinned

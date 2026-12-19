@@ -1,6 +1,6 @@
 # `sim/comparator-pex/` -- post-layout `klt pex` attempt (issue #61, T1 item 7)
 
-**Historical first-attempt outcome (see "Update 2026-10-09 (later)" below for the current state: a single-corner extracted run now works). On that first attempt the schematic-vs-extracted spec re-run did NOT run: no spec row had an extracted-side value, so there was no delta to report,
+**Historical first-attempt outcome (for the current state read the updates dated 2026-12-05 and 2026-12-06 at the end of this file: the 45-corner PVT grid is one committed `klt pex` report cited for item 7, both Monte Carlo grids are complete, and every DR-0002 row has a statement on the extracted netlist, Row 4a by the direct Q_kick instrument and Row 5b by the full-cycle power instrument since the earlier updates; item 7 stays `unmet`). On that first attempt the schematic-vs-extracted spec re-run did NOT run: no spec row had an extracted-side value, so there was no delta to report,
 and T1 item 7 stayed
 `unmet`.** What exists is the extraction itself, a complete and reproducible
 `klt pex` setup, and the exact reasons the simulation leg cannot run on the
@@ -633,3 +633,333 @@ cannot ingest its own output. Bare `spec_row` names still need `--bench` (issue 
 Tests: `tests/test_delta_table.py` (`DerivedExtract`), including the committed grid file
 (540 rows, `pvt_grid_points` 45, non-null provenance) and a CLI run of it. No committed
 report changed; `sim/` stays append-only.
+
+## Update 2026-12-05: offset Monte Carlo grid complete at 45 of 45 points, via the released client (issue #61)
+
+`reports/batch-extracted-grid.offset-mc.20261205.md`: the 24 offset grid points that had no record, plus re-runs of
+the 10 points whose record was missing samples (including the failed tt / -40 C / 1.32 V run), measured on the batch
+fleet with the released client `klt 0.9.2` (the `manifests/klt-pin.json` build; runner klt 0.9.0, `match`); nothing
+ran locally. A bounded 3-sample probe ran first and reproduces the 2026-10-31 probe value for value
+(`reports/batch-mc-probe.offset_mc.20261205.json`). Ten `klt pex --backend batch` runs, 136 shard jobs at 30 units
+per job (a 30-unit job of this bench ran in 14 to 64 s; the earlier points used 3 units per job), all `done` exit 0,
+no lost shard, no capacity refusal. Every point: 60 of 60 samples compared, envelope `pass`.
+
+`reports/mc-rollup.20261205.{md,json}` regenerates the per-point roll-up (45 offset and 11 noise points with data of
+45); `mc-rollup.20261103-g.*` is kept unchanged as history, and `tests/test_mc_rollup.py` checks the newer one. Over
+the grid, per-point schematic sigma is 2.68 to 3.84 mV and extracted sigma 2.95 to 3.78 mV (ratio 0.85 to 1.17, above
+1 at 37 of 45 points); the largest extracted 3 sigma is 11.34 mV. These are single-point sigmas with about 9 %
+relative uncertainty: **no DR-0002 verdict**, no bound changed, item 7 stays `unmet`.
+
+Two things to know when reading the records. (1) **Seed scope.** The requests do not declare
+`monte_carlo.seed_scope`, so klt's default `per_corner` keys each sample's mismatch draw on the point's position in
+the submitted request's corner list. The 6 re-runs that were first in their request reproduce the superseded record
+exactly; the 4 that were second are a different 60-die draw of the same point. Each new record states its corner
+index. (2) 11 offset points keep their development-client records and were not re-run. The transient-noise grid (11
+of 45 points with a fit), the DR-0002 verdicts, `td_c` and the item-7 citation, hash and signoff regeneration remain
+open.
+
+## Update 2026-12-06: transient-noise Monte Carlo grid complete at 45 of 45 points, one job per side (issue #61)
+
+`reports/batch-extracted-grid.noise-mc.20261206.md`: the whole transient-noise grid re-measured on
+the batch fleet with the released client `klt 0.9.2` (the `manifests/klt-pin.json` build; runner klt
+0.9.0, `match`); nothing ran locally. The run shape is what made it possible. ngspice draws each
+`trnoise()` stream from the process id, not from `monte_carlo.seed`, so the 3-trial shard jobs of
+the earlier points repeated noise streams across jobs: the 13 earlier noise records hold 19 to 50
+distinct trials of 80 per side (counted from their committed samples). One job of 80 units gives a
+distinct stream to every trial, so each point is one job per side (`--max-units-per-job 80`): 90
+jobs of 17 to 81 s, 3556 of 3600 trials compared (44 extracted trials `timestep_too_small`, kept as
+a finding), 3552 schematic and 3556 extracted trials distinct.
+
+`reports/mc-rollup.20261206.{md,json}` regenerates the per-point roll-up (45 offset and 45 noise
+points with data). It keeps the noise record with the most distinct trials per point, lists the 13
+earlier noise records as superseded and carries a `distinct` column; `mc-rollup.20261205.*` is kept
+unchanged as history, and `tests/test_mc_rollup.py` checks the newer one.
+
+Per point: schematic sigma 0.94 to 1.41 mV; extracted sigma 0.43 to 1.05 mV at the 42 points with a
+resolved slope, static threshold -0.70 to -0.10 mV (schematic -0.14 to +0.20 mV); extracted over
+schematic sigma 0.32 to 0.81. At the three ss / -40 C points the extracted latch does not follow the
+applied overdrive within 5 ns and has no slope. Read with the schematic bench's own estimator, the
+schematic leg has the ratified record's magnitude (grid mean 1.18 mV against 1.335 mV) where the
+earlier records were the outlier (0.86 mV at their 13 points). Single-point sigmas, no grid result:
+**no DR-0002 verdict**, no bound changed, item 7 stays `unmet`.
+
+New tooling: `make_noise_record.py` derives a per-point record from a collected `klt pex` envelope
+(counts, the three-rung least-squares probit fit, the bench's two-rung estimator, distinct-trial
+counts, provenance) and checks committed records: `--check-fits` reproduces the 2026-11-01 fits and
+shows the three 2026-10-31 fits had not converged, `--recount` counts distinct trials, `--shared`
+shows the outcomes two jobs of one corner share. Tests: `tests/test_noise_record.py`. Two limits
+carried in every record: the request's seed reproduces none of this noise, and jobs draw from one
+common sequence of streams, so points and sides of the grid share noise; per-point sigmas stand,
+differences between points are not independent.
+
+## Update 2026-12-06 (later): the 45-corner PVT grid as one `klt pex` report, cited for item 7 (issue #61)
+
+`reports/batch-extracted-grid.pvt.20261206.md`: one `klt pex` run of the committed `requests/regeneration.pvt.json`
+and `requests/kickback.pvt.json`, unmodified and in place, on the batch fleet with the released client `klt 0.9.2`
+(the `manifests/klt-pin.json` build; runner klt 0.9.0, `match`); nothing ran locally. The envelope is committed
+whole as `reports/pex.grid.pvt.20261206.json` (1.8 MB) and is the file `manifests/sg13g2-comparator.json` cites for
+item 7. All 45 corners are compared on both sides for both benches: 1350 rows, 1305 passed, 0 failed, 45 errored.
+Every errored row is `regeneration.pvt.td_c`; the envelope is `status: error`, so item 7 renders `unmet` /
+`check_failed` and the frozen signoff report is byte-identical to a fresh render.
+
+A bounded probe ran first (`reports/pex.batch-probe.nominal.20261206.json`): the two committed nominal requests from
+the released client reproduce all 30 rows of `layout/comparator/pex_report.json` value for value. The grid likewise
+reproduces the 2026-10-31 kickback grid (810 of 810 rows), the 2026-11-14 ss / 125 C fill-in (36 of 36) and every
+row of the 2026-10-31 regeneration grid that had an extracted value.
+
+**First full-grid DR-0002 Row 3 statement on the extracted netlist**, from `make_delta_table.py` over the envelope
+(`reports/batch-extracted-grid.pvt.20261206.json`; no bound changed):
+
+- `td_a` (50 mV overdrive, Target <= 1.5 ns): extracted 1.338 to 2.994 ns against schematic 0.596 to 0.850 ns;
+  **NOT MET at 43 of 45 corners**, within at ff / 125 C / 1.08 V and 1.20 V. Decision states valid at 45 of 45.
+- `td_c` (0.1 mV overdrive, <= 2.0 ns): **not established**; no extracted value at any corner and `dc_first` wrong
+  at all 45 (the extracted `dcn` node is already high before the input flips).
+
+The kickback rows carry no DR-0002 verdict (no mapping in the renderer); part of the `td_a` excess is device
+representation, per `reports/devonly-attribution.20261011.md`. The Monte Carlo grids of 2026-12-05 and 2026-12-06
+are unchanged: per-point records, not part of the cited report.
+
+Tests: `tests/test_delta_table.py` (`CommittedFullGrid`: the envelope renders whole, the committed table is that
+render, the nominal corner equals the single-corner report) and `tests/test_item7_citation.py` (the item-7 pin
+equals the envelope's layout hash and re-hashes the GDS; every schematic-side input re-hashes; the envelope is at
+the pinned build). Still open under #61: any extracted kickback or power verdict, the Row 1 and Row 2 statistics as
+grid results, and the cause of the `td_c` finding; item 7 stays `unmet`. Friction filed with this run:
+[klayout-tools#9107](https://github.com/2AMLogic/klayout-tools/issues/9107), an unsharded `klt pex --submit-only`
+that carried `--wait-for-capacity` cannot be collected by a flag-less `--attach` in 0.9.2 (sharded submits collect).
+
+## Update 2026-12-06 (later): DR-0002 Rows 1, 2, 4 and 5 stated on the extracted netlist (issue #61)
+
+Two derived records, each made by its own tool from evidence that was already committed; nothing was simulated and
+nothing ran locally. No bound changed. With Row 3 in `batch-extracted-grid.pvt.20261206.md`, every DR-0002 row now has a
+statement on the extracted netlist.
+
+`reports/mc-grid.20261206.{md,json}`, made by `make_mc_grid.py` from the per-point records that `mc-rollup.20261206.json`
+names:
+
+- **Row 1, offset sigma**, with DR-0002's own per-point statistic (3 sigma net of the 3 mV staircase quantization, N = 60;
+  `sim/kltsim/grade.py` `three_sigma_dr_basis`): extracted 8.38 to 10.94 mV, worst at tt / 125 C / 1.08 V. Target
+  <= 15 mV **met at 45 of 45 points**; Stretch <= 8 mV **not met at 45 of 45**. The schematic leg of the same records:
+  7.52 to 11.12 mV, Target met, Stretch not met at 43 of 45. The roll-up's `3 sigma` column is 3 x the sample sigma and
+  reads 0.4 to 0.5 mV higher; the ratified statistic is the one net of the quantization.
+- The row's statistic is the sigma alone. Reported beside it, not part of the row: the paired shift, extracted minus
+  schematic over the same 60 samples, is negative at 45 of 45 points (-1.30 to -0.45 mV, mean -0.91 mV; beyond two
+  standard errors at 3 points). The extracted netlist carries a systematic input-referred shift of about -0.9 mV.
+- Row 1 basis as run: 34 points were measured with the released client 0.9.2 and 11 keep their development-client records;
+  every record declares seed 20260916, at klt's default `per_corner` seed scope, which is not the seed common across
+  points that DR-0002's schematic record used.
+- **Row 2, input-referred noise**, with the designated statistic (the two-rung probit-slope sigma, summarised by the
+  grid-wide mean; `grade.py` `mc_probit_noise`): **not established** on the extracted leg. 12 of 45 points are valid under
+  the grader's rules, 0.54 to 0.81 mV, partial mean 0.670 mV, not graded. The +1 mV rung is saturated at 14 points and the
+  -1 mV rung at one, so the statistic has no value at 15; 24 points compare fewer than 80 trials (44 extracted trials
+  `timestep_too_small`); the zero-overdrive rung reads 0.00 at two of the three ss / -40 C points.
+- Read leniently (every point with a value: 30 of 45), the extracted mean is 1.131 mV, and one of those points is
+  14.05 mV (ss / -40 C / 1.20 V), where the latch does not follow the applied overdrive. The schematic leg read the same
+  way is a complete grid with mean 1.182 mV, consistent with the ratified 1.335 mV; 19 of its points are valid under the
+  grader's rules.
+- **A correction to the reading above.** The "extracted sigma 0.43 to 1.05 mV" of the 2026-12-06 roll-up section is the
+  three-rung least-squares fit, which is not the designated statistic, and at 15 points that fit rests on a clamped,
+  saturated +1 mV rung. Under the designated statistic the extracted leg has no value at those points, and its partial
+  means do not support reading the extracted latch as quieter than the schematic. The saturation follows from the static
+  threshold the fit shows (-0.70 to -0.10 mV extracted, against -0.14 to +0.20 mV schematic): the sign and the order are
+  those of the offset shift under Row 1. The same extracted netlist reads `dc_first` wrong at all 45 corners in the
+  deterministic bench and has no `td_c`; whether that and the saturated rungs have one cause is not established here.
+
+`reports/row45-grid.pvt.20261206.{md,json}`, made by `make_row45_table.py` from the node rows of `pex.grid.pvt.20261206.json`:
+
+- The committed requests emit node measurements, not the bench's composite keys, so each quantity is rebuilt with the
+  bench's own definitions (`sim/kltsim/benches.py`). Check: the schematic leg reproduces every number DR-0002 quotes for
+  its schematic record `20260916-022249-36773c7`: peak 87.66 to 143.30 mV against 87.7 to 143.3, residue 1.74 to
+  15.42 uV against 1.70 to 15.40, charge estimate 8.77 to 14.33 fC/side against 8.8 to 14.3, static current 20.22 to
+  20.83 uA.
+- **Row 4b, signal-dependent residue**: extracted 3.18 to 16.44 uV, worst at ss / -40 C / 1.08 V and higher than the
+  schematic at every point (1.06 to 2.28 times). Target <= 100 uV **met at 45 of 45 points**; Stretch <= 30 uV
+  **met at 45 of 45**; both floating-input decision gates correct at every point.
+- **Row 4a, injected charge**: **not certified from this envelope on either leg**. The committed request derives
+  from the harness bench, which emits no Q_kick; the validated direct instrument exists only in the klt port
+  (`sim/kltsim/benches.py`), where the schematic reads NOT MET at 39 of 45 points (DR-0003). The estimator
+  `kick_1k_peak_mv x 100 fF` reads 7.94 to 13.38 fC/side extracted against 8.77 to 14.33 schematic, 6 to 9 % lower at
+  every point. On the schematic the direct measurement is 2.2x the estimator at the binding point (DR-0003), so the
+  extracted estimator is no evidence that the extracted netlist meets the 25 fC Target. Stating Row 4a needs the
+  klt-port bench run through `klt pex`.
+- **Row 4c, peak excursion** (a reporting requirement, unbounded): extracted 79.37 to 133.79 mV against schematic 87.66
+  to 143.30 mV.
+- **Row 5b, average power**: **not established**. The committed regeneration request has no `p_avg` (the 30 to 60 ns
+  average). Static current 20.23 to 20.65 uA extracted, and |i_stat| x supply within 1 % of the schematic at every
+  point: 21.85 to 27.26 uW, the static part alone, above the 20 uW Stretch at every point, where DR-0002 records 22.9
+  to 29.5 uW total for the schematic.
+- **Row 5a, coverage**: both deterministic benches at 45 in-grid points on both legs; the supply is verified by the
+  regeneration bench's `vsup_v` at 45 of 45 on both legs. Neither request probes the temperature.
+
+Both statements carry the envelope's disclosures: `body_bias` `biased` with 0 unbiased devices, and
+`model_mismatch: count_only`, so device representation rides in every delta with the parasitics. All of it is one
+extracted netlist, sha256 `b313a02d...b51d47`.
+
+Tests: `tests/test_mc_grid.py` and `tests/test_row45_table.py`. Each holds its committed pair fresh, checks the quoted
+bounds against `sim/klt-corner-verification/rows.json`, recomputes the per-point statistics with `grade.py`'s own
+functions, exercises the rules on synthetic records, and requires every quoted schematic figure to be in DR-0002's text.
+
+Still open under #61: the small-overdrive behaviour of the extracted netlist (`td_c`, `dc_first`, and with it any Row 2
+grid mean), which is a layout or spec decision; Row 4a, which needs the klt-port kickback bench (the one with the direct
+Q_kick instrument) run through `klt pex`; the 11 offset points on development clients; a maintainer's decision on
+`monte_carlo.seed_scope: "point"` for the generated requests; and a `p_avg` measurement, which the committed
+regeneration request does not carry. Item 7 stays `unmet` / `check_failed`.
+
+## Update 2026-12-06 (later still): DR-0002 Row 4a stated on the extracted netlist by the direct Q_kick instrument (issue #61)
+
+`reports/20261206-issue61-qkick.md` is the run's summary. Its two `klt pex` envelopes (the bounded probe and the
+grid) are in the artifact store under `manifests/artifacts/comparator-pex-20261206-issue61-qkick.manifest.json`,
+not in git, as the evidence policy of issue #318 requires. The klt sim port bench `kickback`
+(`sim/kltsim/benches.py`), the one with the direct Q_kick instrument, ran through `klt pex --backend batch` with
+the released client `klt 0.9.2` (the `manifests/klt-pin.json` build; runner klt 0.9.0, `match`); nothing ran
+locally as evidence. Two generated inputs carry the port: `dut/tb_kickback_qkick.sp` and
+`requests/kickback_qkick.{nominal,pvt}.json` (`make_testbenches.py`, `make_requests.py`, checked for freshness
+like the others). The body is the port circuit's element lines verbatim behind the common prelude and wrapper,
+with the supply source on `vdd_val`; the request is the bench's own models, analysis, measurement cards with
+their units and Target limits, and timeout. The nominal probe ran first and reproduces the klt-port record at
+tt / 27 C / 1.20 V value for value.
+
+`reports/row4a-qkick.pvt.20261206.{md,json}`, made by `make_row4a_table.py` from the grid envelope (45 of 45
+corners on both sides; 1215 rows, 1174 passed, 41 failed, 0 errored; envelope `status: fail`, which is klt's own
+limit verdict on the extracted side). No bound changed.
+
+- **Row 4a, injected charge, the worst side per point**: extracted 23.86 to 31.56 fC/side, Target <= 25 fC/side
+  **NOT MET at 41 of 45 corners** (within at ss / -40 C, ss / 27 C, sf / -40 C and sf / 27 C, all at 1.08 V),
+  Stretch <= 8 fC/side **NOT MET at 45 of 45**; worst at ff / 125 C / 1.32 V (30.94 / 31.56 fC), the schematic's
+  binding point. Every point is valid: instrument consistent, supply and temperature probes agreeing with the
+  corner, `dout_1k_end` correct. klt's own verdict on `qkick_fc` agrees with the bound at 45 of 45 on each leg.
+- **The schematic leg is the instrument DR-0003 measured with**: 23.58 to 31.46 fC/side, NOT MET at 39 of 45,
+  30.87 / 31.46 fC at the binding point, the six figures of DR-0003's text; against the klt-port record
+  (`campaigns/20261009-d73a9ac/kickback.envelope.json`) 90 sides at 45 corners agree within 0.049 %.
+- **Findings.** (1) The extracted netlist injects more than the schematic at 44 of 45 corners (-0.02 to
+  +0.83 fC/side). (2) The estimator `kick_1k_peak_mv x 100 fF` moves the other way (7.93 to 13.38 fC/side
+  extracted against 8.77 to 14.33), so the estimator reading of the Row 4a paragraph above does not describe the
+  charge: the direct value is 2.27 to 3.07 times the estimator extracted, against 2.09 to 2.79 schematic. (3) At
+  sf / -40 C / 1.20 V the schematic leg's floating-input branches start from a disturbed operating point (`cd0`
+  0.0215 V, `bc0` -0.464 V, `dout_float_big_end` 3.6e-08, engine diagnostic `nonconvergence`); the 2026-10-09
+  port record has the same diagnostic at that corner and the harness-bench envelope is healthy there. The point
+  stays valid for Row 4a (branch A within 0.04 % of the record) and is invalid for the residue on that leg.
+- Rows 4b and 4c from the same envelope's composite keys, as corroboration only: residue 3.35 to 16.54 uV
+  extracted (within Target and Stretch at 45 of 45) and 2.03 to 15.63 uV schematic at 44 valid points; peak 79.34
+  to 133.79 mV extracted, 87.66 to 143.28 mV schematic. The port body drives the strobe with a behavioural source
+  where the harness bench uses a `pulse`, and a residue of a few uV moves with that. The statement of record
+  stays `row45-grid.pvt.20261206.md`.
+- Row 5a coverage: the bench's supply and temperature probes agree with the corner at 45 of 45 points on both
+  legs, the first klt-pex request that carries a temperature probe.
+- The grid's `--submit-only` was interrupted once by `batch_no_capacity` (the fleet over its vCPU budget, the
+  600 s capacity wait exhausted) with five of six shards launched. The same command, re-run, replayed the
+  recorded schematic leg and launched the sixth; no job was submitted twice.
+
+Tests: `tests/test_row4a_table.py` (the committed table grades again to the committed statement; the bounds and
+definitions against `rows.json`, `benches.py` and DR-0003's text; the record pinned to the stored bytes' sha256,
+the committed inputs and the cited envelope's extraction; the rules on synthetic envelopes) and
+`tests/test_freshness.py` (the two generated inputs follow the port's bench definition and circuit).
+`make_row4a_table.py --check` needs the envelope, which `klt artifact get <manifest>#<name> -o <out>` fetches
+hash-verified.
+
+Still open under #61: the small-overdrive behaviour of the extracted netlist (`td_c`, `dc_first`, any Row 2 grid
+mean), a layout or spec decision; Row 5b, which needs a `p_avg` measurement; the 11 offset points on development
+clients; the `monte_carlo.seed_scope` decision; and DR-0003's relax-versus-redesign decision for Row 4, now with
+extracted numbers. Item 7 stays `unmet` / `check_failed`.
+
+## Update 2026-12-06 (latest): DR-0002 Row 5b stated on the extracted netlist by the full-cycle power instrument (issue #61)
+
+`reports/20261206-issue61-pavg.md` is the run's summary. Its two `klt pex` envelopes (the bounded probe and the
+grid) are in the artifact store under `manifests/artifacts/comparator-pex-20261206-issue61-pavg.manifest.json`,
+not in git, as the evidence policy of issue #318 requires. The klt sim port bench `regeneration`
+(`sim/kltsim/benches.py`), the one with the full-cycle average power instrument, ran through `klt pex --backend batch`
+with the released client `klt 0.9.2` (the `manifests/klt-pin.json` build; runner klt 0.9.0, `match`); nothing ran
+locally as evidence. Two generated inputs carry the port: `dut/tb_regeneration_pavg.sp` and
+`requests/regeneration_pavg.{nominal,pvt}.json` (`make_testbenches.py`, `make_requests.py`, checked for freshness
+like the others; the port has two supply sources, and both take `vdd_val`). The body is the port circuit's element
+lines verbatim behind the common prelude and wrapper; the request is the bench's own models, analysis, measurement
+cards with their units, Target limits and validity gates, and timeout. The nominal probe ran first and equals the
+klt-port record at tt / 27 C / 1.20 V on all 21 measurements.
+
+`reports/row5b-pavg.pvt.20261206.{md,json}`, made by `make_row5b_table.py` from the grid envelope (45 of 45
+corners on both sides; 945 rows, 677 passed, 88 failed, 180 errored; envelope `status: error`, from the Row 3
+quantities on the extracted side). No bound changed. This supersedes the "Row 5b ... not established" paragraph of
+the Rows 4 and 5 update above, which had only the static part.
+
+- **Row 5b, average power, one full 30 ns cycle on instance A's own supply**: extracted 29.56 to 42.47 µW, Stretch
+  <= 20 µW **NOT MET at 45 of 45 corners**, least at ss / -40 C / 1.08 V and worst at ff / 125 C / 1.32 V; every
+  point valid (instrument consistent, both supply probes and the temperature probe agreeing with the corner,
+  instance A's two decision gates correct, no engine diagnostic). DR-0002 ratifies no Target-column power bound, so
+  there is no Target verdict.
+- **The schematic leg is the instrument the decision records measured with**: 27.90 to 38.78 µW, NOT MET at 45 of 45,
+  the two figures and corners of DR-0003's Row 5; static current 20.22 and 20.83 µA at the two corners DR-0002 names;
+  and against the klt-port record 90 values (`p_avg_uw`, `i_static_ua`) with the largest relative deviation 0.0000 %.
+- **Findings.** (1) The extracted netlist draws more at 45 of 45 corners: +1.65 to +3.69 µW, a ratio of 1.058 to
+  1.097 that rises with supply. (2) Almost all of it sits above the static current: the static part (current x supply)
+  differs by -0.24 to +0.02 µW (positive at 36 of 45 corners), the cycle average above it by +1.64 to +3.93 µW. Per
+  30 ns cycle the total added energy (paired `p_avg_uw` difference) is 49.6 to 110.6 fJ and the component above the
+  static current is 49.1 to 117.8 fJ.
+  (3) The Stretch is missed on both legs: the ideal reference branch alone draws 21.60 µW (20 µA x 1.08 V), and the
+  whole schematic instance's minimum quiescent supply power is 21.84 µW.
+- **Reading the diagnostics.** Every extracted unit carries klt's `ngspice_fatal` diagnostic, `Error in netlist line
+  no. 564, new internal line no. 19:`. It is the wrapper ngspice prints around a failed `.control` command, with the
+  cause dropped (klayout-tools#6401, closed after the pinned build): the echo of the three `.meas ... param` cards
+  that depend on `td_c`. The tool classifies that wrapper by its text and treats any other diagnostic code as an
+  engine diagnostic that invalidates the point; there is none in this run.
+- Rows 3a to 3c from the same envelope, as corroboration only: `td_od50_ns` 1.338 to 2.994 ns extracted, over its
+  Target at 43 of 45; `tau_ps` and `td_od01_ns` not established on the extracted leg. The statement of record stays
+  `batch-extracted-grid.pvt.20261206.md`.
+- Row 5a coverage: the bench's two supply probes and its temperature probe agree with the corner at 45 of 45
+  points on both legs.
+
+Tests: `tests/test_row5b_table.py` (the committed table grades again to the committed statement; the bounds and
+definitions against `rows.json`, `benches.py` and the decision records' text; the record pinned to the stored bytes'
+sha256, the committed inputs and the cited envelope's extraction; the rules on synthetic envelopes) and
+`tests/test_freshness.py` (the two generated inputs follow the port's bench definition and circuit).
+`make_row5b_table.py --check` needs the envelope, which `klt artifact get <manifest>#<name> -o <out>` fetches
+hash-verified.
+
+Still open under #61: the small-overdrive behaviour of the extracted netlist (`td_c`, `dc_first`, any Row 2 grid
+mean), a layout or spec decision; the 11 offset points on development clients; the `monte_carlo.seed_scope`
+decision; DR-0003's relax-versus-redesign decision for Row 4; and whether Row 5 gets a Target, now with extracted
+figures. With this record every DR-0002 row has been measured on the extracted netlist; the rows without a verdict
+(3b, 3c and the Row 2 grid mean) wait on the small-overdrive behaviour of the extracted latch. Item 7 stays
+`unmet` / `check_failed`. Friction filed with this run:
+[klayout-tools#9142](https://github.com/2AMLogic/klayout-tools/issues/9142), an errored `delta[]` row embeds its
+leg's whole `fleet[]` block.
+
+## Update 2026-12-06 (one client): the 11 offset points on development clients, re-measured with the released client (issue #61)
+
+`reports/20261206-issue61-offsetmc.md` is the run's summary. Its envelopes (the bounded probe, the 11 points and
+the refused first attempt of one of them) and the 12 submitted requests are in the artifact store under
+`manifests/artifacts/comparator-pex-20261206-issue61-offsetmc.manifest.json`, not in git, as the evidence policy of
+issue #318 requires. The 11 offset grid points that kept development-client records each ran as its own
+single-point `klt pex --backend batch` run with the released client `klt 0.9.2` (the `manifests/klt-pin.json`
+build; runner klt 0.9.0, `match`); no simulation ran locally. **60 of 60 samples at every point**, every envelope
+`pass` (180 rows, 0 failed, 0 errored); 44 shard jobs of 30 units, 17 to 70 s each.
+
+- **Each new record equals the record it supersedes value for value**: 360 values per point (3 spec rows x 60
+  samples x 2 sides), largest absolute difference 0, 3960 values in all (`make_offset_record.py --compare`). The
+  superseded records were made with eight development builds, `0.8.1.dev909` to `0.8.1.dev1275` (nine records),
+  or state no client (two). With the six points of 2026-12-05, the same-seed check of the released client against
+  development builds now stands on 17 points.
+- **The grid statement reads one client at all 45 points**: `reports/mc-rollup.20261206-b.{md,json}` and
+  `reports/mc-grid.20261206-b.{md,json}` (`Records by client: released 0.9.2: 45`; `Seed scope: per_corner: 45
+  point(s)`). Row 1 is unchanged in every number: extracted 3 sigma 8.38 to 10.94 mV, Target met at 45 of 45,
+  Stretch NOT MET at 45 of 45; schematic 7.52 to 11.12 mV, Stretch NOT MET at 43 of 45; the paired shift
+  -1.30 to -0.45 mV (mean -0.91 mV), negative at 45 of 45. Row 2 is byte-identical. No bound changed. The
+  `mc-rollup.20261206` and `mc-grid.20261206` pairs stay as history; the tests check the `-b` pair.
+- **One capacity refusal, recorded as it happened.** At ss / -40 C / 1.08 V the extracted leg's first shard was
+  refused with `batch_no_capacity` until the 600 s wait ran out (exit 4, 90 of 180 rows `lost_shard`). The same
+  run resumed with `--resume`: the extracted leg re-attached and launched the missing shard; the finished
+  schematic leg was re-run as two new jobs and equals the first attempt value for value. The record says so
+  under `provenance.note`; the refused envelope is stored beside the others.
+- **Why the new records carry the older stems.** `make_mc_rollup.py` keeps, per point, the record with the most
+  compared samples and then the later file *name*, so a record named `...-fs-m40c-120v-n60.20261206.json` sorts
+  before `...-fs-m40c-n60.20261103.json` and is never read. Each record here takes the stem of the record it
+  supersedes with its own date, and `make_offset_record.py` refuses a name an older record beside it would keep
+  out of the roll-up. A date-aware `offset_rank` would remove the trap for good; it is not changed here.
+
+Still open under #61: the small-overdrive behaviour of the extracted netlist (`td_c`, `dc_first`, any Row 2 grid
+mean), a layout or spec decision; the `monte_carlo.seed_scope` decision; DR-0003's relax-versus-redesign
+decision for Row 4; and whether Row 5 gets a Target. Item 7 stays `unmet` / `check_failed`.
+
+Tests: `tests/test_offset_record.py` (each committed record against its superseded record sample by sample,
+against the stored-evidence manifest and the committed netlists, layout and klt pin, and the generator, the
+comparison and the roll-up guard on synthetic envelopes); `tests/test_mc_rollup.py` and `tests/test_mc_grid.py`
+check the `-b` pair. `make_offset_record.py --check <record> <envelope>` needs the envelope, which
+`klt artifact get <manifest>#<name> -o <out>` fetches hash-verified.

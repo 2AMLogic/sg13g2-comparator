@@ -6,6 +6,42 @@ Merged pull requests and closed issues from the preceding 30 days, recorded by G
 
 - [2026-09](work_log/WORK_LOG_2026-09.md)
 
+## Entries
+
+### 2026-12-01
+
+- **PR #575**: chore(loom): resync installed Loom to v0.20.59
+- **Issue #584** (closed): Refresh the #166 DR-0004 evidence permalinks to the merged SHA
+- **Issue #581** (closed): Consolidate the three --report-name study-report pair writers and CLI wrappers
+- **PR #582**: refactor(sim): consolidate study-report pair writers and CLI wrappers
+- **Issue #578** (closed): Recheck nominal kickback stimulus at the SF cold corner for DR-0004
+- **PR #579**: sim: recheck the SF cold-corner nominal kickback stimulus
+- **Issue #577** (closed): Qualify DR-0004 edge offset with matched-seed replay and per-edge yield reports
+- **PR #583**: sim: replay the #89 supplement and run both DR-0004 band edges at N = 200 with yield reports and 3sigma bounds
+
+### 2026-11-30
+
+- **Issue #480** (closed): Row 2 noise, Phase 3: drafting-only decision record for the design direction (follows #477 and Phase 2)
+- **PR #570**: docs: draft DR-0034 Row 2 noise design-direction record (unratified)
+- **PR #572**: chore: resync installed Loom surfaces
+
+### 2026-11-26
+
+- **Issue #479** (closed): Row 2 noise, Phase 2: publish the combined comparison against the 8 µm input-pair baseline
+- **PR #569**: docs: add Phase 2 noise comparison report against the 8 µm baseline
+- **Issue #564** (closed): Offset supplement report aborts on a corrupt-deflate .gz envelope (zlib.error escapes _supplement_envelope)
+- **PR #565**: fix: report corrupt-deflate gz envelopes as unreadable in offset supplement report
+- **Issue #563** (closed): Row 2 report aborts on a corrupt-deflate .gz envelope (zlib.error escapes validate_config)
+- **PR #566**: fix: report corrupt-deflate gzip envelopes as unreadable instead of aborting
+- **Issue #560** (closed): Remove redundant envelope reads during optional full-noise discovery
+- **PR #561**: fix: discover optional noise configs by presence, not envelope reads
+- **Issue #558** (closed): Share invocation digest checks between campaign grading and timestep smoke runs
+- **PR #559**: refactor: share the invocation digest loop between grader and smoke
+- **Issue #497** (closed): Measure the integration-node capacitance tradeoff between Row 2 noise and Row 3c delay
+- **PR #504**: sim: integration-node capacitance study, negative result (issue #497)
+- **Issue #555** (closed): Reuse draw identity checks in offset supplement pairing
+- **PR #557**: fix: enforce draw identity in offset supplement pairing
+
 ### 2026-11-23
 
 - **Issue #549** (closed): Remove six token-shadowed zero-reference definitions in sim/kltsim and sim/comparator-pex
@@ -505,12 +541,3 @@ Merged pull requests and closed issues from the preceding 30 days, recorded by G
 - **PR #55**: fix: skip loom:needs-capability in the shared work-finder skip source
 - **Issue #54** (closed): loom:needs-capability is documented as skipped by the work finder but is in neither skip source — #19 is rediscovered as the sole Priority-2 candidate every Curator pass
 - **Issue #22** (closed): Certify the offset and noise rows: transient Monte-Carlo and transient-noise benches (DR-0001 Consequence 1)
-
-### 2026-09-26
-
-- **PR #53**: test: discover harness unit tests in sim/selftest.sh step 0
-- **PR #52**: docs: correct post-DR-0002 stale claims in comparator-offset-transient-mc README
-- **PR #50**: docs: correct six post-DR-0002 stale DRAFT/unratified claims
-- **Issue #51** (closed): sim/selftest.sh hardcodes its three test modules instead of discovering them — reopens #41's no-gate coverage gap
-- **Issue #49** (closed): sim/comparator-offset-transient-mc/README.md still asserts PR #18 is open / DR-0002 is not yet ratified
-- **Issue #48** (closed): Post-DR-0002 sweep missed six files: stale "DRAFT/unratified" claims, an open-PR-#18 banner, and a broken README anchor

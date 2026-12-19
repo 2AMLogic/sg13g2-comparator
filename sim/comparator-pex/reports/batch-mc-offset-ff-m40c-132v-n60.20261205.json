@@ -1,0 +1,1603 @@
+{
+ "issue": "61",
+ "n": 60,
+ "seed": 20260916,
+ "vary": "mismatch",
+ "point": "ff/-40C/1.32V (mos_ff_mismatch)",
+ "klt_version": "0.9.2",
+ "extracted_netlist_sha256": "b313a02db7afb50da9348e74baab116c9563156678d5e874564beffa27b51d47",
+ "body_bias": {
+  "status": "biased",
+  "unbiased_device_count": 0,
+  "unbiased_nets": [],
+  "unbiased_pmos_body_nets": []
+ },
+ "status": "pass",
+ "passed": 180,
+ "failed": 0,
+ "errored": 0,
+ "rows": [
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc0",
+   "status": "pass",
+   "schematic_value": 17.9997,
+   "extracted_value": 16.9998,
+   "delta_pct": -5.555
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc0",
+   "status": "pass",
+   "schematic_value": 4.49925,
+   "extracted_value": 1.49943,
+   "delta_pct": -66.674
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc0",
+   "status": "pass",
+   "schematic_value": 299.293,
+   "extracted_value": 299.292,
+   "delta_pct": -0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc1",
+   "status": "pass",
+   "schematic_value": 17.9998,
+   "extracted_value": 14.9998,
+   "delta_pct": -16.667
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc1",
+   "status": "pass",
+   "schematic_value": 4.49955,
+   "extracted_value": -4.5006,
+   "delta_pct": -200.023
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc1",
+   "status": "pass",
+   "schematic_value": 302.918,
+   "extracted_value": 302.917,
+   "delta_pct": -0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc2",
+   "status": "pass",
+   "schematic_value": 16.9998,
+   "extracted_value": 14.9998,
+   "delta_pct": -11.765
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc2",
+   "status": "pass",
+   "schematic_value": 1.49926,
+   "extracted_value": -4.50064,
+   "delta_pct": -400.191
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc2",
+   "status": "pass",
+   "schematic_value": 302.724,
+   "extracted_value": 302.724,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc3",
+   "status": "pass",
+   "schematic_value": 14.9998,
+   "extracted_value": 15.9998,
+   "delta_pct": 6.667
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc3",
+   "status": "pass",
+   "schematic_value": -4.50055,
+   "extracted_value": -1.50065,
+   "delta_pct": 66.656
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc3",
+   "status": "pass",
+   "schematic_value": 302.188,
+   "extracted_value": 302.188,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc4",
+   "status": "pass",
+   "schematic_value": 17.9997,
+   "extracted_value": 14.9998,
+   "delta_pct": -16.666
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc4",
+   "status": "pass",
+   "schematic_value": 4.49906,
+   "extracted_value": -4.50051,
+   "delta_pct": -200.032
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc4",
+   "status": "pass",
+   "schematic_value": 298.479,
+   "extracted_value": 298.479,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc5",
+   "status": "pass",
+   "schematic_value": 17.9998,
+   "extracted_value": 15.9998,
+   "delta_pct": -11.111
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc5",
+   "status": "pass",
+   "schematic_value": 4.49935,
+   "extracted_value": -1.50062,
+   "delta_pct": -133.352
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc5",
+   "status": "pass",
+   "schematic_value": 299.491,
+   "extracted_value": 299.49,
+   "delta_pct": -0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc6",
+   "status": "pass",
+   "schematic_value": 16.9997,
+   "extracted_value": 14.9998,
+   "delta_pct": -11.764
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc6",
+   "status": "pass",
+   "schematic_value": 1.49913,
+   "extracted_value": -4.50054,
+   "delta_pct": -400.21
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc6",
+   "status": "pass",
+   "schematic_value": 299.65,
+   "extracted_value": 299.65,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc7",
+   "status": "pass",
+   "schematic_value": 16.9997,
+   "extracted_value": 14.9998,
+   "delta_pct": -11.764
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc7",
+   "status": "pass",
+   "schematic_value": 1.49913,
+   "extracted_value": -4.5006,
+   "delta_pct": -400.214
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc7",
+   "status": "pass",
+   "schematic_value": 298.293,
+   "extracted_value": 298.293,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc8",
+   "status": "pass",
+   "schematic_value": 15.9996,
+   "extracted_value": 15.9998,
+   "delta_pct": 0.001
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc8",
+   "status": "pass",
+   "schematic_value": -1.50128,
+   "extracted_value": -1.50058,
+   "delta_pct": 0.047
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc8",
+   "status": "pass",
+   "schematic_value": 301.254,
+   "extracted_value": 301.254,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc9",
+   "status": "pass",
+   "schematic_value": 14.9999,
+   "extracted_value": 18.9998,
+   "delta_pct": 26.666
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc9",
+   "status": "pass",
+   "schematic_value": -4.50024,
+   "extracted_value": 7.49938,
+   "delta_pct": 266.644
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc9",
+   "status": "pass",
+   "schematic_value": 302.293,
+   "extracted_value": 302.294,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc10",
+   "status": "pass",
+   "schematic_value": 15.9998,
+   "extracted_value": 14.9998,
+   "delta_pct": -6.25
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc10",
+   "status": "pass",
+   "schematic_value": -1.50068,
+   "extracted_value": -4.50058,
+   "delta_pct": -199.903
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc10",
+   "status": "pass",
+   "schematic_value": 301.98,
+   "extracted_value": 301.98,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc11",
+   "status": "pass",
+   "schematic_value": 16.9996,
+   "extracted_value": 16.9998,
+   "delta_pct": 0.001
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc11",
+   "status": "pass",
+   "schematic_value": 1.49894,
+   "extracted_value": 1.49942,
+   "delta_pct": 0.032
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc11",
+   "status": "pass",
+   "schematic_value": 300.577,
+   "extracted_value": 300.577,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc12",
+   "status": "pass",
+   "schematic_value": 14.9996,
+   "extracted_value": 15.9998,
+   "delta_pct": 6.668
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc12",
+   "status": "pass",
+   "schematic_value": -4.50111,
+   "extracted_value": -1.50058,
+   "delta_pct": 66.662
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc12",
+   "status": "pass",
+   "schematic_value": 300.508,
+   "extracted_value": 300.508,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc13",
+   "status": "pass",
+   "schematic_value": 15.9995,
+   "extracted_value": 16.9998,
+   "delta_pct": 6.252
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc13",
+   "status": "pass",
+   "schematic_value": -1.50137,
+   "extracted_value": 1.49948,
+   "delta_pct": 199.874
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc13",
+   "status": "pass",
+   "schematic_value": 302.2,
+   "extracted_value": 302.2,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc14",
+   "status": "pass",
+   "schematic_value": 17.9997,
+   "extracted_value": 15.9998,
+   "delta_pct": -11.111
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc14",
+   "status": "pass",
+   "schematic_value": 4.49916,
+   "extracted_value": -1.50056,
+   "delta_pct": -133.352
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc14",
+   "status": "pass",
+   "schematic_value": 300.913,
+   "extracted_value": 300.914,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc15",
+   "status": "pass",
+   "schematic_value": 16.9996,
+   "extracted_value": 15.9998,
+   "delta_pct": -5.881
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc15",
+   "status": "pass",
+   "schematic_value": 1.49865,
+   "extracted_value": -1.50046,
+   "delta_pct": -200.121
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc15",
+   "status": "pass",
+   "schematic_value": 301.102,
+   "extracted_value": 301.102,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc16",
+   "status": "pass",
+   "schematic_value": 16.9996,
+   "extracted_value": 14.9998,
+   "delta_pct": -11.764
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc16",
+   "status": "pass",
+   "schematic_value": 1.49873,
+   "extracted_value": -4.5005,
+   "delta_pct": -400.288
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc16",
+   "status": "pass",
+   "schematic_value": 300.19,
+   "extracted_value": 300.19,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc17",
+   "status": "pass",
+   "schematic_value": 16.9997,
+   "extracted_value": 14.9999,
+   "delta_pct": -11.764
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc17",
+   "status": "pass",
+   "schematic_value": 1.49906,
+   "extracted_value": -4.50044,
+   "delta_pct": -400.217
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc17",
+   "status": "pass",
+   "schematic_value": 300.652,
+   "extracted_value": 300.652,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc18",
+   "status": "pass",
+   "schematic_value": 16.9996,
+   "extracted_value": 17.9998,
+   "delta_pct": 5.884
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc18",
+   "status": "pass",
+   "schematic_value": 1.49873,
+   "extracted_value": 4.49935,
+   "delta_pct": 200.211
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc18",
+   "status": "pass",
+   "schematic_value": 301.957,
+   "extracted_value": 301.958,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc19",
+   "status": "pass",
+   "schematic_value": 15.0,
+   "extracted_value": 16.9998,
+   "delta_pct": 13.332
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc19",
+   "status": "pass",
+   "schematic_value": -4.5001,
+   "extracted_value": 1.49941,
+   "delta_pct": 133.319
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc19",
+   "status": "pass",
+   "schematic_value": 302.616,
+   "extracted_value": 302.616,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc20",
+   "status": "pass",
+   "schematic_value": 15.9998,
+   "extracted_value": 14.9998,
+   "delta_pct": -6.25
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc20",
+   "status": "pass",
+   "schematic_value": -1.5006,
+   "extracted_value": -4.50065,
+   "delta_pct": -199.923
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc20",
+   "status": "pass",
+   "schematic_value": 300.652,
+   "extracted_value": 300.652,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc21",
+   "status": "pass",
+   "schematic_value": 15.9998,
+   "extracted_value": 16.9998,
+   "delta_pct": 6.25
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc21",
+   "status": "pass",
+   "schematic_value": -1.50054,
+   "extracted_value": 1.49938,
+   "delta_pct": 199.923
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc21",
+   "status": "pass",
+   "schematic_value": 301.947,
+   "extracted_value": 301.947,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc22",
+   "status": "pass",
+   "schematic_value": 17.9999,
+   "extracted_value": 16.9998,
+   "delta_pct": -5.556
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc22",
+   "status": "pass",
+   "schematic_value": 4.49963,
+   "extracted_value": 1.49939,
+   "delta_pct": -66.677
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc22",
+   "status": "pass",
+   "schematic_value": 300.823,
+   "extracted_value": 300.823,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc23",
+   "status": "pass",
+   "schematic_value": 16.9998,
+   "extracted_value": 17.9998,
+   "delta_pct": 5.882
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc23",
+   "status": "pass",
+   "schematic_value": 1.49934,
+   "extracted_value": 4.49932,
+   "delta_pct": 200.087
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc23",
+   "status": "pass",
+   "schematic_value": 300.412,
+   "extracted_value": 300.412,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc24",
+   "status": "pass",
+   "schematic_value": 17.9996,
+   "extracted_value": 17.9998,
+   "delta_pct": 0.001
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc24",
+   "status": "pass",
+   "schematic_value": 4.49877,
+   "extracted_value": 4.49931,
+   "delta_pct": 0.012
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc24",
+   "status": "pass",
+   "schematic_value": 299.562,
+   "extracted_value": 299.562,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc25",
+   "status": "pass",
+   "schematic_value": 14.9996,
+   "extracted_value": 14.9998,
+   "delta_pct": 0.001
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc25",
+   "status": "pass",
+   "schematic_value": -4.50122,
+   "extracted_value": -4.50058,
+   "delta_pct": 0.014
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc25",
+   "status": "pass",
+   "schematic_value": 301.638,
+   "extracted_value": 301.638,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc26",
+   "status": "pass",
+   "schematic_value": 16.9996,
+   "extracted_value": 15.9998,
+   "delta_pct": -5.881
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc26",
+   "status": "pass",
+   "schematic_value": 1.4987,
+   "extracted_value": -1.50063,
+   "delta_pct": -200.129
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc26",
+   "status": "pass",
+   "schematic_value": 302.085,
+   "extracted_value": 302.085,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc27",
+   "status": "pass",
+   "schematic_value": 15.9998,
+   "extracted_value": 17.9998,
+   "delta_pct": 12.5
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc27",
+   "status": "pass",
+   "schematic_value": -1.50049,
+   "extracted_value": 4.49941,
+   "delta_pct": 399.863
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc27",
+   "status": "pass",
+   "schematic_value": 301.897,
+   "extracted_value": 301.897,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc28",
+   "status": "pass",
+   "schematic_value": 16.9997,
+   "extracted_value": 16.9998,
+   "delta_pct": 0.001
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc28",
+   "status": "pass",
+   "schematic_value": 1.49913,
+   "extracted_value": 1.49941,
+   "delta_pct": 0.019
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc28",
+   "status": "pass",
+   "schematic_value": 299.517,
+   "extracted_value": 299.518,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc29",
+   "status": "pass",
+   "schematic_value": 17.9998,
+   "extracted_value": 15.9998,
+   "delta_pct": -11.111
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc29",
+   "status": "pass",
+   "schematic_value": 4.49936,
+   "extracted_value": -1.50067,
+   "delta_pct": -133.353
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc29",
+   "status": "pass",
+   "schematic_value": 299.411,
+   "extracted_value": 299.411,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc30",
+   "status": "pass",
+   "schematic_value": 16.9997,
+   "extracted_value": 15.9998,
+   "delta_pct": -5.882
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc30",
+   "status": "pass",
+   "schematic_value": 1.49912,
+   "extracted_value": -1.50068,
+   "delta_pct": -200.104
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc30",
+   "status": "pass",
+   "schematic_value": 299.808,
+   "extracted_value": 299.808,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc31",
+   "status": "pass",
+   "schematic_value": 16.9997,
+   "extracted_value": 15.9998,
+   "delta_pct": -5.882
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc31",
+   "status": "pass",
+   "schematic_value": 1.49914,
+   "extracted_value": -1.50063,
+   "delta_pct": -200.099
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc31",
+   "status": "pass",
+   "schematic_value": 298.592,
+   "extracted_value": 298.591,
+   "delta_pct": -0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc32",
+   "status": "pass",
+   "schematic_value": 17.9997,
+   "extracted_value": 16.9998,
+   "delta_pct": -5.555
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc32",
+   "status": "pass",
+   "schematic_value": 4.49901,
+   "extracted_value": 1.49935,
+   "delta_pct": -66.674
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc32",
+   "status": "pass",
+   "schematic_value": 302.646,
+   "extracted_value": 302.646,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc33",
+   "status": "pass",
+   "schematic_value": 16.9996,
+   "extracted_value": 17.9998,
+   "delta_pct": 5.884
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc33",
+   "status": "pass",
+   "schematic_value": 1.49878,
+   "extracted_value": 4.49942,
+   "delta_pct": 200.206
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc33",
+   "status": "pass",
+   "schematic_value": 300.463,
+   "extracted_value": 300.463,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc34",
+   "status": "pass",
+   "schematic_value": 15.9996,
+   "extracted_value": 15.9998,
+   "delta_pct": 0.001
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc34",
+   "status": "pass",
+   "schematic_value": -1.50127,
+   "extracted_value": -1.50058,
+   "delta_pct": 0.046
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc34",
+   "status": "pass",
+   "schematic_value": 299.922,
+   "extracted_value": 299.922,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc35",
+   "status": "pass",
+   "schematic_value": 16.9997,
+   "extracted_value": 14.9998,
+   "delta_pct": -11.764
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc35",
+   "status": "pass",
+   "schematic_value": 1.49897,
+   "extracted_value": -4.50057,
+   "delta_pct": -400.244
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc35",
+   "status": "pass",
+   "schematic_value": 300.794,
+   "extracted_value": 300.794,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc36",
+   "status": "pass",
+   "schematic_value": 15.9996,
+   "extracted_value": 15.9998,
+   "delta_pct": 0.001
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc36",
+   "status": "pass",
+   "schematic_value": -1.50118,
+   "extracted_value": -1.50068,
+   "delta_pct": 0.033
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc36",
+   "status": "pass",
+   "schematic_value": 299.568,
+   "extracted_value": 299.568,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc37",
+   "status": "pass",
+   "schematic_value": 15.9997,
+   "extracted_value": 15.9998,
+   "delta_pct": 0.001
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc37",
+   "status": "pass",
+   "schematic_value": -1.5008,
+   "extracted_value": -1.50073,
+   "delta_pct": 0.005
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc37",
+   "status": "pass",
+   "schematic_value": 300.486,
+   "extracted_value": 300.486,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc38",
+   "status": "pass",
+   "schematic_value": 15.9996,
+   "extracted_value": 17.9998,
+   "delta_pct": 12.502
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc38",
+   "status": "pass",
+   "schematic_value": -1.50131,
+   "extracted_value": 4.49942,
+   "delta_pct": 399.7
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc38",
+   "status": "pass",
+   "schematic_value": 300.125,
+   "extracted_value": 300.125,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc39",
+   "status": "pass",
+   "schematic_value": 17.9997,
+   "extracted_value": 17.9998,
+   "delta_pct": 0.001
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc39",
+   "status": "pass",
+   "schematic_value": 4.49917,
+   "extracted_value": 4.49931,
+   "delta_pct": 0.003
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc39",
+   "status": "pass",
+   "schematic_value": 300.864,
+   "extracted_value": 300.864,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc40",
+   "status": "pass",
+   "schematic_value": 16.9997,
+   "extracted_value": 15.9998,
+   "delta_pct": -5.882
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc40",
+   "status": "pass",
+   "schematic_value": 1.49896,
+   "extracted_value": -1.50055,
+   "delta_pct": -200.106
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc40",
+   "status": "pass",
+   "schematic_value": 301.655,
+   "extracted_value": 301.655,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc41",
+   "status": "pass",
+   "schematic_value": 16.9996,
+   "extracted_value": 15.9997,
+   "delta_pct": -5.882
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc41",
+   "status": "pass",
+   "schematic_value": 1.49893,
+   "extracted_value": -1.50083,
+   "delta_pct": -200.127
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc41",
+   "status": "pass",
+   "schematic_value": 299.093,
+   "extracted_value": 299.093,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc42",
+   "status": "pass",
+   "schematic_value": 16.9997,
+   "extracted_value": 17.9998,
+   "delta_pct": 5.883
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc42",
+   "status": "pass",
+   "schematic_value": 1.49911,
+   "extracted_value": 4.4993,
+   "delta_pct": 200.131
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc42",
+   "status": "pass",
+   "schematic_value": 300.889,
+   "extracted_value": 300.888,
+   "delta_pct": -0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc43",
+   "status": "pass",
+   "schematic_value": 17.9997,
+   "extracted_value": 16.9998,
+   "delta_pct": -5.555
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc43",
+   "status": "pass",
+   "schematic_value": 4.49911,
+   "extracted_value": 1.49934,
+   "delta_pct": -66.675
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc43",
+   "status": "pass",
+   "schematic_value": 303.057,
+   "extracted_value": 303.057,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc44",
+   "status": "pass",
+   "schematic_value": 15.9997,
+   "extracted_value": 15.9998,
+   "delta_pct": 0.001
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc44",
+   "status": "pass",
+   "schematic_value": -1.50081,
+   "extracted_value": -1.50051,
+   "delta_pct": 0.02
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc44",
+   "status": "pass",
+   "schematic_value": 302.2,
+   "extracted_value": 302.201,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc45",
+   "status": "pass",
+   "schematic_value": 15.9997,
+   "extracted_value": 17.9998,
+   "delta_pct": 12.501
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc45",
+   "status": "pass",
+   "schematic_value": -1.50087,
+   "extracted_value": 4.49926,
+   "delta_pct": 399.777
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc45",
+   "status": "pass",
+   "schematic_value": 302.712,
+   "extracted_value": 302.712,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc46",
+   "status": "pass",
+   "schematic_value": 17.9997,
+   "extracted_value": 15.9998,
+   "delta_pct": -11.111
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc46",
+   "status": "pass",
+   "schematic_value": 4.49915,
+   "extracted_value": -1.50063,
+   "delta_pct": -133.354
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc46",
+   "status": "pass",
+   "schematic_value": 299.492,
+   "extracted_value": 299.493,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc47",
+   "status": "pass",
+   "schematic_value": 15.9999,
+   "extracted_value": 15.9998,
+   "delta_pct": -0.001
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc47",
+   "status": "pass",
+   "schematic_value": -1.50032,
+   "extracted_value": -1.50063,
+   "delta_pct": -0.021
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc47",
+   "status": "pass",
+   "schematic_value": 300.67,
+   "extracted_value": 300.67,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc48",
+   "status": "pass",
+   "schematic_value": 16.9996,
+   "extracted_value": 15.9998,
+   "delta_pct": -5.881
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc48",
+   "status": "pass",
+   "schematic_value": 1.49888,
+   "extracted_value": -1.50056,
+   "delta_pct": -200.112
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc48",
+   "status": "pass",
+   "schematic_value": 299.956,
+   "extracted_value": 299.956,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc49",
+   "status": "pass",
+   "schematic_value": 16.0,
+   "extracted_value": 15.9998,
+   "delta_pct": -0.001
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc49",
+   "status": "pass",
+   "schematic_value": -1.5001,
+   "extracted_value": -1.5007,
+   "delta_pct": -0.04
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc49",
+   "status": "pass",
+   "schematic_value": 300.927,
+   "extracted_value": 300.927,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc50",
+   "status": "pass",
+   "schematic_value": 15.9996,
+   "extracted_value": 15.9998,
+   "delta_pct": 0.001
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc50",
+   "status": "pass",
+   "schematic_value": -1.50131,
+   "extracted_value": -1.50058,
+   "delta_pct": 0.049
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc50",
+   "status": "pass",
+   "schematic_value": 301.545,
+   "extracted_value": 301.546,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc51",
+   "status": "pass",
+   "schematic_value": 15.9997,
+   "extracted_value": 15.9998,
+   "delta_pct": 0.001
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc51",
+   "status": "pass",
+   "schematic_value": -1.50091,
+   "extracted_value": -1.50062,
+   "delta_pct": 0.019
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc51",
+   "status": "pass",
+   "schematic_value": 299.931,
+   "extracted_value": 299.931,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc52",
+   "status": "pass",
+   "schematic_value": 15.9998,
+   "extracted_value": 17.9998,
+   "delta_pct": 12.5
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc52",
+   "status": "pass",
+   "schematic_value": -1.50071,
+   "extracted_value": 4.49938,
+   "delta_pct": 399.817
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc52",
+   "status": "pass",
+   "schematic_value": 303.226,
+   "extracted_value": 303.226,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc53",
+   "status": "pass",
+   "schematic_value": 15.9997,
+   "extracted_value": 16.9997,
+   "delta_pct": 6.25
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc53",
+   "status": "pass",
+   "schematic_value": -1.50101,
+   "extracted_value": 1.49919,
+   "delta_pct": 199.879
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc53",
+   "status": "pass",
+   "schematic_value": 301.23,
+   "extracted_value": 301.23,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc54",
+   "status": "pass",
+   "schematic_value": 16.9997,
+   "extracted_value": 14.9998,
+   "delta_pct": -11.764
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc54",
+   "status": "pass",
+   "schematic_value": 1.49904,
+   "extracted_value": -4.50059,
+   "delta_pct": -400.231
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc54",
+   "status": "pass",
+   "schematic_value": 304.812,
+   "extracted_value": 304.812,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc55",
+   "status": "pass",
+   "schematic_value": 16.9996,
+   "extracted_value": 15.9998,
+   "delta_pct": -5.881
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc55",
+   "status": "pass",
+   "schematic_value": 1.49892,
+   "extracted_value": -1.50053,
+   "delta_pct": -200.107
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc55",
+   "status": "pass",
+   "schematic_value": 304.193,
+   "extracted_value": 304.193,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc56",
+   "status": "pass",
+   "schematic_value": 17.9997,
+   "extracted_value": 17.9998,
+   "delta_pct": 0.001
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc56",
+   "status": "pass",
+   "schematic_value": 4.49918,
+   "extracted_value": 4.49932,
+   "delta_pct": 0.003
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc56",
+   "status": "pass",
+   "schematic_value": 302.073,
+   "extracted_value": 302.074,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc57",
+   "status": "pass",
+   "schematic_value": 16.9998,
+   "extracted_value": 14.9998,
+   "delta_pct": -11.765
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc57",
+   "status": "pass",
+   "schematic_value": 1.49932,
+   "extracted_value": -4.50068,
+   "delta_pct": -400.181
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc57",
+   "status": "pass",
+   "schematic_value": 301.32,
+   "extracted_value": 301.32,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc58",
+   "status": "pass",
+   "schematic_value": 17.9997,
+   "extracted_value": 14.9998,
+   "delta_pct": -16.666
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc58",
+   "status": "pass",
+   "schematic_value": 4.49918,
+   "extracted_value": -4.50069,
+   "delta_pct": -200.034
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc58",
+   "status": "pass",
+   "schematic_value": 300.279,
+   "extracted_value": 300.279,
+   "delta_pct": 0.0
+  },
+  {
+   "spec_row": "lowcount",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc59",
+   "status": "pass",
+   "schematic_value": 13.9997,
+   "extracted_value": 16.9998,
+   "delta_pct": 21.43
+  },
+  {
+   "spec_row": "vos_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc59",
+   "status": "pass",
+   "schematic_value": -7.50078,
+   "extracted_value": 1.49933,
+   "delta_pct": 119.989
+  },
+  {
+   "spec_row": "vbias_mv",
+   "corner_id": "ff/novdd/-40C/params:vdd_val=1.32/mc59",
+   "status": "pass",
+   "schematic_value": 302.702,
+   "extracted_value": 302.703,
+   "delta_pct": 0.0
+  }
+ ],
+ "provenance": {
+  "_note": "additive block (2026-12-05): this point was one of several in one shared `klt pex` envelope, so `status`/`passed`/`failed`/`errored` count this point's own rows; `shared_envelope` restates the whole envelope",
+  "client": {
+   "klt_version": "0.9.2",
+   "klt_git_commit": "046ba74652fc096bd97071fc3237f7159dd40183",
+   "klt_reinstall_spec": "klayout-tools==0.9.2",
+   "released_client": true,
+   "klayout_version": "0.30.14",
+   "matches_repo_pin": {
+    "klt_version": true,
+    "klt_commit": true,
+    "pin": "manifests/klt-pin.json 0.9.2 @ 046ba74652fc"
+   }
+  },
+  "fleet": {
+   "schematic": {
+    "job_ids": [
+     "klt-sim-495e1090d08e",
+     "klt-sim-5be43e4d1fd9",
+     "klt-sim-ae1e049e7461",
+     "klt-sim-c62ea76a1f7d"
+    ],
+    "states": [
+     "done",
+     "done",
+     "done",
+     "done"
+    ],
+    "exit_codes": [
+     "0",
+     "0",
+     "0",
+     "0"
+    ],
+    "elapsed_seconds": [
+     20,
+     19,
+     19,
+     18
+    ],
+    "instance_types": [
+     "m6i.4xlarge"
+    ],
+    "ami_ids": [
+     "ami-09c14f55df4958cbd"
+    ],
+    "runner_klt_versions": [
+     "0.9.0"
+    ],
+    "compatibility": "match",
+    "max_concurrent_jobs": 3,
+    "engine_version": "47",
+    "engine_host": "worker"
+   },
+   "extracted": {
+    "job_ids": [
+     "klt-sim-269e7d82bac3",
+     "klt-sim-df9636903334",
+     "klt-sim-43003898c0f0",
+     "klt-sim-9255ac167296"
+    ],
+    "states": [
+     "done",
+     "done",
+     "done",
+     "done"
+    ],
+    "exit_codes": [
+     "0",
+     "0",
+     "0",
+     "0"
+    ],
+    "elapsed_seconds": [
+     36,
+     54,
+     44,
+     38
+    ],
+    "instance_types": [
+     "m6i.4xlarge"
+    ],
+    "ami_ids": [
+     "ami-09c14f55df4958cbd"
+    ],
+    "runner_klt_versions": [
+     "0.9.0"
+    ],
+    "compatibility": "match",
+    "max_concurrent_jobs": 3,
+    "engine_version": "47",
+    "engine_host": "worker"
+   }
+  },
+  "pdk": {
+   "name": "ihp-sg13g2",
+   "source": "--pdk-root flag",
+   "version": "fetched:0.3.0"
+  },
+  "deck": {
+   "name": "sg13g2",
+   "content_hash": "sha256:cf6dfeadf75bd95bf89beb0a64e06ed43b65f6ff782df10ae200ea200a73d8e9",
+   "released": true
+  },
+  "request_sha256": "sha256:c1aca3096f2669bd3e68bc66fa1a9b14ce91554c4b180c22b09ad197f687cf9c",
+  "testbench_netlist_sha256": "sha256:1669e034421abeeb797e3eec8b04139a150a7d2090c1dc44663452a148c44e34",
+  "schematic_netlist_sha256": "sha256:884cb586218637b0e84c391791fa8025d8dae957793bed01c17d9f8d0581f23f",
+  "model_mismatch_kind": "count_only",
+  "shared_envelope": {
+   "schema_version": 2,
+   "points": 2,
+   "status": "pass",
+   "passed": 360,
+   "failed": 0,
+   "errored": 0,
+   "delta_rows": 360
+  },
+  "monte_carlo_seeding": {
+   "seed_scope": "per_corner",
+   "seed_scope_note": "klt's default; the request does not declare monte_carlo.seed_scope. Each sample's mismatch draw is keyed on `seed`, this point's position in the submitted request's expanded corner list and the sample index, so `seed` alone does not reproduce these samples",
+   "corner_index_in_request": 0,
+   "request_corner_order": [
+    "ff/-40C/1.32V",
+    "ff/125C/1.32V"
+   ],
+   "request_axes": {
+    "process": [
+     "ff"
+    ],
+    "temperature_c": [
+     -40,
+     125
+    ],
+    "params": {
+     "vdd_val": [
+      1.32
+     ]
+    }
+   },
+   "submitted_request_sha256": "sha256:c1aca3096f2669bd3e68bc66fa1a9b14ce91554c4b180c22b09ad197f687cf9c"
+  }
+ }
+}
