@@ -333,23 +333,26 @@ validity gates. The program checks that file's digest and applies the
 inequality in the plan. The EE reviewer must assess the derivation,
 including the latent-offset model, before using the conditional endpoints.
 
-`assess --report <points-and-spans.json>` reads a stored report instead of
-the staged series and, for every rectangle with four passing vertices,
-prints the four-vertex headroom and the least excursion any valid enclosure
-could claim. A valid `per_volt` bound is at least the response's true chord
-across the span, and that chord is at least the observed chord less twice
-the error allowance; minimised over every allowance, no valid enclosure
-claims less than half the larger axis chord, so the floor is independent of
-the allowance and bounds every derivation from below. A rectangle whose
-floor reaches its headroom is infeasible for every valid bound, and no finer
-voltage grid changes that. For the offset row the response is a population
-scale known only through its draws, so each chord is also bounded by
-one-sided chi-square limits at α = 0.05/8 per vertex, giving a floor lower
-bound with confidence at least 95 %. `--hypothetical SCALE` additionally
-feeds bounds equal to the observed vertex secants times SCALE through the
-plan's inequality. The plan forbids observed secants as bounds; SCALE 1 is
-the least any valid enclosure could claim, and the result only shows where
-a revised rule would bind.
+`assess --report <points-and-spans.json>` compares the smallest headroom H
+to half the range of the four passing vertex responses. Even opposite
+vertices differ by at most Lv·ΔV + Lt·ΔT + 2E. A constant response at the
+midrange with E equal to half the range attains the floor for the vertex
+data alone. When the floor reaches H, this rectangle cannot satisfy the
+strict acceptance inequality. When it is below H, qualification still
+requires a reviewed interior bound and a validated error allowance.
+
+For Row 1 the range uses estimates of population 3σ from grouped staircase
+midpoints. The floor and its infeasibility status are point estimates.
+The plan's family-wise upper bound from central-bin counts supplies the
+headroom at each vertex. `--hypothetical SCALE` evaluates observed axis
+secants times SCALE at zero numerical error. At scale 1, half the sum of
+the two axis changes can exceed the four-vertex floor.
+
+Voltage bisection can reduce a voltage-driven floor. For the nine measured
+1.08 V Row 1 rectangles in the 27–125 °C slab, the temperature chord at
+each original voltage already exhausts that edge's headroom at the point
+estimate. A subrectangle retaining that full edge inherits the obstruction.
+The early stop rests on the lack of a reviewed enclosure at any spacing.
 
 Store the staged series and a dated summary using
 `python3 sim/run_store_evidence.py comparator-offset-cm-band <run-id> "$root" --summary <summary.md>`.
@@ -380,12 +383,10 @@ fit the shared 224 vCPU budget; a part submitted beyond that waits
 stays exhausted. Such a refusal launches nothing and grades nothing, so the
 part can be submitted again under a new attempt.
 
-The [enclosure assessment](campaigns/20261221-609-enclosures.md) of that
+The [enclosure assessment](campaigns/20261221-609-enclosures-r2.md) of that
 series found no source for a plan-compliant bound on any row, so the plan's
 stopping rule ends the campaign with every span unresolved
 ([DR-0037](../../spec/decision-records/0037-input-common-mode-window-early-stop.md)).
-It also shows where a bound would bind: at 1.08 V the Row 1 population 3σ
-rises 2.0–2.5 mV between 27 °C and 125 °C against a 0.43–0.89 mV headroom,
-so at the point estimate no valid enclosure could pass those rectangles.
-Restore its one object beside the series and replay it with
-`assess --report "$root/points-and-spans.json" --hypothetical 1`.
+Restore the assessment manifest into the same scratch directory as the
+campaign before comparing the regenerated assessment. The [clean replay
+recipe](campaigns/20261221-609-enclosures-r2.md#reproduce--verify) checks both files.

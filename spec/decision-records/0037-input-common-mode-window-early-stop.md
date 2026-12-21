@@ -15,8 +15,8 @@
 - **Related**: [DR-0036](0036-input-common-mode-window-finding.md)
   (superseded: the seven-voltage campaign result); the
   [pre-run plan](../../sim/comparator-offset-cm-band/20261203-609-plan.md);
-  the [enclosure assessment](../../sim/comparator-offset-cm-band/campaigns/20261221-609-enclosures.md)
-  and its [manifest](../../manifests/artifacts/comparator-offset-cm-band-20261221-609-enclosures.manifest.json);
+  the [enclosure assessment](../../sim/comparator-offset-cm-band/campaigns/20261221-609-enclosures-r2.md)
+  and its [manifest](../../manifests/artifacts/comparator-offset-cm-band-20261221-609-enclosures-r2.manifest.json);
   the [campaign summary](../../sim/comparator-offset-cm-band/campaigns/20261221-609-window.md)
   and its [manifest](../../manifests/artifacts/comparator-offset-cm-band-20261221-609-window.manifest.json);
   the tool gap [2AMLogic/klayout-tools#10125](https://github.com/2AMLogic/klayout-tools/issues/10125).
@@ -41,41 +41,41 @@ enclosure is unavailable regardless of spacing. Mark the corresponding
 rectangle unresolved."* Every rectangle of every span is unresolved, no
 component is supported, and under the plan no fleet run can change that.
 
-**The stored measurements show where a bound would bind.** For each
-rectangle with four passing vertices the assessment computes the least
-excursion any valid enclosure could claim from the vertex chords alone,
-independently of the error allowance: a valid `Lv` is at least the response's
-true chord across the span, and that chord is at least the observed chord
-less twice `E`, so over every `E ≥ 0` no valid enclosure claims less than
-half the larger axis chord.
+For each rectangle with four passing vertices, the assessment compares H to
+half the range of the four responses. Even opposite vertices differ by at
+most Lv·ΔV + Lt·ΔT + 2E. A constant at midrange with E equal to half the
+range fits all four values, so this is the sharp lower bound on cost from
+the vertices alone. An independently validated interior enclosure can cost
+more. H ÷ floor above one leaves qualification open.
 
-| Row | Rectangles with four passing vertices | Least slack, H ÷ floor | Status |
-| --- | --- | --- | --- |
-| 3a, decision time | 180 of 180 measured | ≥ 22× (0.525–0.550 V, SS/1.32 V/−40–27 °C) | A valid bound many times the observed chord would pass; none exists |
-| 4b, residue | 180 of 180 measured | ≥ 27× (0.550–0.575 V, SS/1.20 V/−40–27 °C) | Same |
-| 1, offset, at 1.20 V and 1.32 V and in the −40–27 °C slab | 50 of 50 measured | ≥ 2× | Same |
-| 1, offset, at 1.08 V in the 27–125 °C slab | 9 of 9 measured | **floor ≥ H in all nine** | Infeasible for any valid enclosure at the point estimate |
+| Row | Rectangles with four passing vertices | Smallest H ÷ floor (rounded) | Finding |
+| --- | ---: | ---: | --- |
+| 3a, decision time | 180 | 20.82 | No reviewed enclosure |
+| 4b, residue | 180 | 27.23 | No reviewed enclosure |
+| 1, offset, outside the 1.08 V / 27–125 °C class | 50 | 2.10 | No reviewed enclosure |
+| 1, offset, at 1.08 V / 27–125 °C | 9 | 0.37 | All nine exhaust H at the point estimate |
 
-At 1.08 V the population 3σ of the whole-latch offset rises 2.0–2.5 mV
-between 27 °C and 125 °C at every process, while the family-wise headroom at
-125 °C is 0.43–0.89 mV. Half that chord, 1.02–1.23 mV, already exceeds the
-headroom, so no valid `Lt` over the 98 °C slab can satisfy the inequality.
-This is a caution rather than a proof: with 256 draws the one-sided 95 %
-interval on a vertex's 3σ is about ±0.8 mV, and the ≥ 95 % joint lower bound
-on the floor (0.00–0.04 mV) does not reach H. The plan's one permitted
-temperature split at 76 °C would halve the slab; with a 3σ linear in T the
-[76, 125] °C floor would be about 0.55 mV against H = 0.582 mV, and the graded
-vertices show the rise accelerating toward 125 °C (0.36–0.57 mV over
-[−40, 27] °C against 2.0–2.5 mV over [27, 125] °C at 1.08 V). The 76 °C
-vertex has not been measured.
+At 1.08 V the largest temperature change in estimated whole-latch 3σ per
+rectangle is 2.03–2.46 mV. Four-vertex floors of 1.09–1.30 mV exceed
+family-wise headrooms of 0.43–0.89 mV. These floors use the estimated
+spread of usable staircase midpoints. The plan reserves the chi-square
+pivot for approximate comparison because the observations are grouped.
+It gives no established confidence level for the floor. The per-vertex
+qualification headrooms use the plan's separate central-bin count bound.
 
-**A hypothetical rule would not rescue the span.** Intersecting the stored
-points with bounds equal to the observed vertex secants, which the plan
-forbids and which are the least any valid enclosure could claim, leaves no
-component at any scale from 1 to 5. At scale 1 the 0.575–0.600 V span, whose
-90 vertices all pass, fails on exactly its five Row 1 rectangles at 1.08 V in
-the 27–125 °C slab. At scale 3, 12 of the 15 Row 1 rectangles of that slab in
-the same span fail.
+At both voltage edges of each of these nine rectangles, half the fixed-voltage
+temperature chord already exceeds the headroom on that edge at the point
+estimate. A voltage subdivision retaining an original temperature edge
+inherits that obstruction. Voltage bisection can reduce a voltage-driven
+floor elsewhere. A temperature split would change the 98 °C chord, but the
+76 °C vertices are unmeasured and the enclosure source is still missing.
+
+The hypothetical intersection uses observed axis secants and zero numerical
+error. At scale 1 its cost is half the sum of the two axis changes, which can
+exceed the four-vertex floor. It leaves no component at scales 1, 2, 3 and 5.
+At scale 1 exactly five Row 1 rectangles limit the 0.575–0.600 V span, all
+at 1.08 V in the 27–125 °C slab. At scale 3, 12 of that slab's 15 Row 1
+rectangles fail the hypothetical inequality.
 
 **The measured failure stands.** FF, 1.08 V, 125 °C and 0.650 V: 223 of 256
 draws inside ±6 mV, family-wise upper bound 15.034 mV against 15 mV
@@ -84,12 +84,12 @@ enclosure says. The plan's bisection at 0.6375 V was not run.
 
 ## Limiting cells and unresolved spans
 
-| span | Row 1 rectangles at 1.08 V, 27–125 °C (H, floor, mV) | other Row 1 vertices | Rows 3a and 4b | status |
+| span | Row 1 rectangles at 1.08 V, 27–125 °C (H, floor, mV) | Row 1 rectangles with a missing or failing vertex | Rows 3a and 4b | status |
 | --- | --- | --- | --- | --- |
 | 0.525–0.550 V | none measured | 30 missing | 60 without enclosure | unresolved; early stop |
-| 0.550–0.575 V | FF (0.736, 1.142), SF (0.736, 1.122) | 18 missing | 60 without enclosure | unresolved; early stop |
-| 0.575–0.600 V | TT (0.736, 1.186), FF (0.582, 1.135), SS (0.736, 1.225), FS (0.890, 1.211), SF (0.582, 1.232) | none | 60 without enclosure, ≥ 30× slack | unresolved; early stop |
-| 0.600–0.625 V | FF (0.428, 1.017), FS (0.428, 1.075) | 18 missing | 60 without enclosure | unresolved; early stop |
+| 0.550–0.575 V | FF (0.736, 1.205), SF (0.736, 1.194) | 18 missing | 60 without enclosure | unresolved; early stop |
+| 0.575–0.600 V | TT (0.736, 1.248), FF (0.582, 1.245), SS (0.736, 1.265), FS (0.890, 1.233), SF (0.582, 1.303) | none | 60 without enclosure | unresolved; early stop |
+| 0.600–0.625 V | FF (0.428, 1.089), FS (0.428, 1.154) | 18 missing | 60 without enclosure | unresolved; early stop |
 | 0.625–0.650 V | none with four passing vertices | 25 missing or outside limit | 60 without enclosure | cut by the measured failure; early stop |
 | 0.650–0.675 V | none measured | 30 missing or outside limit | 60 without enclosure | cut by the measured failure; early stop |
 
@@ -114,12 +114,9 @@ under a revised plan.
 1. **Accept this finding.** No continuous-window row is proposed; the
    ratified table is unchanged; the three-point row stays as it is.
 2. **Revise the plan's enclosure rule**, by decision record, and re-open the
-   campaign under it. The stored data show what a revised rule would have to
-   accept: for Rows 3a and 4b a bound within roughly 20–50× of the observed
-   chord suffices at every measured rectangle; for Row 1 at 1.08 V the
-   27–125 °C slab needs either the 76 °C vertex with a bound tighter than the
-   observed mean slope, or a stated monotonicity assumption on σ(T) that
-   lets the 125 °C family-wise bound stand for the whole slab.
+   campaign under it. For example, evaluating the 76 °C split under a revised
+   rule would require new measurements and a justification for grading each
+   half of the slab. The vertex ratios alone cannot certify an interior bound.
 3. **Fund a verified-enclosure capability** so the plan's own rule can be
    met (2AMLogic/klayout-tools#10125).
 4. **Address the Row 1 headroom at 1.08 V and 125 °C in the design**, which
@@ -128,10 +125,10 @@ under a revised plan.
 
 ## Evidence and replay
 
-The campaign's 166 objects were restored through the broker by hash and the
-report regenerated byte for byte from the clean restore; the assessment is
-`sim/run_cm_window.py assess` on that report and reproduces the stored
-`enclosure-feasibility.json` byte for byte. Client klt 0.10.10, fleet runner
-klt 0.10.0, ngspice 47 and the pinned `cornerMOSlv.lib` digest on every
-worker, as recorded in the campaign summary. The reproduce commands are in
-the [enclosure assessment](../../sim/comparator-offset-cm-band/campaigns/20261221-609-enclosures.md#reproduce--verify).
+The [campaign summary](../../sim/comparator-offset-cm-band/campaigns/20261221-609-window.md)
+records the simulation toolchain and the pinned `cornerMOSlv.lib` digest.
+Revision 2 of the assessment uses the same seven-voltage point report.
+Its manifest names the assessment code commit, byte count and SHA-256.
+The [replay recipe](../../sim/comparator-offset-cm-band/campaigns/20261221-609-enclosures-r2.md#reproduce--verify)
+restores both manifests and compares the regenerated point report and
+assessment against their respective stored objects.
