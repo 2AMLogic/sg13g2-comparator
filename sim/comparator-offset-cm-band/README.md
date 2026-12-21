@@ -340,6 +340,10 @@ midrange with E equal to half the range attains the floor for the vertex
 data alone. When the floor reaches H, this rectangle cannot satisfy the
 strict acceptance inequality. When it is below H, qualification still
 requires a reviewed interior bound and a validated error allowance.
+In that case, the assessment reports `enclosure supplied` when the input
+report contains a bound for that rectangle and `enclosure unavailable`
+otherwise. The input report's `spans` and `components_uv` give the result
+of applying the supplied bounds.
 
 For Row 1 the range uses estimates of population 3σ from grouped staircase
 midpoints. The floor and its infeasibility status are point estimates.

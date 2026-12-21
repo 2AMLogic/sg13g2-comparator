@@ -1,6 +1,8 @@
 """Contracts of the #609 campaign inputs, offset statistics and span intersection."""
 
+import contextlib
 import copy
+import io
 import json
 import sys
 import unittest
@@ -8,7 +10,11 @@ from itertools import product
 from pathlib import Path
 from statistics import NormalDist
 from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+import run_cm_window
 from kltsim import (
     build,
     cm_window,
@@ -319,12 +325,6 @@ class SpanFeasibility(unittest.TestCase):
             replay.feasibility(points + [points[0]], self.voltages)
 
     def test_assess_subcommand_reads_a_stored_report(self):
-        import contextlib
-        import io
-
-        sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-        import run_cm_window
-
         points = passing_points(self.voltages, lambda uv, t, row: 1.0, 1.0)
         with TemporaryDirectory() as tmp:
             stored = Path(tmp) / "points-and-spans.json"
@@ -346,6 +346,38 @@ class SpanFeasibility(unittest.TestCase):
             ):
                 with self.assertRaises(SystemExit):
                     run_cm_window.main(["assess", "--report", str(Path(tmp) / "absent")])
+
+    def test_assess_recognizes_only_the_enclosures_in_the_report(self):
+        voltages = cm_window.INITIAL_UV
+        points = passing_points(voltages, lambda uv, t, row: 1.0, 1.0)
+        bounds = replay.hypothetical_enclosures(points, voltages)
+        missing = bounds.pop()
+
+        def points_at_voltage(root, uv):
+            return [p for p in points if p["vcm_uv"] == uv]
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "constant-response.txt"
+            source.write_text("Fixture response is constant over voltage and temperature.")
+            digest = build.sha256_file(source)
+            for bound in bounds:
+                bound.update(source=source.name, source_sha256=digest)
+            with patch.object(replay, "point_table", points_at_voltage):
+                report = replay.report(root, bounds)
+            self.assertEqual(report["components_uv"], [[voltages[0], voltages[-2]]])
+            stored = root / "points-and-spans.json"
+            stored.write_text(json.dumps(report))
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                self.assertEqual(run_cm_window.main(["assess", "--report", str(stored)]), 0)
+        rectangles = json.loads(out.getvalue())["rectangles"]
+        self.assertEqual(len(rectangles), len(bounds) + 1)
+        identity = ("vcm_uv", "temperature_c", "process", "supply_v", "row")
+        for rectangle in rectangles:
+            omitted = all(rectangle[k] == missing[k] for k in identity)
+            expected = "enclosure unavailable" if omitted else "enclosure supplied"
+            self.assertEqual(rectangle["status"], expected, rectangle)
 
 
 def offset_draw(i, corner_index, n_low, section="mos_ss_mismatch", temp=-40):

@@ -111,17 +111,23 @@ under a revised plan.
 
 ## What the operator decides
 
-1. **Accept this finding.** No continuous-window row is proposed; the
-   ratified table is unchanged; the three-point row stays as it is.
+1. **Accept this finding.** The ratified specification records whole-latch
+   offset compliance at nominal common mode (0.600 V). The ±50 mV sweep is
+   characterization only. The proposed three-point row in PR #166 closed
+   unmerged. [Ratified specification](../../README.md#target-specification-ratified--dr-0002)
+   · [PR #166](https://github.com/2AMLogic/sg13g2-comparator/pull/166)
 2. **Revise the plan's enclosure rule**, by decision record, and re-open the
    campaign under it. For example, evaluating the 76 °C split under a revised
    rule would require new measurements and a justification for grading each
    half of the slab. The vertex ratios alone cannot certify an interior bound.
 3. **Fund a verified-enclosure capability** so the plan's own rule can be
    met (2AMLogic/klayout-tools#10125).
-4. **Address the Row 1 headroom at 1.08 V and 125 °C in the design**, which
-   is 0.43–0.89 mV across 0.550–0.650 V and negative at 0.650 V. That is a
-   design change outside #609.
+4. **Address the Row 1 offset margin in the design.** At 1.08 V supply,
+   the nine assessed rectangles spanning 0.550–0.625 V common mode and
+   27–125 °C have minimum headrooms of 0.43–0.89 mV (rounded). At 0.650 V
+   common mode, 1.08 V supply and 125 °C, TT passes by +0.120 mV
+   (15 − 14.880) and FF fails with −0.034 mV of headroom (15 − 15.034).
+   A design change is outside #609. [Measured corner table](../../sim/comparator-offset-cm-band/campaigns/20261221-609-window.md#row-1-populations)
 
 ## Evidence and replay
 

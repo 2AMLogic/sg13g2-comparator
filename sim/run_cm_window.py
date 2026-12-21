@@ -74,7 +74,9 @@ def main(argv=None):
         try:
             stored = json.loads(args.report.read_bytes())
             voltages = sorted({p["vcm_uv"] for p in stored["points"]})
-            rectangles = cm_window_report.feasibility(stored["points"], voltages)
+            rectangles = cm_window_report.feasibility(
+                stored["points"], voltages, stored.get("enclosures", [])
+            )
             result = {"rectangles": rectangles}
             if args.hypothetical is not None:
                 bounds = cm_window_report.hypothetical_enclosures(

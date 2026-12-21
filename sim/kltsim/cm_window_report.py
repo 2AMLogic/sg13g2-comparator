@@ -503,6 +503,12 @@ def point_table(root: Path, uv: int, intermediate=False):
 MARGINS = {"offset": "margin_mv", "decision": "margin_ns", "residue": "margin_uv"}
 
 
+def _rectangle_key(cell):
+    a, b = cell["vcm_uv"]
+    c, d = cell["temperature_c"]
+    return a, b, cell["process"], cell["supply_v"], c, d, cell["row"]
+
+
 def intersect(points, voltages, enclosures):
     """Apply reviewed excursion bounds to adjacent rectangles. Never infer a bound from samples."""
     by_key = {}
@@ -515,9 +521,7 @@ def intersect(points, voltages, enclosures):
         by_key[key] = point
     certs = {}
     for entry in enclosures:
-        a, b = entry["vcm_uv"]
-        c, d = entry["temperature_c"]
-        key = (a, b, entry["process"], entry["supply_v"], c, d, entry["row"])
+        key = _rectangle_key(entry)
         if key in certs:
             raise ValueError(f"duplicate excursion bound for {key}")
         if not isinstance(entry["source"], str) or not entry["source"].strip():
@@ -680,7 +684,7 @@ def _passing_rectangles(points, voltages):
                 yield cell, cells
 
 
-def feasibility(points, voltages):
+def feasibility(points, voltages, enclosures=()):
     """Compare headroom with the sharp lower bound from the four vertices.
 
     Any observed pair differs by at most Lv*dV + Lt*dT + 2*E, even at
@@ -689,6 +693,7 @@ def feasibility(points, voltages):
     for the four observations alone. Interior behavior still needs a proof.
     For offset these observations are estimates of population 3sigma.
     """
+    supplied = {_rectangle_key(entry) for entry in enclosures}
     rectangles = []
     for cell, cells in _passing_rectangles(points, voltages):
         if cells is None:
@@ -700,13 +705,16 @@ def feasibility(points, voltages):
         values = [_response(cell["row"], x) for x in cells]
         change_v, change_t = _chords(values)
         floor = (max(values) - min(values)) / 2
-        status = "enclosure unavailable"
         if headroom <= floor:
             status = (
                 "infeasible at the offset point estimate"
                 if cell["row"] == "offset"
                 else "infeasible for any valid enclosure"
             )
+        elif _rectangle_key(cell) in supplied:
+            status = "enclosure supplied"
+        else:
+            status = "enclosure unavailable"
         rectangles.append({
             **cell,
             "min_headroom": headroom,
