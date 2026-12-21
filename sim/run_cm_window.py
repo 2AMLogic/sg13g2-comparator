@@ -60,14 +60,14 @@ def main(argv=None):
     )
     assess = actions.add_parser(
         "assess",
-        help="per-rectangle headroom and least excursion, from a stored report",
+        help="per-rectangle headroom and half the four-vertex response range",
     )
     assess.add_argument("--report", type=Path, required=True, help="output of `report`")
     assess.add_argument(
         "--hypothetical",
         type=float,
         metavar="SCALE",
-        help="also intersect with vertex-secant bounds times SCALE (not plan-compliant)",
+        help="also intersect with vertex secants times SCALE at zero numerical error",
     )
     args = parser.parse_args(argv)
     if args.action == "assess":
@@ -82,6 +82,7 @@ def main(argv=None):
                 )
                 result["hypothetical"] = {
                     "scale": args.hypothetical,
+                    "error": 0.0,
                     "source": cm_window_report.HYPOTHETICAL_SOURCE,
                     **cm_window_report.intersect(stored["points"], voltages, bounds),
                 }

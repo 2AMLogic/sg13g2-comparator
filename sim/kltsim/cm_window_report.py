@@ -26,7 +26,6 @@ from .benches import PROCESSES, SUPPLIES_V, TEMPERATURES_C
 # Bonferroni includes all predeclared adaptive voltage and temperature vertices.
 FAMILY_SIZE = len(window.LATTICE_UV) * len(PROCESSES) * len(SUPPLIES_V) * 5
 OFFSET_STEP_MV = 3.0
-OFFSET_QUANTIZATION_MV2 = OFFSET_STEP_MV**2 / 12.0
 
 
 @lru_cache(maxsize=1024)
@@ -645,25 +644,11 @@ def _response(row, cell):
     return cell["corrected_3sigma_mv" if row == "offset" else "td_od50_ns"]
 
 
-def offset_scale_bound(cell, alpha):
-    """A one-sided chi-square bound on a graded offset cell's population 3sigma,
-    rebuilt from its stored summary: upper below alpha 0.5, lower above."""
-    n = cell["usable"]
-    s2 = ((cell["corrected_3sigma_mv"] / 3) ** 2 + OFFSET_QUANTIZATION_MV2) * n / (n - 1)
-    sigma2 = (n - 1) * s2 / edge_offset.chi2_quantile(alpha, n - 1)
-    return 3 * math.sqrt(max(sigma2 - OFFSET_QUANTIZATION_MV2, 0.0))
-
-
 def _chords(values):
     """Largest absolute vertex-to-vertex change across voltage, then across
     temperature, for vertices ordered (a,c), (a,d), (b,c), (b,d)."""
     ac, ad, bc, bd = values
     return max(abs(bc - ac), abs(bd - ad)), max(abs(ad - ac), abs(bd - bc))
-
-
-def _chord_floor(upper, lower, i, j):
-    """Least value of |y_j - y_i| consistent with the two vertices' bounds."""
-    return max(0.0, lower[j] - upper[i], lower[i] - upper[j])
 
 
 def _passing_rectangles(points, voltages):
@@ -695,20 +680,14 @@ def _passing_rectangles(points, voltages):
                 yield cell, cells
 
 
-def feasibility(points, voltages, alpha=0.05 / 8):
-    """Per rectangle, the four-vertex headroom and the least excursion any
-    valid enclosure could claim.
+def feasibility(points, voltages):
+    """Compare headroom with the sharp lower bound from the four vertices.
 
-    The plan accepts a rectangle when H > Lv*dV/2 + Lt*dT/2 + E. A valid Lv is
-    at least the response's true voltage chord over dV, and that chord is at
-    least the observed chord less twice the error allowance; likewise Lt. Over
-    every E >= 0 no valid enclosure claims less than half the larger axis
-    chord, whatever its derivation. The offset response is a population scale
-    known only through its draws, so that row also bounds each chord by
-    one-sided chi-square limits at ``alpha`` per vertex: ``floor_lower_bound_mv``
-    holds with confidence at least ``1 - 8*alpha``. A floor at or above H is
-    infeasible for every valid enclosure, and no finer voltage grid changes
-    that; only the plan's single temperature split can.
+    Any observed pair differs by at most Lv*dV + Lt*dT + 2*E, even at
+    opposite corners. Half the full range therefore bounds the plan's cost
+    from below. A constant at midrange with E = range/2 attains that cost
+    for the four observations alone. Interior behavior still needs a proof.
+    For offset these observations are estimates of population 3sigma.
     """
     rectangles = []
     for cell, cells in _passing_rectangles(points, voltages):
@@ -718,43 +697,32 @@ def feasibility(points, voltages, alpha=0.05 / 8):
             )
             continue
         headroom = min(x[MARGINS[cell["row"]]] for x in cells)
-        change_v, change_t = _chords([_response(cell["row"], x) for x in cells])
-        floor = max(change_v, change_t) / 2
-        entry = {
+        values = [_response(cell["row"], x) for x in cells]
+        change_v, change_t = _chords(values)
+        floor = (max(values) - min(values)) / 2
+        status = "enclosure unavailable"
+        if headroom <= floor:
+            status = (
+                "infeasible at the offset point estimate"
+                if cell["row"] == "offset"
+                else "infeasible for any valid enclosure"
+            )
+        rectangles.append({
             **cell,
             "min_headroom": headroom,
             "change_across_voltage": change_v,
             "change_across_temperature": change_t,
             "floor": floor,
             "headroom_over_floor": None if floor == 0 else headroom / floor,
-            "status": (
-                "infeasible for any valid enclosure"
-                if headroom <= floor
-                else "enclosure unavailable"
-            ),
-        }
-        if cell["row"] == "offset":
-            upper = [offset_scale_bound(x, alpha) for x in cells]
-            lower = [offset_scale_bound(x, 1 - alpha) for x in cells]
-            floor_lb = max(
-                _chord_floor(upper, lower, 0, 2),
-                _chord_floor(upper, lower, 1, 3),
-                _chord_floor(upper, lower, 0, 1),
-                _chord_floor(upper, lower, 2, 3),
-            ) / 2
-            entry.update(
-                floor_lower_bound_mv=floor_lb,
-                floor_confidence=1 - 8 * alpha,
-                infeasible_at_confidence=headroom <= floor_lb,
-            )
-        rectangles.append(entry)
+            "status": status,
+        })
     return rectangles
 
 
 def hypothetical_enclosures(points, voltages, scale=1.0, error=0.0):
     """Enclosure entries equal to each rectangle's observed vertex secants
     times ``scale``. The plan rejects a largest observed secant as a bound;
-    these only measure the slack a revised rule would have."""
+    these evaluate a scenario at the supplied error (zero by default)."""
     if not math.isfinite(scale) or scale < 1:
         raise ValueError("a secant-derived bound needs a finite scale of at least 1")
     entries = []

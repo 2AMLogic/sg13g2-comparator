@@ -199,21 +199,57 @@ class SpanFeasibility(unittest.TestCase):
             == ("tt", 1.08, list(temp), row)
         )
 
-    def test_floor_is_half_the_larger_vertex_chord(self):
-        # Decision time rises 0.1 ns across the slab and 0.3 ns across the span.
+    def test_opposite_vertices_can_rule_out_an_enclosure(self):
+        # (0.2, 0.7, 0.7, 1.2) ns in (lo V, hi V) × (27 °C, 125 °C) order.
         points = passing_points(
             self.voltages,
-            lambda uv, t, row: (0.3 if t == 125 else 0.2)
-            + 0.3 * (uv - 575000) / 25000,
-            0.9,
+            lambda uv, t, row: 0.2 + 0.5 * (uv == 600000) + 0.5 * (t == 125),
+            0.3,
         )
         r = self.rectangle(replay.feasibility(points, self.voltages), "decision")
+        self.assertAlmostEqual(r["change_across_voltage"], 0.5)
+        self.assertAlmostEqual(r["change_across_temperature"], 0.5)
+        self.assertAlmostEqual(r["floor"], 0.5)
+        self.assertAlmostEqual(r["headroom_over_floor"], 0.6)
+        self.assertEqual(r["status"], "infeasible for any valid enclosure")
+
+    def test_zero_error_secants_can_cost_more_than_the_vertex_floor(self):
+        # A constant response of 0.45 ns fits the checkerboard with E = 0.25 ns.
+        points = passing_points(
+            self.voltages,
+            lambda uv, t, row: 0.7 if (uv == 600000) != (t == 125) else 0.2,
+            0.3,
+        )
+        r = self.rectangle(replay.feasibility(points, self.voltages), "decision")
+        self.assertAlmostEqual(r["floor"], 0.25)
         self.assertEqual(r["status"], "enclosure unavailable")
-        self.assertAlmostEqual(r["change_across_voltage"], 0.3)
-        self.assertAlmostEqual(r["change_across_temperature"], 0.1)
-        self.assertAlmostEqual(r["floor"], 0.15)
-        self.assertAlmostEqual(r["headroom_over_floor"], 6.0)
-        self.assertNotIn("floor_lower_bound_mv", r)
+        bounds = replay.hypothetical_enclosures(points, self.voltages)
+        result = replay.intersect(points, self.voltages, bounds)
+        ruled_out = self.rectangle(result["spans"][0]["limiting_rectangles"], "decision")
+        self.assertEqual(ruled_out["error"], 0)
+        self.assertAlmostEqual(ruled_out["excursion"], 0.5)
+
+    def test_voltage_bisection_can_clear_a_voltage_driven_floor(self):
+        def assess(voltages):
+            points = passing_points(
+                voltages, lambda uv, t, row: 0.6 + 0.65 * (uv - 575000) / 25000, 1,
+            )
+            for p in points:
+                decision = p["decision"]
+                decision["margin_ns"] = 1.5 - decision["td_od50_ns"]
+            return [
+                r for r in replay.feasibility(points, voltages)
+                if r["row"] == "decision" and r["process"] == "tt"
+                and r["supply_v"] == 1.08 and r["temperature_c"] == [27, 125]
+            ]
+
+        coarse, = assess(self.voltages)
+        self.assertGreater(coarse["floor"], coarse["min_headroom"])
+        refined = assess((575000, 587500, 600000))
+        self.assertEqual(len(refined), 2)
+        for r in refined:
+            self.assertAlmostEqual(r["floor"], 0.1625)
+            self.assertLess(r["floor"], r["min_headroom"])
 
     def test_residue_uses_the_larger_of_card_and_samples(self):
         def value(uv, t, row):
@@ -229,30 +265,27 @@ class SpanFeasibility(unittest.TestCase):
         self.assertAlmostEqual(r["floor"], 30.0)
         self.assertEqual(r["status"], "infeasible for any valid enclosure")
 
-    def test_offset_floor_carries_a_confidence_bound(self):
-        def value(uv, t, row):
-            return 2.3 if (row == "offset" and t == 125) else 1.0
-
-        points = passing_points(self.voltages, value, 0.5)
-        r = self.rectangle(replay.feasibility(points, self.voltages), "offset")
-        self.assertAlmostEqual(r["floor"], 0.65)
-        self.assertEqual(r["status"], "infeasible for any valid enclosure")
-        self.assertEqual(r["floor_confidence"], 0.95)
-        self.assertLessEqual(r["floor_lower_bound_mv"], r["floor"])
-        self.assertFalse(r["infeasible_at_confidence"])
-
-    def test_infeasible_offset_floor_at_confidence(self):
-        cell = replay._offset(offset_population(), 575000, 3)
-        wide = replay._offset(offset_population(scale=2.0), 575000, 3)
-        points = passing_points(self.voltages, lambda uv, t, row: 1.0, 3.0)
+    def test_offset_floor_is_only_a_point_estimate_for_grouped_draws(self):
+        # Equal latent scales can yield different midpoint spreads when the
+        # means straddle a staircase boundary. Both observed histograms pass.
+        cells = []
+        for positives in (128, 48):
+            draws = [offset_draw(i, 3, 17 if i < positives else 16) for i in range(256)]
+            cell = replay._offset(draws, 575000, 3)
+            self.assertTrue(cell["numeric_gate"])
+            cells.append(cell)
+        points = passing_points(self.voltages, lambda uv, t, row: 1.0, 1.0)
         for p in points:
-            measured = wide if p["temperature_c"] == 125 else cell
-            p["offset"].update(measured)
-            p["offset"].update(numeric_gate=True, margin_mv=0.05)
+            p["offset"] = dict(cells[p["temperature_c"] == 125])
         r = self.rectangle(replay.feasibility(points, self.voltages), "offset")
-        self.assertEqual(r["status"], "infeasible for any valid enclosure")
-        self.assertGreater(r["floor_lower_bound_mv"], r["min_headroom"])
-        self.assertTrue(r["infeasible_at_confidence"])
+        self.assertGreater(r["floor"], 0)
+        for field in ("floor_lower_bound_mv", "floor_confidence", "infeasible_at_confidence"):
+            self.assertNotIn(field, r)
+        # At a binding margin the machine-readable verdict must carry the qualifier.
+        for p in points:
+            p["offset"]["margin_mv"] = r["floor"]
+        at_limit = self.rectangle(replay.feasibility(points, self.voltages), "offset")
+        self.assertEqual(at_limit["status"], "infeasible at the offset point estimate")
 
     def test_vertex_gap_and_secant_hypothetical(self):
         points = passing_points(self.voltages, lambda uv, t, row: 1.0, 1.0)
@@ -304,6 +337,7 @@ class SpanFeasibility(unittest.TestCase):
             self.assertEqual(code, 0)
             result = json.loads(out.getvalue())
             self.assertEqual(len(result["rectangles"]), 90)
+            self.assertEqual(result["hypothetical"]["error"], 0)
             self.assertEqual(
                 result["hypothetical"]["components_uv"], [[575000, 600000]]
             )
