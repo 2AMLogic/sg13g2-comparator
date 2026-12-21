@@ -8,6 +8,7 @@ klt-port record, DR-0003's text, the cited item-7 envelope) and (c) exercise the
 
     python3 -m unittest discover -s sim/comparator-pex/tests -p 'test_*.py'
 """
+import contextlib
 import hashlib
 import json
 import re
@@ -16,6 +17,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 REPO = Path(__file__).resolve().parents[3]
 PEX = REPO / "sim/comparator-pex"
@@ -112,6 +114,22 @@ def build(env):
         path = Path(tmp) / "envelope.json"
         path.write_text(json.dumps(env))
         return mqt.build(path)
+
+
+@contextlib.contextmanager
+def counted_reads():
+    """Every file read while active is recorded, and a repeat read of a file returns its content with a newline
+    appended: the same JSON document, another digest (issue #651)."""
+    reads, real = [], {"read_bytes": Path.read_bytes, "read_text": Path.read_text}
+
+    def read(self, how):
+        reads.append(self)
+        data = real[how](self)
+        return data if reads.count(self) == 1 else data + ("\n" if how == "read_text" else b"\n")
+
+    with mock.patch.object(Path, "read_bytes", lambda self: read(self, "read_bytes")), \
+            mock.patch.object(Path, "read_text", lambda self: read(self, "read_text")):
+        yield reads
 
 
 def legs_of(r):
@@ -400,6 +418,34 @@ class Rules(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "no delta"):
             build({"delta": []})
 
+    def test_each_source_is_read_once_and_each_digest_is_of_the_buffer_parsed(self):
+        """One read per source, and each digest is of the bytes that were parsed: a file replaced between the parse
+        and a later hash used to publish the replacement's digest (issue #651)."""
+        port = mqt.ROOT / mqt.PORT_RECORD
+        for name, rows in (("full grid", grid_rows()), ("one leg without a value", grid_rows(legs=(True, False))),
+                           ("a violation beside an invalid point", grid_rows(q=OVER, at={SS: {"gate": 0.5}}))):
+            with self.subTest(rows=name), tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / "envelope.json"
+                path.write_text(json.dumps(envelope(rows)))
+                with counted_reads() as reads:
+                    r = mqt.build(path)
+                self.assertEqual(sorted(map(str, reads)), sorted(map(str, (path, port))))
+                self.assertEqual(r["source_envelope_sha256"], sha256(path))
+                self.assertEqual(r["schematic_leg_vs_klt_port_record"]["source_sha256"], sha256(port))
+
+    def test_malformed_and_non_finite_inputs_are_refused_before_any_digest(self):
+        """A document that is not finite JSON is refused on the envelope and on the port record alike."""
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "input.json"
+            for text, msg in (('{"delta": [', "Expecting"), ('{"x": NaN}', "non-finite JSON constant NaN"),
+                              ('{"x": -Infinity}', "non-finite JSON constant -Infinity")):
+                with self.subTest(text=text):
+                    path.write_text(text)
+                    with self.assertRaisesRegex(ValueError, msg):
+                        mqt.build(path)
+                    with self.assertRaisesRegex(ValueError, msg):
+                        mqt.port_record(path)
+
     def test_a_prefixed_single_request_is_read(self):
         env = envelope([r for c in grid() for r in corner_rows(c, prefix="kickback_qkick.pvt.")])
         r = build(env)
@@ -532,7 +578,7 @@ class Rules(unittest.TestCase):
         self.assertNotIn("this agreement", md)
 
         # Only the measured side can take part in the reference comparison.
-        ref = mqt.port_record(REPO / mqt.PORT_RECORD)[("ff", 1.32, 125)]
+        ref = mqt.port_record(REPO / mqt.PORT_RECORD)[0][("ff", 1.32, 125)]
         for row in rows:
             if row["corner_id"] == FF and row["spec_row"] == "qkick_p_fc":
                 row["schematic_value"] = None

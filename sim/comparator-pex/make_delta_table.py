@@ -60,6 +60,8 @@ counts). A rendered table -- which also carries `rows[]`, plus
 already-prefixed envelope, so the renderer cannot ingest its own output; an envelope
 carrying both `delta[]` and `rows[]` is refused as ambiguous evidence.
 """
+import hashlib
+import io
 import itertools
 import json
 import math
@@ -131,10 +133,25 @@ def interpret(r, k):
     return {"kind": None, "verdict": "ungraded (no mapped criterion)"}
 
 
+def reject_constant(c):
+    """parse_constant hook: NaN and Infinity are not measurements, so neither is accepted."""
+    raise ValueError(f"non-finite JSON constant {c}")
+
+
 def load(path):
-    def bad(c):
-        raise ValueError(f"non-finite JSON constant {c}")
-    return json.loads(Path(path).read_text(), parse_constant=bad)
+    return json.loads(Path(path).read_text(), parse_constant=reject_constant)
+
+
+def load_hashed(path):
+    """`(document, "sha256:<hex>")` from ONE read of `path`, the digest of the exact bytes parsed (issue #651): a
+    file replaced after the parse cannot make a recorded digest describe bytes other than the ones behind the
+    reported measurements. Refuses a non-finite constant as load() does; the Row 4a and Row 5b generators read
+    their envelope and their schematic port reference through here."""
+    data = Path(path).read_bytes()
+    # Match Path.read_text()'s encoding and universal newlines while keeping the original bytes for the digest.
+    with io.TextIOWrapper(io.BytesIO(data)) as stream:
+        document = json.load(stream, parse_constant=reject_constant)
+    return document, "sha256:" + hashlib.sha256(data).hexdigest()
 
 
 def decision_validity(rows, phys, got):
