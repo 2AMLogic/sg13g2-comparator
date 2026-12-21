@@ -296,18 +296,29 @@ The report checks the committed input recipe, request and envelope hashes,
 fleet job and model identity before grading. Each worker must report the
 pinned `cornerMOSlv.lib` digest and an executed SG13G2 release stamp for
 0.3.0. Replay accepts a klt store or SOURCES stamp containing the release
-version (`0.3.0` or `v0.3.0`) and checks its digest. A missing worker
-stamp or a conflicting comparison leaves the part unqualified. For each
+version (`0.3.0` or `v0.3.0`) and checks its digest. A klt 0.10 runner on a
+flat-layout install has no such stamp (2AMLogic/klayout-tools#10102); replay
+then takes the executed tree's own `.pdk-store.json` record, reported as
+`pdk.install`, when its `version` is the release and its `sha256` is a
+64-digit digest, and requires the stamp comparison to say
+`worker_stamp_unavailable`. The model digest check is unchanged and still
+binds the bytes that ran. A worker with neither record, a conflicting
+comparison or any other release leaves the part unqualified. For each
 offset draw and control, replay checks the process seed, mismatch seed and
 ngspice seed against klt 0.9.2's expansion of that request's ordered PVT
-grid and sample index. The report emits JSON on stdout,
-including incomplete cells. Its exit status reports execution. Inspect the
-cell gates and `useful_component_uv` for the measurement outcome. The
-offset table includes the 3 mV bin counts. As a model diagnostic, compare
-the fitted normal CDF at every rung boundary to the interval of observed
-fractions allowed by the excluded draws. Withhold the central-bin bound
-if the largest distance exceeds sqrt(log(2/0.05)/(2 × 256)), the 95% DKW
-threshold. The normal population model remains an assumption for review.
+grid and sample index; the klt 0.10.0 fleet runner reproduced it. A corner
+may carry klt 0.10's post-grading `dc_homotopy_recovery` record of how the
+DC operating point was found. Like the `nonconvergence` warning it is
+reported with the graded cell and never decides it: the measured release,
+stimulus, pre-strobe state, crossings and gates do. The report emits JSON on
+stdout, including incomplete cells. Its exit status reports execution.
+Inspect the cell gates and `useful_component_uv` for the measurement
+outcome. The offset table includes the 3 mV bin counts. As a model
+diagnostic, compare the fitted normal CDF at every rung boundary to the
+interval of observed fractions allowed by the excluded draws. Withhold the
+central-bin bound if the largest distance exceeds
+sqrt(log(2/0.05)/(2 × 256)), the 95% DKW threshold. The normal population
+model remains an assumption for review.
 
 By default every unmeasured span is unresolved. The optional
 `report --enclosures "$root/enclosures.json"` reads a JSON array. Each
@@ -327,3 +338,25 @@ Verify its manifest, restore its entries under a fresh root and regenerate
 the report with the same enclosures. Compare both JSON files byte for byte.
 The [stored-evidence procedure](../README.md#stored-evidence) describes
 object verification and retrieval.
+
+The 2026-12-21 series is stored as
+[`campaigns/20261221-609-window.md`](campaigns/20261221-609-window.md): each
+voltage directory's per-unit `artifacts/` tree is one `artifacts.tar.gz`
+object, and the report is stored beside the voltages as
+`points-and-spans.json`. Restore it by hash into a clean root and replay:
+
+```bash
+m=manifests/artifacts/comparator-offset-cm-band-20261221-609-window.manifest.json
+python3 scripts/check_artifact_manifests.py verify "$m"
+rm -rf sim/.work/609-window && mkdir -p sim/.work/609-window
+klt artifact get "$m" --all -o sim/.work/609-window
+root=sim/.work/609-window/sim/comparator-offset-cm-band/campaigns/20261221-609-window
+python3 sim/run_cm_window.py report --root "$root" | cmp - "$root/points-and-spans.json"
+```
+
+A 2304-unit offset part runs about 40 min on c7i.4xlarge and 58 min on
+m6i.4xlarge, under the fleet's 3600 s whole-job ceiling. Ten parts at once
+fit the shared 224 vCPU budget; a part submitted beyond that waits
+`--wait-for-capacity` and is refused with `batch_no_capacity` if the budget
+stays exhausted. Such a refusal launches nothing and grades nothing, so the
+part can be submitted again under a new attempt.

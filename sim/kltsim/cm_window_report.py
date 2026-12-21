@@ -320,24 +320,37 @@ def _check_worker_models(remote):
         # klt hashes the store's version string or the normalized SOURCES text.
         # A fetched-only client may have no comparable stamp. In that case the
         # worker must still independently identify the executed release.
-        stamp = pdk["stamp_text"]
-        if not isinstance(stamp, str):
-            raise ValueError("missing executed worker PDK release stamp")
-        scheme = pdk["stamp_scheme"]
-        if scheme == "store-version-sha256" and stamp.startswith("store:"):
-            version = stamp.removeprefix("store:")
-        elif scheme == "sources-sha256":
-            version = stamp
+        stamp, scheme = pdk["stamp_text"], pdk["stamp_scheme"]
+        tolerated = ()
+        if stamp is None and scheme is None:
+            # A klt 0.10 runner on a flat-layout install finds neither a
+            # SOURCES file nor a parent store stamp to hash. The executed
+            # tree's own .pdk-store.json is then its release record.
+            install = pdk.get("install")
+            version = install.get("version") if isinstance(install, dict) else None
+            if version not in ("0.3.0", "v0.3.0") or not (
+                isinstance(install.get("sha256"), str)
+                and re.fullmatch(r"[0-9a-fA-F]{64}", install["sha256"])
+            ):
+                raise ValueError("worker PDK install record does not identify SG13G2 0.3.0")
+            tolerated = ("worker_stamp_unavailable",)
         else:
-            raise ValueError("unknown executed worker PDK release stamp")
-        digest = build.sha256_bytes(version.encode())
-        if version not in ("0.3.0", "v0.3.0") or pdk["stamp_sha256"] != digest:
-            raise ValueError("worker PDK release stamp does not identify SG13G2 0.3.0")
+            if not isinstance(stamp, str):
+                raise ValueError("missing executed worker PDK release stamp")
+            if scheme == "store-version-sha256" and stamp.startswith("store:"):
+                version = stamp.removeprefix("store:")
+            elif scheme == "sources-sha256":
+                version = stamp
+            else:
+                raise ValueError("unknown executed worker PDK release stamp")
+            digest = build.sha256_bytes(version.encode())
+            if version not in ("0.3.0", "v0.3.0") or pdk["stamp_sha256"] != digest:
+                raise ValueError("worker PDK release stamp does not identify SG13G2 0.3.0")
+            tolerated = ("scheme_differs", "client_stamp_unavailable")
         comparison = worker["pdk_stamp_comparison"]
         if comparison["status"] != "match" and not (
             comparison["status"] == "not_comparable"
-            and comparison.get("reason")
-            in ("scheme_differs", "client_stamp_unavailable")
+            and comparison.get("reason") in tolerated
         ):
             raise ValueError("conflicting worker PDK stamp comparison")
 

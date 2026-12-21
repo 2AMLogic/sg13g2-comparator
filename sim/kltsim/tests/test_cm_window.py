@@ -1,5 +1,6 @@
 """Contracts of the #609 campaign inputs, offset statistics and span intersection."""
 
+import copy
 import json
 import unittest
 from pathlib import Path
@@ -269,6 +270,21 @@ class PointGates(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, reason):
                 _residue(corner, 575000)
             cards[name]["value"] = old
+        recovery = {
+            "severity": "info",
+            "code": "dc_homotopy_recovery",
+            "recovered_via": "dynamic_gmin_stepping",
+            "message": "DC operating point recovered via dynamic gmin stepping",
+        }
+        # klt 0.10's post-grading homotopy narration is reported with the
+        # graded cell; the measured stimulus, release and gate rules decide.
+        corner["diagnostics"] = [recovery]
+        graded = _residue(corner, 575000)
+        self.assertTrue(graded["numeric_gate"])
+        self.assertEqual(graded["diagnostics"], [recovery])
+        corner["diagnostics"].append({"severity": "info", "code": "batch_job_retry"})
+        with self.assertRaisesRegex(ValueError, "untrusted kickback diagnostic"):
+            _residue(corner, 575000)
 
 
 class ReportReplay(unittest.TestCase):
@@ -369,6 +385,40 @@ class ReportReplay(unittest.TestCase):
             "reason": "client_stamp_unavailable",
         }
         self.assertTrue(check(sources)["numeric_gate"])
+        # A klt 0.10 runner on a flat-layout install: no stamp to hash, and
+        # the executed tree's own store marker is the release record.
+        flat = self.worker()
+        capture = flat["worker_environment"]
+        capture["pdk"].update(
+            stamp_scheme=None, stamp_text=None, stamp_sha256=None,
+            install={"sha256": "8427eaeb" * 8, "version": "0.3.0", "via": None,
+                     "synced": None},
+            store_layout="flat",
+        )
+        capture["pdk_stamp_comparison"] = {
+            "status": "not_comparable",
+            "reason": "worker_stamp_unavailable",
+        }
+        self.assertTrue(check(flat)["numeric_gate"])
+        for path, value in [
+            (("worker_environment", "pdk", "install", "version"), "0.4.0"),
+            (("worker_environment", "pdk", "install", "version"), None),
+            (("worker_environment", "pdk", "install", "sha256"), "8427eaeb"),
+            (("worker_environment", "pdk", "install", "sha256"), None),
+            (("worker_environment", "pdk", "install"), None),
+            (("worker_environment", "pdk_stamp_comparison", "status"), "mismatch"),
+            (("worker_environment", "pdk_stamp_comparison"),
+             {"status": "not_comparable", "reason": "client_stamp_unavailable"}),
+        ]:
+            with self.subTest(path=path, value=value):
+                job = copy.deepcopy(flat)
+                obj = job
+                for key in path[:-1]:
+                    obj = obj[key]
+                obj[path[-1]] = value
+                result = check(job)
+                self.assertFalse(result["numeric_gate"])
+                self.assertNotIn("td_od50_ns", result)
         for path, value in [
             (("runner_models_lib_sha256",), "0" * 64),
             (("runner_models_lib_sha256",), None),
