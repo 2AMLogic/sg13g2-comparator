@@ -297,11 +297,12 @@ fleet job and model identity before grading. Each worker must report the
 pinned `cornerMOSlv.lib` digest and an executed SG13G2 release stamp for
 0.3.0. Replay accepts a klt store or SOURCES stamp containing the release
 version (`0.3.0` or `v0.3.0`) and checks its digest. A klt 0.10 runner on a
-flat-layout install has no such stamp (2AMLogic/klayout-tools#10102); replay
-then takes the executed tree's own `.pdk-store.json` record, reported as
+flat-layout install has no such stamp (2AMLogic/klayout-tools#10102). Replay
+requires `store_layout: flat`, null stamp text, scheme and digest, and an
+explicit `not_comparable` status with reason `worker_stamp_unavailable`.
+It takes the executed tree's own `.pdk-store.json` record, reported as
 `pdk.install`, when its `version` is the release and its `sha256` is a
-64-digit digest, and requires the stamp comparison to say
-`worker_stamp_unavailable`. The model digest check is unchanged and still
+64-digit digest. The model digest check is unchanged and still
 binds the bytes that ran. A worker with neither record, a conflicting
 comparison or any other release leaves the part unqualified. For each
 offset draw and control, replay checks the process seed, mismatch seed and

@@ -38,13 +38,17 @@ fleet admitted them.
 - **Row 1, whole-latch offset.** Populations ran at 144 of 315 cells: all
   45 at 0.575 V and 0.600 V, FF and SF at 0.550 V, FF and FS at 0.625 V,
   TT and FF at 0.650 V. Every one has 256 attempts, 256 usable distinct
-  draws and no exclusion. 143 pass: the family-wise central-bin upper bound
-  on 3σ is below 15 mV, at most 14.264 mV (TT, 1.08 V, 125 °C, 0.575 V),
-  14.418 mV (FF, 1.08 V, 125 °C, 0.600 V) and 14.572 mV (FF, 1.08 V, 125 °C,
-  0.625 V). **One cell fails: FF, 1.08 V, 125 °C at 0.650 V**, with 223 of
-  256 draws inside ±6 mV and an upper bound of **15.034 mV against 15 mV**.
-  The 20 ps maximum step removed the two timestep aborts that left #577's
-  edges one draw short.
+  draws and no exclusion. 143 pass with a family-wise central-bin upper
+  bound on 3σ below 15 mV. **One cell fails at FF, 1.08 V, 125 °C and 0.650 V**,
+  with 223 of 256 draws inside ±6 mV and an upper bound of **15.034 mV
+  against 15 mV**. This campaign used base seed 20261203 and a 20 ps maximum
+  step. The #577 campaigns used seed 20260916 and had two short populations
+  at each edge. The TT population at 0.550 V and the SF population at 0.650 V
+  are still unrun in this series. The earlier
+  [#89 matched-draw experiment](../../sim/comparator-offset-cm-band/campaigns/20261105-58805e2fa-maxstep20p-r2-resume.md)
+  completed both of its original low-edge aborting draws with the 20 ps
+  maximum step and found a maximum offset change of 0.00078 mV over 1,978
+  usable pairs.
 
 **A measured failure.** Under the plan a failing point permanently cuts both
 incident spans, so the 0.625–0.650 V and 0.650–0.675 V spans are cut. The
@@ -52,10 +56,12 @@ failure is marginal by the rule's own grain: one more draw inside the bin
 would have passed (224 gives 14.880 mV), and the same cell passes the #577
 chi-square bounds (12.850 mV per corner, 13.779 mV simultaneous over 45
 corners). The pre-registered family-wise rule is the far more conservative
-one and governs here. Its bound at the hot low-supply corner rises with
-common mode, 14.264, 14.418, 14.572, 14.880 and 15.034 mV from 0.575 V to
-0.650 V, so the pass/fail boundary lies between 0.625 V and 0.650 V. The
-plan's bisection of that boundary at 0.6375 V has not been run.
+one and governs here. The largest passing bounds at the measured voltages,
+all at 1.08 V and 125 °C, were 14.264 mV (FF, 0.550 V), 14.264 mV
+(TT, 0.575 V), 14.418 mV (FF, 0.600 V), 14.572 mV (FF, 0.625 V) and
+14.880 mV (TT, 0.650 V). At FF/1.08 V/125 °C the measured pass/fail
+bracket is 14.572 mV at 0.625 V and 15.034 mV at 0.650 V. The plan's
+bisection at 0.6375 V has not been run.
 
 **An evidence gap.** No span between adjacent voltages is supported. The
 plan accepts a span only when every voltage–temperature rectangle carries a
@@ -101,9 +107,11 @@ is not monotone in voltage (15.57, 9.55 and 15.74 µV at 0.525, 0.550 and
    plan's 12.5 mV and 6.25 mV bisection points, all rows and corners.
 
 Items 2 and 3 complete the vertex table. Item 1 is the condition for any
-continuous row; with the margins above, the vertices from 0.550 V to
-0.625 V would then support a component reaching 0.625 V, which does not
-contain the whole application band.
+continuous row. If the missing cells from 0.550 V to 0.625 V pass and
+sufficient enclosures are derived for the intervening rectangles, a
+supported component could reach 0.625 V. The outstanding bisection and
+enclosures could place its upper endpoint on either side of the 0.630 V
+application edge. All six initial spans remain unresolved.
 
 ## Row 4a, outside the guarantee
 
