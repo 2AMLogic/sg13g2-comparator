@@ -561,7 +561,7 @@ class Loader(unittest.TestCase):
         """The digest follows the buffer read_bytes handed over, not a later look at the disk."""
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / "env.json"
-            path.write_text('{"a": 1}\n')
+            path.write_bytes(b'{"a": 1}\r\n')
             real, reads = Path.read_bytes, []
 
             def read_bytes(self):
@@ -572,14 +572,15 @@ class Loader(unittest.TestCase):
                 doc, digest = mdt.load_hashed(path)
             self.assertEqual(reads, [path])
             self.assertEqual(doc, {"a": 1})
-            self.assertEqual(digest, "sha256:" + hashlib.sha256(b'{"a": 1}\n\n').hexdigest())
+            self.assertEqual(digest, "sha256:" + hashlib.sha256(b'{"a": 1}\r\n\n').hexdigest())
             self.assertEqual(mdt.load(path), doc)
 
     def test_non_finite_and_malformed_documents_are_refused(self):
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / "env.json"
             for text, msg in (('{"a": NaN}', "non-finite JSON constant NaN"), ('{"a": Infinity}', "non-finite JSON"),
-                              ('{"a": -Infinity}', "non-finite JSON"), ('{"a": ', "Expecting")):
+                              ('{"a": -Infinity}', "non-finite JSON"), ('{"a": ', "Expecting"),
+                              ('{\r"a":\r}', "line 3 column 1")):
                 with self.subTest(text=text):
                     path.write_text(text)
                     for load in (mdt.load_hashed, mdt.load):

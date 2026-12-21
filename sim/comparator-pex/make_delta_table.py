@@ -61,6 +61,7 @@ already-prefixed envelope, so the renderer cannot ingest its own output; an enve
 carrying both `delta[]` and `rows[]` is refused as ambiguous evidence.
 """
 import hashlib
+import io
 import itertools
 import json
 import math
@@ -147,7 +148,10 @@ def load_hashed(path):
     reported measurements. Refuses a non-finite constant as load() does; the Row 4a and Row 5b generators read
     their envelope and their schematic port reference through here."""
     data = Path(path).read_bytes()
-    return json.loads(data, parse_constant=reject_constant), "sha256:" + hashlib.sha256(data).hexdigest()
+    # Match Path.read_text()'s encoding and universal newlines while keeping the original bytes for the digest.
+    with io.TextIOWrapper(io.BytesIO(data)) as stream:
+        document = json.load(stream, parse_constant=reject_constant)
+    return document, "sha256:" + hashlib.sha256(data).hexdigest()
 
 
 def decision_validity(rows, phys, got):
