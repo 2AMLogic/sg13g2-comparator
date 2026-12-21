@@ -1,5 +1,10 @@
 # 0036: Input common-mode window — Rows 3a and 4b pass at every cell; Row 1 fails its family-wise bound at 0.650 V and no span is enclosed, so no continuous row is proposed
 
+> **Superseded by [`0037-input-common-mode-window-early-stop.md`](0037-input-common-mode-window-early-stop.md)
+> (2026-12-21).** The plan's enclosure assessment has been applied: no span can be
+> enclosed under the pre-run plan, so the campaign stops early under its own rule.
+> The cell table and margins below are the measured evidence and are kept as history.
+
 - **Status**: proposed, **unratified**. This is the written finding
   [#609](https://github.com/2AMLogic/sg13g2-comparator/issues/609) requires
   when no useful supported component survives. It ratifies nothing, relaxes

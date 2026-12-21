@@ -2,7 +2,9 @@
 
 import copy
 import json
+import sys
 import unittest
+from itertools import product
 from pathlib import Path
 from statistics import NormalDist
 from tempfile import TemporaryDirectory
@@ -14,6 +16,7 @@ from kltsim import (
     cmdecision,
     kickback_init_probe as init,
 )
+from kltsim.benches import PROCESSES, SUPPLIES_V, TEMPERATURES_C
 from kltsim.tests.test_cmdecision import _corner as decision_corner
 
 
@@ -155,6 +158,162 @@ class SpanIntersection(unittest.TestCase):
         self.assertEqual(intersect(points, voltages, [])["components_uv"], [])
 
 
+def passing_points(voltages, value, margin):
+    points = []
+    for uv, p, v, t in product(voltages, PROCESSES, SUPPLIES_V, TEMPERATURES_C):
+        cell = {
+            "numeric_gate": True,
+            "margin_mv": margin,
+            "margin_ns": margin,
+            "margin_uv": margin,
+        }
+        for row, name in (
+            ("offset", "corrected_3sigma_mv"),
+            ("decision", "td_od50_ns"),
+            ("residue", "card_uv"),
+        ):
+            cell[name] = value(uv, t, row)
+        cell["from_samples_uv"] = cell["card_uv"]
+        points.append(
+            {
+                "vcm_uv": uv,
+                "process": p,
+                "supply_v": v,
+                "temperature_c": t,
+                "offset": {**cell, "usable": 256},
+                "decision": dict(cell),
+                "residue": dict(cell),
+            }
+        )
+    return points
+
+
+class SpanFeasibility(unittest.TestCase):
+    voltages = (575000, 600000)
+
+    def rectangle(self, rectangles, row, temp=(27, 125)):
+        return next(
+            r
+            for r in rectangles
+            if (r["process"], r["supply_v"], r["temperature_c"], r["row"])
+            == ("tt", 1.08, list(temp), row)
+        )
+
+    def test_floor_is_half_the_larger_vertex_chord(self):
+        # Decision time rises 0.1 ns across the slab and 0.3 ns across the span.
+        points = passing_points(
+            self.voltages,
+            lambda uv, t, row: (0.3 if t == 125 else 0.2)
+            + 0.3 * (uv - 575000) / 25000,
+            0.9,
+        )
+        r = self.rectangle(replay.feasibility(points, self.voltages), "decision")
+        self.assertEqual(r["status"], "enclosure unavailable")
+        self.assertAlmostEqual(r["change_across_voltage"], 0.3)
+        self.assertAlmostEqual(r["change_across_temperature"], 0.1)
+        self.assertAlmostEqual(r["floor"], 0.15)
+        self.assertAlmostEqual(r["headroom_over_floor"], 6.0)
+        self.assertNotIn("floor_lower_bound_mv", r)
+
+    def test_residue_uses_the_larger_of_card_and_samples(self):
+        def value(uv, t, row):
+            if row == "residue":
+                return 80.0 if uv == 600000 else 20.0
+            return 1.0
+
+        points = passing_points(self.voltages, value, 15.0)
+        for p in points:
+            p["residue"]["from_samples_uv"] = p["residue"]["card_uv"] + 4.0
+        r = self.rectangle(replay.feasibility(points, self.voltages), "residue")
+        self.assertAlmostEqual(r["change_across_voltage"], 60.0)
+        self.assertAlmostEqual(r["floor"], 30.0)
+        self.assertEqual(r["status"], "infeasible for any valid enclosure")
+
+    def test_offset_floor_carries_a_confidence_bound(self):
+        def value(uv, t, row):
+            return 2.3 if (row == "offset" and t == 125) else 1.0
+
+        points = passing_points(self.voltages, value, 0.5)
+        r = self.rectangle(replay.feasibility(points, self.voltages), "offset")
+        self.assertAlmostEqual(r["floor"], 0.65)
+        self.assertEqual(r["status"], "infeasible for any valid enclosure")
+        self.assertEqual(r["floor_confidence"], 0.95)
+        self.assertLessEqual(r["floor_lower_bound_mv"], r["floor"])
+        self.assertFalse(r["infeasible_at_confidence"])
+
+    def test_infeasible_offset_floor_at_confidence(self):
+        cell = replay._offset(offset_population(), 575000, 3)
+        wide = replay._offset(offset_population(scale=2.0), 575000, 3)
+        points = passing_points(self.voltages, lambda uv, t, row: 1.0, 3.0)
+        for p in points:
+            measured = wide if p["temperature_c"] == 125 else cell
+            p["offset"].update(measured)
+            p["offset"].update(numeric_gate=True, margin_mv=0.05)
+        r = self.rectangle(replay.feasibility(points, self.voltages), "offset")
+        self.assertEqual(r["status"], "infeasible for any valid enclosure")
+        self.assertGreater(r["floor_lower_bound_mv"], r["min_headroom"])
+        self.assertTrue(r["infeasible_at_confidence"])
+
+    def test_vertex_gap_and_secant_hypothetical(self):
+        points = passing_points(self.voltages, lambda uv, t, row: 1.0, 1.0)
+        rectangles = replay.feasibility(points, self.voltages)
+        self.assertEqual(len(rectangles), 90)
+        self.assertTrue(all(r["status"] == "enclosure unavailable" for r in rectangles))
+        bounds = replay.hypothetical_enclosures(points, self.voltages)
+        self.assertEqual(len(bounds), 90)
+        self.assertEqual(
+            replay.intersect(points, self.voltages, bounds)["components_uv"], [[575000, 600000]]
+        )
+        scaled = replay.hypothetical_enclosures(points, self.voltages, scale=3.0)
+        self.assertEqual(
+            replay.intersect(points, self.voltages, scaled)["components_uv"], [[575000, 600000]]
+        )
+        with self.assertRaises(ValueError):
+            replay.hypothetical_enclosures(points, self.voltages, scale=0.5)
+        points.remove(next(p for p in points if p["vcm_uv"] == 600000 and p["process"] == "ff"))
+        rectangles = replay.feasibility(points, self.voltages)
+        cut = [r for r in rectangles if r["status"].startswith("vertex")]
+        self.assertEqual(len(cut), 3)
+        self.assertTrue(
+            all(
+                r["process"] == "ff"
+                and r["supply_v"] == 1.08
+                and r["temperature_c"] == [-40, 27]
+                for r in cut
+            )
+        )
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            replay.feasibility(points + [points[0]], self.voltages)
+
+    def test_assess_subcommand_reads_a_stored_report(self):
+        import contextlib
+        import io
+
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+        import run_cm_window
+
+        points = passing_points(self.voltages, lambda uv, t, row: 1.0, 1.0)
+        with TemporaryDirectory() as tmp:
+            stored = Path(tmp) / "points-and-spans.json"
+            stored.write_text(json.dumps({"points": points}))
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                code = run_cm_window.main(
+                    ["assess", "--report", str(stored), "--hypothetical", "1"]
+                )
+            self.assertEqual(code, 0)
+            result = json.loads(out.getvalue())
+            self.assertEqual(len(result["rectangles"]), 90)
+            self.assertEqual(
+                result["hypothetical"]["components_uv"], [[575000, 600000]]
+            )
+            with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(
+                io.StringIO()
+            ):
+                with self.assertRaises(SystemExit):
+                    run_cm_window.main(["assess", "--report", str(Path(tmp) / "absent")])
+
+
 def offset_draw(i, corner_index, n_low, section="mos_ss_mismatch", temp=-40):
     levels = [0] * n_low + [1] * (33 - n_low)
     values = {
@@ -178,12 +337,12 @@ def offset_draw(i, corner_index, n_low, section="mos_ss_mismatch", temp=-40):
     }
 
 
-def offset_population(corner_index=3, temp=-40):
+def offset_population(corner_index=3, temp=-40, scale=1.0):
     return [
         offset_draw(
             i,
             corner_index,
-            round(16.5 + NormalDist().inv_cdf((i + 0.5) / 256)),
+            round(16.5 + scale * NormalDist().inv_cdf((i + 0.5) / 256)),
             temp=temp,
         )
         for i in range(256)

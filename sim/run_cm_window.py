@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage inputs and submit a selected part of the #609 common-mode campaign."""
+"""Stage, submit and grade the #609 common-mode campaign, and assess span feasibility."""
 
 import argparse
 import json
@@ -58,7 +58,37 @@ def main(argv=None):
     report.add_argument(
         "--enclosures", type=Path, help="reviewed span bounds, see the campaign plan"
     )
+    assess = actions.add_parser(
+        "assess",
+        help="per-rectangle headroom and least excursion, from a stored report",
+    )
+    assess.add_argument("--report", type=Path, required=True, help="output of `report`")
+    assess.add_argument(
+        "--hypothetical",
+        type=float,
+        metavar="SCALE",
+        help="also intersect with vertex-secant bounds times SCALE (not plan-compliant)",
+    )
     args = parser.parse_args(argv)
+    if args.action == "assess":
+        try:
+            stored = json.loads(args.report.read_bytes())
+            voltages = sorted({p["vcm_uv"] for p in stored["points"]})
+            rectangles = cm_window_report.feasibility(stored["points"], voltages)
+            result = {"rectangles": rectangles}
+            if args.hypothetical is not None:
+                bounds = cm_window_report.hypothetical_enclosures(
+                    stored["points"], voltages, args.hypothetical
+                )
+                result["hypothetical"] = {
+                    "scale": args.hypothetical,
+                    "source": cm_window_report.HYPOTHETICAL_SOURCE,
+                    **cm_window_report.intersect(stored["points"], voltages, bounds),
+                }
+        except (ValueError, KeyError, OSError, TypeError) as exc:
+            parser.exit(1, f"window-assess: {exc}\n")
+        print(json.dumps(result, indent=2, allow_nan=False))
+        return 0
     root = args.root.resolve()
     if args.action == "report":
         if not root.is_dir():

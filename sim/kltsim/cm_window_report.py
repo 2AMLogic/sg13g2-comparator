@@ -25,6 +25,8 @@ from .benches import PROCESSES, SUPPLIES_V, TEMPERATURES_C
 
 # Bonferroni includes all predeclared adaptive voltage and temperature vertices.
 FAMILY_SIZE = len(window.LATTICE_UV) * len(PROCESSES) * len(SUPPLIES_V) * 5
+OFFSET_STEP_MV = 3.0
+OFFSET_QUANTIZATION_MV2 = OFFSET_STEP_MV**2 / 12.0
 
 
 @lru_cache(maxsize=1024)
@@ -157,8 +159,8 @@ def _offset(corners, uv, corner_index):
     result = {"attempted": len(corners), "usable": len(good), "excluded": excluded}
     if len(good) < 2 or len(set(good)) == 1:
         return {**result, "problem": "insufficient usable spread"}
-    per_cell = edge_offset.corrected_3sigma_bounds(good, 3.0, 0.05)
-    old_family = edge_offset.corrected_3sigma_bounds(good, 3.0, 0.05 / 45)
+    per_cell = edge_offset.corrected_3sigma_bounds(good, OFFSET_STEP_MV, 0.05)
+    old_family = edge_offset.corrected_3sigma_bounds(good, OFFSET_STEP_MV, 0.05 / 45)
     certain = sum(abs(m) + 1.5 <= 6 for m in good)
     # Compare the grouped CDF at each actual staircase boundary. Missing
     # observations can fall on either side. DKW supplies a simultaneous band
@@ -629,3 +631,150 @@ def report(root, enclosures):
         "and validity bounds cited in enclosures and the latent-offset model.",
         **intersect(points, voltages, enclosures),
     }
+
+
+HYPOTHETICAL_SOURCE = "hypothetical vertex secants; the plan forbids these as enclosures"
+
+
+def _response(row, cell):
+    """The quantity a span enclosure bounds, in the row's units."""
+    if "problem" in cell:
+        return None
+    if row == "residue":
+        return max(cell["card_uv"], cell["from_samples_uv"])
+    return cell["corrected_3sigma_mv" if row == "offset" else "td_od50_ns"]
+
+
+def offset_scale_bound(cell, alpha):
+    """A one-sided chi-square bound on a graded offset cell's population 3sigma,
+    rebuilt from its stored summary: upper below alpha 0.5, lower above."""
+    n = cell["usable"]
+    s2 = ((cell["corrected_3sigma_mv"] / 3) ** 2 + OFFSET_QUANTIZATION_MV2) * n / (n - 1)
+    sigma2 = (n - 1) * s2 / edge_offset.chi2_quantile(alpha, n - 1)
+    return 3 * math.sqrt(max(sigma2 - OFFSET_QUANTIZATION_MV2, 0.0))
+
+
+def _chords(values):
+    """Largest absolute vertex-to-vertex change across voltage, then across
+    temperature, for vertices ordered (a,c), (a,d), (b,c), (b,d)."""
+    ac, ad, bc, bd = values
+    return max(abs(bc - ac), abs(bd - ad)), max(abs(ad - ac), abs(bd - bc))
+
+
+def _chord_floor(upper, lower, i, j):
+    """Least value of |y_j - y_i| consistent with the two vertices' bounds."""
+    return max(0.0, lower[j] - upper[i], lower[i] - upper[j])
+
+
+def _passing_rectangles(points, voltages):
+    by_key = {}
+    for point in points:
+        key = tuple(point[k] for k in ("vcm_uv", "process", "supply_v", "temperature_c"))
+        if key in by_key:
+            raise ValueError(f"duplicate point {key}")
+        by_key[key] = point
+    for a, b in zip(voltages, voltages[1:]):
+        temps = sorted(set(TEMPERATURES_C) | {k[3] for k in by_key if k[0] in (a, b)})
+        for p, v, (c, d), row in product(
+            PROCESSES, SUPPLIES_V, zip(temps, temps[1:]), MARGINS
+        ):
+            cells = [
+                by_key.get((uv, p, v, t), {}).get(row, {})
+                for uv, t in product((a, b), (c, d))
+            ]
+            cell = {
+                "vcm_uv": [a, b],
+                "process": p,
+                "supply_v": v,
+                "temperature_c": [c, d],
+                "row": row,
+            }
+            if any(not x.get("numeric_gate") or x.get("problem") for x in cells):
+                yield cell, None
+            else:
+                yield cell, cells
+
+
+def feasibility(points, voltages, alpha=0.05 / 8):
+    """Per rectangle, the four-vertex headroom and the least excursion any
+    valid enclosure could claim.
+
+    The plan accepts a rectangle when H > Lv*dV/2 + Lt*dT/2 + E. A valid Lv is
+    at least the response's true voltage chord over dV, and that chord is at
+    least the observed chord less twice the error allowance; likewise Lt. Over
+    every E >= 0 no valid enclosure claims less than half the larger axis
+    chord, whatever its derivation. The offset response is a population scale
+    known only through its draws, so that row also bounds each chord by
+    one-sided chi-square limits at ``alpha`` per vertex: ``floor_lower_bound_mv``
+    holds with confidence at least ``1 - 8*alpha``. A floor at or above H is
+    infeasible for every valid enclosure, and no finer voltage grid changes
+    that; only the plan's single temperature split can.
+    """
+    rectangles = []
+    for cell, cells in _passing_rectangles(points, voltages):
+        if cells is None:
+            rectangles.append(
+                {**cell, "status": "vertex missing, rejected or outside limit"}
+            )
+            continue
+        headroom = min(x[MARGINS[cell["row"]]] for x in cells)
+        change_v, change_t = _chords([_response(cell["row"], x) for x in cells])
+        floor = max(change_v, change_t) / 2
+        entry = {
+            **cell,
+            "min_headroom": headroom,
+            "change_across_voltage": change_v,
+            "change_across_temperature": change_t,
+            "floor": floor,
+            "headroom_over_floor": None if floor == 0 else headroom / floor,
+            "status": (
+                "infeasible for any valid enclosure"
+                if headroom <= floor
+                else "enclosure unavailable"
+            ),
+        }
+        if cell["row"] == "offset":
+            upper = [offset_scale_bound(x, alpha) for x in cells]
+            lower = [offset_scale_bound(x, 1 - alpha) for x in cells]
+            floor_lb = max(
+                _chord_floor(upper, lower, 0, 2),
+                _chord_floor(upper, lower, 1, 3),
+                _chord_floor(upper, lower, 0, 1),
+                _chord_floor(upper, lower, 2, 3),
+            ) / 2
+            entry.update(
+                floor_lower_bound_mv=floor_lb,
+                floor_confidence=1 - 8 * alpha,
+                infeasible_at_confidence=headroom <= floor_lb,
+            )
+        rectangles.append(entry)
+    return rectangles
+
+
+def hypothetical_enclosures(points, voltages, scale=1.0, error=0.0):
+    """Enclosure entries equal to each rectangle's observed vertex secants
+    times ``scale``. The plan rejects a largest observed secant as a bound;
+    these only measure the slack a revised rule would have."""
+    if not math.isfinite(scale) or scale < 1:
+        raise ValueError("a secant-derived bound needs a finite scale of at least 1")
+    entries = []
+    for cell, cells in _passing_rectangles(points, voltages):
+        if cells is None:
+            continue
+        change_v, change_t = _chords([_response(cell["row"], x) for x in cells])
+        (a, b), (c, d) = cell["vcm_uv"], cell["temperature_c"]
+        entries.append(
+            {
+                "vcm_uv": [a, b],
+                "temperature_c": [c, d],
+                "process": cell["process"],
+                "supply_v": cell["supply_v"],
+                "row": cell["row"],
+                "per_volt": change_v * scale * 1e6 / (b - a),
+                "per_degree": change_t * scale / (d - c),
+                "error": error,
+                "source": HYPOTHETICAL_SOURCE,
+                "source_sha256": "0" * 64,
+            }
+        )
+    return entries
