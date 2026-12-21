@@ -370,12 +370,14 @@ PWell and 0.03 um in NWell), which the 0.9.2 report did not list, and a rule
 that is not listed is not thereby checked): Gat.c endcap,
 Cnt.e/Cnt.f, latch-up tap distance, density and seal ring are **not checked**
 by this evidence (see `layout/README.md`, "What this layout is, and is not").
-`provenance.klayout_version_mismatch` is `true` in all three layout reports:
-klt 0.10.0 was tested against KLayout 0.30.13 and this repo keeps
-`klayout_version` 0.30.12, the engine the 0.9.2 reports were made with; klt's
-own warning scopes the difference to report counts and, for an extraction,
-device parameters and parasitic R/C, "with the verdict itself unaffected",
-and the extracted netlist is byte-identical across the move (item 4).
+
+klt 0.10.0 was tested with KLayout 0.30.13. All three committed layout
+reports record `provenance.klayout_version` as `0.30.12`, the repo pin.
+The DRC and LVS reports set `provenance.klayout_version_mismatch` to `true`.
+`klt erc` omits that flag, so the ERC report does not disclose the mismatch.
+klt's warning covers DRC/LVS report counts and, for an extraction, device
+parameters and parasitic R/C, "with the verdict itself unaffected". The
+extracted netlist is byte-identical across the pin change (item 4).
 Also, `layout/comparator/drc_report.json` records its input as the
 repo-relative `layout/comparator/comparator.gds` (run from the repo root); the
 pinned build does not embed a host-absolute path
