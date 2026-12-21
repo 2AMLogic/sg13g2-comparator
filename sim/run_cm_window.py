@@ -11,8 +11,8 @@ from kltsim import (
     cm_window,
     cm_window_report,
     cmdecision,
-    edge_offset,
     kickback_cmband,
+    staged_run,
 )
 from kltsim.benches import OFFSET_MC
 from run_kickback_cm_band import _graded_attempts
@@ -124,7 +124,7 @@ def main(argv=None):
     out = root / cm_window.condition(args.uv).name / stratum
     request = out / f"{args.part}.request.json"
     try:
-        with edge_offset._claim_part(request):
+        with staged_run.claim_part(request):
             if (out / f"{args.part}.invocation.json").exists() or _graded_attempts(
                 out, args.part
             ):
@@ -140,7 +140,7 @@ def main(argv=None):
                 backend="batch",
                 extra={"issue": 609, "vcm_uv": args.uv, "stratum": stratum},
             )
-    except edge_offset.EdgeError as exc:
+    except staged_run.StagedRunError as exc:
         parser.exit(1, f"window-run: {exc}\n")
 
 

@@ -52,10 +52,8 @@ import concurrent.futures
 import json
 import math
 import os
-import re
 import statistics
 import sys
-import time
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -64,6 +62,7 @@ from . import build as build_mod
 from . import cmband
 from . import declared_n
 from . import grade
+from . import staged_run
 from . import yield_reports
 
 ISSUE = 577
@@ -78,11 +77,6 @@ TARGET_3SIGMA_MV = 15.0
 #: the 45 corners of one edge (Bonferroni).
 CONFIDENCE = 0.95
 GRID_POINTS = 45
-#: Retry a part the fleet refuses for capacity (never for any other failure).
-CAPACITY_RETRY_WAIT_S = 300
-CAPACITY_RETRIES = 6
-_REFUSALS = ("batch_no_capacity", "batch_concurrency_cap",
-             "exceeds BATCH_MAX_CONCURRENT_INSTANCES")
 
 EDGE_NAMES = ("vcm-m050", "vcm-p050")
 CONDITIONS = tuple(cmband.condition(name) for name in EDGE_NAMES)
@@ -267,38 +261,32 @@ def _read_pair(out_dir: Path, tag: str, cond: cmband.Condition,
     return env
 
 
-def _pair(out_dir: Path, tag: str, suffix: str = "") -> tuple[Path, Path]:
-    return (out_dir / f"{tag}.envelope{suffix}.json", out_dir / f"{tag}.invocation{suffix}.json")
-
-
 def _check_campaign(out_dir: Path, cond: cmband.Condition, tags: list[str]) -> None:
     _check_inputs(out_dir, cond, tags)
     for tag in tags:
-        _read_pair(out_dir, tag, cond, *_pair(out_dir, tag))
+        _read_pair(out_dir, tag, cond, *staged_run.pair(out_dir, tag))
 
 
 @contextmanager
-def _claim_part(request: Path):
-    """Serialize submission and resume of this part without changing staged files."""
-    import fcntl  # advisory lock on the fleet submission host
-
-    with request.open("rb") as handle:
-        try:
-            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError as exc:
-            raise EdgeError(f"{request.name}: another submission is in progress") from exc
+def _edge_errors():
+    """Report ``staged_run``'s refusals as this module's ``EdgeError``, the one
+    error the edge verbs of ``sim/run_offset_cm_band.py`` catch."""
+    try:
         yield
+    except staged_run.StagedRunError as exc:
+        raise EdgeError(str(exc)) from exc
 
 
 def run_smoke(out_dir: Path, cond: cmband.Condition, args) -> int:
-    """Submit the staged preflight to the batch fleet (append-only)."""
+    """Submit the staged preflight to the batch fleet (append-only): one
+    attempt under the part lock, with no capacity retry."""
     from . import cli as kcli
 
     staged = [tag for tag in part_tags() if (out_dir / f"{tag}.request.json").exists()]
     if staged or (out_dir / "offset_mc.body.spice").exists():
         _check_inputs(out_dir, cond, staged)
     smoke_dir = out_dir / "smoke"
-    pair = _pair(smoke_dir, SMOKE_TAG)
+    pair = staged_run.pair(smoke_dir, SMOKE_TAG)
     if any(os.path.lexists(p) for p in pair):
         _check_campaign(smoke_dir, cond, [SMOKE_TAG])
         print(f"{SMOKE_TAG}: verified existing envelope", file=sys.stderr)
@@ -308,8 +296,9 @@ def run_smoke(out_dir: Path, cond: cmband.Condition, args) -> int:
     if code:
         return code
     request = smoke_dir / f"{SMOKE_TAG}.request.json"
-    with _claim_part(request):
-        return kcli_submit(request, smoke_dir, SMOKE_TAG, args, cond)
+    with _edge_errors():
+        with staged_run.claim_part(request):
+            return staged_run.submit(request, smoke_dir, SMOKE_TAG, args, edge_extra(cond))
 
 
 def staged_campaign(root: Path | None, campaign_id: str) -> Path:
@@ -324,120 +313,6 @@ def staged_campaign(root: Path | None, campaign_id: str) -> Path:
     return root / campaign_id
 
 
-def _refused_for_capacity(out_dir: Path, tag: str) -> bool:
-    path = out_dir / "attempts.jsonl"
-    if not path.is_file():
-        return False
-    mine = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()
-            if line.strip() and json.loads(line).get("tag") == tag]
-    if not mine:
-        return False
-    tail = mine[-1].get("stderr_tail") or ""
-    return any(token in tail for token in _REFUSALS)
-
-
-def submit_part(request: Path, out_dir: Path, tag: str, args, cond: cmband.Condition) -> int:
-    """Submit one part to the batch fleet and wait for its envelope.
-
-    The capacity wait goes to ``klt sim`` on every attempt (host rule); a
-    refusal for fleet CAPACITY alone is retried after a pause, up to
-    ``CAPACITY_RETRIES`` times -- any other failure is reported, never run
-    locally and never retried."""
-    for attempt in range(CAPACITY_RETRIES + 1):
-        with _claim_part(request):
-            code = kcli_submit(request, out_dir, tag, args, cond)
-        if code == 0:
-            return 0
-        if attempt < CAPACITY_RETRIES and _refused_for_capacity(out_dir, tag):
-            print(f"{tag}: fleet at capacity; retry {attempt + 1}/{CAPACITY_RETRIES} "
-                  f"in {CAPACITY_RETRY_WAIT_S}s", flush=True)
-            time.sleep(CAPACITY_RETRY_WAIT_S)
-            continue
-        return code
-    return 1
-
-
-def kcli_submit(request: Path, out_dir: Path, tag: str, args, cond: cmband.Condition) -> int:
-    from . import cli as kcli
-
-    # Recheck inside the part lock in case another run interrupted or completed
-    # after this run preflighted its selected parts.
-    if any(os.path.lexists(p) for p in _pair(out_dir, tag)):
-        raise EdgeError(f"{tag}: evidence already exists")
-    if any(out_dir.glob(f"{tag}.*.interrupted-*.json")):
-        raise EdgeError(f"{tag}: interrupted evidence exists; use --resume-job")
-    return kcli._submit(request, out_dir, tag, args, extra=edge_extra(cond), backend="batch")
-
-
-INTERRUPTED = "batch_job_interrupted"
-
-
-def wholly_interrupted(envelope: dict) -> bool:
-    """True when every unit of ``envelope`` is a batch-job interruption (Spot
-    reclaimed, never re-launched) -- a fleet event with no measurement in it."""
-    corners = envelope.get("corners") or []
-    return bool(corners) and all(
-        c.get("status") == "error"
-        and any(d.get("code") == INTERRUPTED for d in c.get("diagnostics") or [])
-        for c in corners)
-
-
-def _archive_pair(live: tuple[Path, Path], archive: tuple[Path, Path]) -> None:
-    """Reserve both archive names exclusively before removing either original."""
-    linked = []
-    removed = []
-    try:
-        for src, dst in zip(live, archive):
-            os.link(src, dst)
-            linked.append(dst)
-        for src, dst in zip(live, archive):
-            src.unlink()
-            removed.append((src, dst))
-    except OSError:
-        for src, dst in removed:
-            os.link(dst, src)
-        for dst in linked:
-            dst.unlink()
-        raise
-
-
-def resume_part(request: Path, out_dir: Path, tag: str, args, cond: cmband.Condition,
-                job_id: str) -> int:
-    """Recover a part whose fleet job was Spot-reclaimed.
-
-    The existing envelope must be wholly interrupted (above); it and its
-    invocation are kept beside the attempt log under ``.interrupted-<job>``,
-    then the SAME request is re-run into the same ``-o`` with ``--resume``
-    (klt's own recovery, named in the diagnostic) and its envelope recorded
-    with the resumed job id. Nothing is re-run for any other failure."""
-    from . import cli as kcli
-
-    if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]*", job_id):
-        raise EdgeError("invalid interrupted job ID")
-    live = _pair(out_dir, tag)
-    archive = _pair(out_dir, tag, f".interrupted-{job_id}")
-    with _claim_part(request):
-        have_live = any(os.path.lexists(p) for p in live)
-        if have_live and any(os.path.lexists(p) for p in archive):
-            raise EdgeError(f"refusing to resume {tag}: archive destination already exists")
-        env = _read_pair(out_dir, tag, cond, *(live if have_live else archive))
-        remote = env.get("environment", {}).get("remote")
-        if (not isinstance(remote, dict) or remote.get("job_id") != job_id
-                or not wholly_interrupted(env)):
-            raise EdgeError(f"{tag}: expected a wholly interrupted envelope for job {job_id}")
-        if have_live:
-            _archive_pair(live, archive)
-        try:
-            return kcli._submit(request, out_dir, tag, args, backend="batch",
-                                extra={**edge_extra(cond), "resumed_from_job": job_id}, resume=True)
-        except BaseException:
-            # Only this submit could have created either live file under the lock.
-            # Keep the verified archive as the retry source if a write failed.
-            for path in live:
-                path.unlink(missing_ok=True)
-            raise
-
-
 def run_edge(out_dir: Path, cond: cmband.Condition, args, *, parallel: int = 5,
              skip_existing: bool = False, resume_job: str | None = None) -> int:
     """Submit every selected part, in parallel (one fleet job each).
@@ -445,7 +320,7 @@ def run_edge(out_dir: Path, cond: cmband.Condition, args, *, parallel: int = 5,
     Parts run concurrently on purpose: each N = 200 part is ~35 minutes of
     fleet wall clock and the five parts of an edge are independent jobs.
     ``resume_job`` recovers ONE selected part from that interrupted job
-    (:func:`resume_part`) instead of submitting it anew."""
+    (``staged_run.resume_part``) instead of submitting it anew."""
     selected = list(part_tags())
     if getattr(args, "part", None):
         wanted = set(args.part)
@@ -455,17 +330,20 @@ def run_edge(out_dir: Path, cond: cmband.Condition, args, *, parallel: int = 5,
         selected = [t for t in selected if t in wanted]
     _check_inputs(out_dir, cond, selected)
     smoke_dir = out_dir / "smoke"
-    if any(os.path.lexists(p) for p in _pair(smoke_dir, SMOKE_TAG)):
+    if any(os.path.lexists(p) for p in staged_run.pair(smoke_dir, SMOKE_TAG)):
         _check_campaign(smoke_dir, cond, [SMOKE_TAG])
     if resume_job is not None:
         if len(selected) != 1:
             raise EdgeError("--resume-job recovers exactly one --part")
         tag = selected[0]
         request = out_dir / f"{tag}.request.json"
-        return resume_part(request, out_dir, tag, args, cond, resume_job)
+        with _edge_errors():
+            return staged_run.resume_part(
+                request, out_dir, tag, args, edge_extra(cond), resume_job,
+                lambda env_path, inv_path: _read_pair(out_dir, tag, cond, env_path, inv_path))
     todo = []
     for tag in selected:
-        pair = _pair(out_dir, tag)
+        pair = staged_run.pair(out_dir, tag)
         if any(os.path.lexists(p) for p in pair):
             if not skip_existing:
                 raise EdgeError(f"{tag}.envelope.json exists -- campaign evidence is "
@@ -480,12 +358,15 @@ def run_edge(out_dir: Path, cond: cmband.Condition, args, *, parallel: int = 5,
         todo.append((tag, request))
     if not todo:
         return 0
-    if len(todo) == 1 or parallel <= 1:
-        codes = [submit_part(request, out_dir, tag, args, cond) for tag, request in todo]
-    else:
-        with concurrent.futures.ThreadPoolExecutor(max_workers=min(parallel, len(todo))) as pool:
-            codes = list(pool.map(
-                lambda item: submit_part(item[1], out_dir, item[0], args, cond), todo))
+    with _edge_errors():
+        if len(todo) == 1 or parallel <= 1:
+            codes = [staged_run.submit_part(request, out_dir, tag, args, edge_extra(cond))
+                     for tag, request in todo]
+        else:
+            with concurrent.futures.ThreadPoolExecutor(max_workers=min(parallel, len(todo))) as pool:
+                codes = list(pool.map(
+                    lambda item: staged_run.submit_part(item[1], out_dir, item[0], args,
+                                                        edge_extra(cond)), todo))
     return max(codes)
 
 
