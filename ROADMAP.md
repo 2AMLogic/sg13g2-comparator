@@ -40,8 +40,7 @@ pinned release `klt 0.9.2` ([`manifests/klt-pin.json`](manifests/klt-pin.json)):
 The spec is ratified ([DR-0002](spec/decision-records/0002-target-spec-ratification.md));
 ratified is not met. Items 5 and 8 cannot turn `met` by adding evidence: the
 committed design misses two Targets, so only a design change or a new decision
-record moves them. Three threads of work have each ended in a written finding
-that waits on a decision.
+record moves them.
 
 **Schematic, two Targets missed.** Offset 3 sigma, decision time, metastability
 and kickback residue are met at 45/45 points; Stretch bounds are missed for
@@ -51,17 +50,20 @@ offset, decision time at `ss`, and power (README spec table).
   12 µm input pair. The sizing study (#92, closed) found an 8 µm / 0.34 µm pair
   that closes it. The decision-qualified re-measurement (#634,
   [`20261207-issue634-comparison.md`](sim/klt-corner-verification/campaigns/20261207-issue634-comparison.md))
-  reads 15.64 to 21.20 fC/side on the 8 µm pair, met at 45/45. Its N = 200
+  gives a worst-side charge of 21.20 fC/side on the 8 µm pair, met at 45/45. Its N = 200
   offset population grades Row 1 INCOMPLETE at 44/45 valid points (one corner
   has 199 usable draws), worst valid 3 sigma 13.369 mV against 15 mV. The
-  adoption record, DR-0033, is a draft on PR #490 and is not ratified.
+  earlier Row 2 study measured 1.338 mV rms on the 8 µm pair. The operator authorized
+  the kickback and offset campaigns and kept the adoption record, DR-0033,
+  open and unmerged. [Operator ruling on PR #490](https://github.com/2AMLogic/sg13g2-comparator/pull/490#issuecomment-7464948043)
 - *Row 2, noise:* grid mean 1.305 mV rms against 1.0 mV on the compliance
   path. The Phase 1 and Phase 2 studies (#477, #479, #497, #498) end in
   [DR-0034](spec/decision-records/0034-row2-noise-design-direction.md):
-  **no measured candidate closes Row 2.** It proposes keeping DR-0001, not
-  adopting integration-node capacitance at 1, 2 or 4 fF, and carrying Row 2
-  forward on the load-width / bias axis from `w10` (1.04143 mV, still a FAIL).
-  The record is on `main` and its status line reads "proposed, unratified".
+  **no measured candidate closes Row 2.** On 2026-11-30 the operator ratified
+  the direction at `72f2bb1dd` and PR #570 merged at that head. Keep the
+  DR-0001 topology and investigate load width and bias starting from `w10`.
+  Its 1.04143 mV rms still exceeds the Target. The decision adopted no new sizing.
+  [Operator ratification](https://github.com/2AMLogic/sg13g2-comparator/pull/570#issuecomment-7290670489) · [Merged PR #570](https://github.com/2AMLogic/sg13g2-comparator/pull/570)
 
 **Post-layout, Row 3 missed** ([`sim/comparator-pex/`](sim/comparator-pex/README.md),
 reports dated 2026-12-06). On the extracted netlist: decision time at 50 mV is
@@ -99,17 +101,23 @@ and waiting").
    is stored. Done when PR #554 carries the verified summary and manifest and
    merges. Its original consumer, PR #166, is closed; #556 names #609, now
    also closed, as the consumer.
-2. **Finish the DR-0033 draft for the operator** (#476, PR #490). The
-   pre-adoption campaigns the EE key asked for are merged (#634, PR #638).
-   Done when the draft cites them and the review's requested changes are
-   answered. The PR stays open and unmerged until the operator rules.
+2. **Prepare DR-0033 for another EE and market review** (#476, PR #490).
+   Cite the completed #634 measurements (PR #638) and correct the GF180
+   comparison to a **24.38% increase in positive pin excursion**. The
+   auto-selected disposition on #490 calls for a pair sizing or bias that
+   meets the 1.0 mV rms grid-mean noise Target and keeps kickback at or below
+   25 fC/side at all 45 corners. If none fits the cell area, return the
+   measured trade-off for a decision. Request both keys again with that
+   evidence. Adoption still requires an operator ruling.
+   [Disposition on PR #490](https://github.com/2AMLogic/sg13g2-comparator/pull/490#issuecomment-7475104404)
 
 ## Next
 
-- **Publish the four separate decision blocks on #61** that the 2026-12-21
-  operator ruling asks Curator for, each citing PR #643's attribution record:
-  the small-overdrive behaviour of the extracted latch, `monte_carlo.seed_scope`,
-  DR-0002 Row 4 relax-or-redesign, and the remaining held item.
+- **Publish four separate, ranked decision blocks on #61.** Curator should
+  cover the small-overdrive behaviour of the extracted latch,
+  `monte_carlo.seed_scope`, DR-0002 Row 4 relax-or-redesign, and whether
+  Row 5 gets an average-power Target. Each block should cite PR #643's
+  attribution record. [Issue #61](https://github.com/2AMLogic/sg13g2-comparator/issues/61) · [December 21 ruling](https://github.com/2AMLogic/sg13g2-comparator/issues/61#issuecomment-7900703464)
 - **Implement the adopted Row 4a sizing** (#481): schematic, layout, DRC, LVS,
   ERC, extraction, a fresh 45-point campaign, N = 200 offset, characterization
   report and one coherent manifest update. Only if a merged decision record
@@ -123,14 +131,16 @@ and waiting").
 
 - **Further in-topology Row 2 work from `w10`**, per DR-0034's open items:
   timing grade for load widths between 10 and 12 µm, a grid-mean uncertainty
-  statement for `w10`, own-density characterization if its question 4 is
-  accepted. No issue yet.
+  statement for `w10`, and per-corner characterization at the candidate's
+  own noise density alongside the fixed-injection compliance grade. No issue yet.
+  [EE review of DR-0034, question 4](https://github.com/2AMLogic/sg13g2-comparator/pull/570#issuecomment-7201565015)
 - **A bounded study of a topology alternative** (double-tail latch, or a
   static preamp). DR-0034 places it after in-topology work fails to show Row 2
   compliance; neither alternative has been simulated here.
-- **A Target for average power.** Only a Stretch exists and it is missed, on
-  the schematic and on the extracted netlist. The Pareto basis from #80 picks
-  no bound, and DR-0003 says the best bias point depends on the final geometry.
+- **Average power (Row 5).** #61 leaves it to the operator to decide whether
+  to set a Target. The schematic and extracted netlist both miss the existing
+  Stretch. The Pareto basis from #80 picks no bound, and DR-0003 says the
+  best bias point depends on the final geometry.
 
 ## Blocked and waiting
 
@@ -143,7 +153,9 @@ and waiting").
 - **#481** is blocked by #476: it needs a merged record authorizing adoption.
   A draft PR, a closed #476 or a decision to defer is not enough.
 - **#3 (tracker)** rests until every unmet T1 item's child closes.
-- **Items 5 and 8** wait on the Row 4a and Row 2 decisions below.
+- **Items 5 and 8** still lack a design that meets both the Row 4a kickback
+  and Row 2 noise Targets. DR-0034 sets the Row 2 investigation direction.
+  Row 4a adoption remains open on #490.
 - **PR #554** is labelled `loom:blocked`; its fleet run (#556) has since landed.
 - **#529** carries `loom:operator`: the stored memory-series envelopes can only
   be fetched from a host on the artifact-broker roster.
@@ -158,15 +170,15 @@ and waiting").
 - A hand-maintained T1 checklist; the manifest and frozen report replace it (#37).
 - New evidence-size exception records; DR-0005 to DR-0032 are retired and the
   checker rejects a new one ([`spec/README.md`](spec/README.md)).
-- Integration-node capacitance at 1, 2 or 4 fF per side (eliminated at the
-  screen, DR-0034; proposed, covers only those three settings).
+- Integration-node capacitance at 1, 2 or 4 fF per side. DR-0034 closes
+  those three settings on the screening results.
 - Removing the `_spec_meas` helper as its own change (#308, closed not planned).
 - Running multi-corner grids locally in place of batch (#61, #481).
 
 ## Open direction questions
 
-1. Row 4a: does the comparator adopt the 8 µm / 0.34 µm input pair at 20 µA now, for kickback alone (DR-0033 draft, PR #490), or keep the 12 µm pair until the Row 2 noise direction is settled?
-2. Row 2: DR-0034 is on `main` reading "proposed, unratified", and no measured candidate meets the 1.0 mV Target. Is its direction (keep DR-0001, continue on the load-width / bias axis from `w10`) in force, and if so is the next step more in-topology work, a bounded topology study, or a new record on the Target?
+1. Can a pair sizing or bias within the cell area meet both the Row 2 noise and Row 4a kickback Targets? If none does, what measured trade-off should the operator decide on PR #490?
+2. Which load width or bias should be tested next from `w10` under DR-0034, given its 1.04143 mV rms grid mean and its 0.023 ns Row 3c timing margin?
 3. Post-layout Row 3: the extracted latch misses the 50 mV decision-time Target at 43 of 45 corners, mostly from device representation rather than routing RC. Is the path a layout change, a sizing change folded into the Row 4a adoption, a further device-representation study, or a spec record (#61)?
 4. Common mode: #609 was closed on an auto-selected acceptance of DR-0037, not an operator ruling. Is the finding accepted (the spec stays at nominal common mode with no range row), or should the enclosure rule be revised or the Row 1 margin at 1.08 V addressed in the design?
-5. Power: when is a Target for average power ratified, given only a missed Stretch exists and the bias point depends on a geometry that is itself undecided?
+5. Should Row 5 get an average-power Target (#61), given the missed Stretch and the dependence of the best bias point on the final geometry?
