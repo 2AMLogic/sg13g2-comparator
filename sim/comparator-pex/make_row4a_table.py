@@ -32,7 +32,6 @@ Rows 4b and 4c are restated from the same envelope's composite keys as corrobora
 of record is row45-grid.pvt.20261206, which rebuilds them from node rows. Row 5a coverage is this bench's
 supply and temperature probes: the first klt-pex request that carries both.
 """
-import hashlib
 import re
 import sys
 from collections import Counter
@@ -41,7 +40,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True  # --check must leave the tree untouched
 sys.path.insert(0, str(HERE))  # also under `python3 -I`
-from make_delta_table import FIELDS, canonical, in_grid, load  # noqa: E402
+from make_delta_table import FIELDS, canonical, in_grid, load_hashed  # noqa: E402
 from make_mc_grid import bound_verdict  # noqa: E402
 from make_row45_table import ranged, split  # noqa: E402
 from report_writer import write_pair  # noqa: E402
@@ -79,10 +78,12 @@ REMOTE = ("job_id", "provider", "instance_type", "availability_zone", "lifecycle
 
 
 def envelope(source):
-    """(the envelope at `source`, its `model_mismatch`), once it is one complete comparison: `delta[]` rows, no
-    unfinished leg or netlist mismatch, and a model mismatch that is absent or `count_only`, the device counts that
-    differ between the two netlists. Anything else is refused; Row 5b reads its envelope through here too."""
-    env = load(source)
+    """(the envelope at `source`, its `model_mismatch`, the sha256 of the bytes it was parsed from), once it is one
+    complete comparison: `delta[]` rows, no unfinished leg or netlist mismatch, and a model mismatch that is absent
+    or `count_only`, the device counts that differ between the two netlists. Anything else is refused; Row 5b reads
+    its envelope through here too. The envelope is read once (issue #651), so the digest describes the bytes the
+    rows came from whatever happens to the file afterwards."""
+    env, sha = load_hashed(source)
     if not isinstance(env, dict) or not isinstance(env.get("delta"), list) or not env["delta"]:
         raise ValueError("envelope has no delta[] rows")
     if any(env.get(k) for k in ("unfinished", "backend_failure", "pin_count_mismatch", "pin_order_mismatch",
@@ -91,7 +92,7 @@ def envelope(source):
     mm = env.get("model_mismatch") or {}
     if mm.get("kind") not in (None, "count_only"):
         raise ValueError(f"model_mismatch {mm.get('kind')!r}: the two legs do not instantiate the same models")
-    return env, mm
+    return env, mm, sha
 
 
 def gather(env):
@@ -283,20 +284,22 @@ def versus_dr0003(r4, pts):
 
 
 def port_record(path):
-    """`{(process, volts, temp): {qkick_p_fc, qkick_n_fc, qkick_fc}}` of the klt-port schematic record."""
+    """`({(process, volts, temp): {qkick_p_fc, qkick_n_fc, qkick_fc}}, "sha256:<hex>")` of the klt-port schematic
+    record: the mapping, and the digest of the one buffer it was parsed from (issue #651)."""
+    record, sha = load_hashed(path)
     out = {}
-    for c in load(path)["corners"]:
+    for c in record["corners"]:
         m = PORT_POINT.fullmatch(c["corner_id"])
         if not m:
             raise ValueError(f"{path.name}: unparseable corner {c['corner_id']!r}")
         out[(m[1], float(m[2]), int(m[3]))] = {x["name"]: x["value"] for x in c["measurements"]
                                                if x["name"] in ("qkick_p_fc", "qkick_n_fc", "qkick_fc")}
-    return out
+    return out, sha
 
 
 def versus_port(pts, path):
     """The schematic leg's two sides against the klt-port record, corner by corner."""
-    rec = port_record(path)
+    rec, sha = port_record(path)
     devs, outside, missing = [], [], []
     for p in pts:
         x = p["schematic"]
@@ -314,7 +317,7 @@ def versus_port(pts, path):
             missing.append({"corner": p["corner"], "sides": absent})
     worst = max(devs, default=None)
     return {"source": path.relative_to(ROOT).as_posix(),
-            "source_sha256": "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest(),
+            "source_sha256": sha,
             "tolerance_relative": PORT_TOL, "sides_compared": len(devs),
             "corners_without_a_comparison": [m["corner"] for m in missing if len(m["sides"]) == len(SIDES)],
             "uncompared_sides": missing, "outside_tolerance": outside,
@@ -375,7 +378,7 @@ def jobs(env):
 
 
 def build(source):
-    env, mm = envelope(source)
+    env, mm, sha = envelope(source)
     tb = env["testbenches"][0]
     rows, prefix = gather(env)
     names = tb["measurement_names"]
@@ -389,7 +392,7 @@ def build(source):
         "purpose": "DR-0002 Row 4a, the injected charge, on the extracted netlist by the direct Q_kick instrument of "
                    "the klt sim port bench `kickback`, read from a klt pex envelope; nothing simulated",
         "source_envelope": source.name,
-        "source_envelope_sha256": "sha256:" + hashlib.sha256(source.read_bytes()).hexdigest(),
+        "source_envelope_sha256": sha,
         "request": {k: tb.get(k) for k in ("request", "request_sha256", "netlist", "netlist_sha256",
                                              "schematic_netlist", "schematic_netlist_sha256")},
         "spec_row_prefix": prefix,

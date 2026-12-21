@@ -39,7 +39,6 @@ the row on each leg; neither is the row's statistic. Rows 3a to 3c are restated 
 corroboration only: their statement of record is batch-extracted-grid.pvt.20261206.md. Row 5a coverage is this
 bench's supply and temperature probes.
 """
-import hashlib
 import re
 import sys
 from collections import Counter
@@ -48,7 +47,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True  # --check must leave the tree untouched
 sys.path.insert(0, str(HERE))  # also under `python3 -I`
-from make_delta_table import canonical, load  # noqa: E402
+from make_delta_table import canonical, load_hashed  # noqa: E402
 from make_mc_grid import bound_verdict  # noqa: E402
 from make_row4a_table import envelope, gather, jobs, points  # noqa: E402
 from make_row45_table import split  # noqa: E402
@@ -288,20 +287,22 @@ def versus_decision_records(r5):
 
 
 def port_record(path):
-    """`{(process, volts, temp): {p_avg_uw, i_static_ua}}` of the klt-port schematic record."""
+    """`({(process, volts, temp): {p_avg_uw, i_static_ua}}, "sha256:<hex>")` of the klt-port schematic record: the
+    mapping, and the digest of the one buffer it was parsed from (issue #651)."""
+    record, sha = load_hashed(path)
     out = {}
-    for c in load(path)["corners"]:
+    for c in record["corners"]:
         m = PORT_POINT.fullmatch(c["corner_id"])
         if not m or float(m[2]) != float(m[3]):
             raise ValueError(f"{path.name}: unparseable or split-supply corner {c['corner_id']!r}")
         out[(m[1], float(m[2]), int(m[4]))] = {x["name"]: x["value"] for x in c["measurements"]
                                                if x["name"] in PORT_KEYS}
-    return out
+    return out, sha
 
 
 def versus_port(pts, path, r5):
     """The schematic leg's power and static current against the klt-port record, corner by corner."""
-    rec = port_record(path)
+    rec, sha = port_record(path)
     devs, outside, missing = [], [], []
     for p in pts:
         x = p["schematic"]
@@ -318,7 +319,7 @@ def versus_port(pts, path, r5):
             missing.append({"corner": p["corner"], "quantities": absent})
     worst = max(devs, default=None)
     return {"source": path.relative_to(ROOT).as_posix(),
-            "source_sha256": "sha256:" + hashlib.sha256(path.read_bytes()).hexdigest(),
+            "source_sha256": sha,
             "tolerance_relative": PORT_TOL, "values_compared": len(devs),
             "corners_without_a_comparison": [m["corner"] for m in missing if len(m["quantities"]) == len(PORT_KEYS)],
             "uncompared_values": missing, "outside_tolerance": outside,
@@ -383,7 +384,7 @@ def diagnostics(pts):
 
 
 def build(source):
-    env, mm = envelope(source)
+    env, mm, sha = envelope(source)
     tb = env["testbenches"][0]
     rows, prefix = gather(env)
     names = tb["measurement_names"]
@@ -398,7 +399,7 @@ def build(source):
                    "port bench `regeneration`, read from a klt pex envelope; nothing simulated",
         "basis": "deterministic corner matrix, mismatch off: no Monte Carlo, no seed, no sigma",
         "source_envelope": source.name,
-        "source_envelope_sha256": "sha256:" + hashlib.sha256(source.read_bytes()).hexdigest(),
+        "source_envelope_sha256": sha,
         "request": {k: tb.get(k) for k in ("request", "request_sha256", "netlist", "netlist_sha256",
                                              "schematic_netlist", "schematic_netlist_sha256")},
         "spec_row_prefix": prefix,
