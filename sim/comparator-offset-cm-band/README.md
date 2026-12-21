@@ -333,6 +333,31 @@ validity gates. The program checks that file's digest and applies the
 inequality in the plan. The EE reviewer must assess the derivation,
 including the latent-offset model, before using the conditional endpoints.
 
+`assess --report <points-and-spans.json>` compares the smallest headroom H
+to half the range of the four passing vertex responses. Even opposite
+vertices differ by at most Lv·ΔV + Lt·ΔT + 2E. A constant response at the
+midrange with E equal to half the range attains the floor for the vertex
+data alone. When the floor reaches H, this rectangle cannot satisfy the
+strict acceptance inequality. When it is below H, qualification still
+requires a reviewed interior bound and a validated error allowance.
+In that case, the assessment reports `enclosure supplied` when the input
+report contains a bound for that rectangle and `enclosure unavailable`
+otherwise. The input report's `spans` and `components_uv` give the result
+of applying the supplied bounds.
+
+For Row 1 the range uses estimates of population 3σ from grouped staircase
+midpoints. The floor and its infeasibility status are point estimates.
+The plan's family-wise upper bound from central-bin counts supplies the
+headroom at each vertex. `--hypothetical SCALE` evaluates observed axis
+secants times SCALE at zero numerical error. At scale 1, half the sum of
+the two axis changes can exceed the four-vertex floor.
+
+Voltage bisection can reduce a voltage-driven floor. For the nine measured
+1.08 V Row 1 rectangles in the 27–125 °C slab, the temperature chord at
+each original voltage already exhausts that edge's headroom at the point
+estimate. A subrectangle retaining that full edge inherits the obstruction.
+The early stop rests on the lack of a reviewed enclosure at any spacing.
+
 Store the staged series and a dated summary using
 `python3 sim/run_store_evidence.py comparator-offset-cm-band <run-id> "$root" --summary <summary.md>`.
 Verify its manifest, restore its entries under a fresh root and regenerate
@@ -361,3 +386,11 @@ fit the shared 224 vCPU budget; a part submitted beyond that waits
 `--wait-for-capacity` and is refused with `batch_no_capacity` if the budget
 stays exhausted. Such a refusal launches nothing and grades nothing, so the
 part can be submitted again under a new attempt.
+
+The [enclosure assessment](campaigns/20261221-609-enclosures-r2.md) of that
+series found no source for a plan-compliant bound on any row, so the plan's
+stopping rule ends the campaign with every span unresolved
+([DR-0037](../../spec/decision-records/0037-input-common-mode-window-early-stop.md)).
+Restore the assessment manifest into the same scratch directory as the
+campaign before comparing the regenerated assessment. The [clean replay
+recipe](campaigns/20261221-609-enclosures-r2.md#reproduce--verify) checks both files.
