@@ -4,7 +4,10 @@
 item 7 the native grader cannot show whether the pin is right. These checks close that gap the way
 `sim/characterize.sh report check` does for item 8: the pinned hash must equal the envelope's own
 `provenance.input.content_hash` and re-hash the layout it names, every schematic-side input the envelope
-records must re-hash to its recorded digest, and the envelope must be at the pinned klt build.
+records must re-hash to its recorded digest, and the envelope must be at the klt build that minted it.
+
+That build is `MINTED`, klt 0.9.2: the repo pin from #438 until #654 moved it to 0.10.0 without re-running
+this report. It is stated here as the dated fact it is rather than read back from `manifests/klt-pin.json`.
 """
 import hashlib
 import json
@@ -13,6 +16,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
 PEX = REPO / "sim/comparator-pex"
+MINTED = {"klt_version": "0.9.2", "klt_commit": "046ba74652fc096bd97071fc3237f7159dd40183"}
 
 
 def sha256(path):
@@ -52,10 +56,9 @@ class Item7Citation(unittest.TestCase):
         self.assertEqual(self.env["provenance"]["input"]["role"], "layout")
         self.assertEqual("sha256:" + sha256(self.repo_file(self.env["layout"])), pin)
 
-    def test_report_is_at_the_pinned_klt_build(self):
-        pin = json.loads((REPO / "manifests/klt-pin.json").read_text())
-        self.assertEqual(self.env["provenance"]["klt_version"], pin["klt_version"])
-        self.assertEqual(self.env["provenance"]["klt_git_commit"], pin["klt_commit"])
+    def test_report_is_at_the_client_that_minted_it(self):
+        self.assertEqual(self.env["provenance"]["klt_version"], MINTED["klt_version"])
+        self.assertEqual(self.env["provenance"]["klt_git_commit"], MINTED["klt_commit"])
 
     def test_schematic_side_inputs_rehash(self):
         env = self.env

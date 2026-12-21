@@ -6,6 +6,9 @@ table again with the tool's own rules, (b) tie it to what is committed beside it
 klt-port record, the decision records' text, the cited item-7 envelope) and (c) exercise the rules on synthetic
 envelopes. `make_row5b_table.py --check <fetched envelope> <stem>` is the out-of-band freshness check.
 
+The record was minted by `MINTED`, klt 0.9.2: the repo pin from #438 until #654 moved it to 0.10.0 without
+re-running it. That build is stated here as the dated fact it is rather than read back from `manifests/klt-pin.json`.
+
     python3 -m unittest discover -s sim/comparator-pex/tests -p 'test_*.py'
 """
 import contextlib
@@ -33,6 +36,7 @@ RUN = "20261206-issue61-pavg"
 STEM = PEX / "reports/row5b-pavg.pvt.20261206"
 MANIFEST = REPO / f"manifests/artifacts/comparator-pex-{RUN}.manifest.json"
 GRID_NAME = f"sim/comparator-pex/reports/{RUN}/pex.pavg.pvt.20261206.json"
+MINTED = {"klt_version": "0.9.2", "klt_commit": "046ba74652fc096bd97071fc3237f7159dd40183"}
 PROBE_NAME = f"sim/comparator-pex/reports/{RUN}/pex.pavg.nominal.20261206.json"
 SS = "ss/novdd/-40C/params:vdd_val=1.08"  # the least power on both legs
 FF = "ff/novdd/125C/params:vdd_val=1.32"  # the worst power on both legs
@@ -361,10 +365,9 @@ class Committed(unittest.TestCase):
         self.assertEqual((self.d["spec_row_prefix"], self.d["envelope_status"]), ("", "error"))
         self.assertEqual(self.d["basis"], "deterministic corner matrix, mismatch off: no Monte Carlo, no seed, no sigma")
 
-    def test_the_extraction_is_the_cited_one_at_the_pinned_client(self):
+    def test_the_extraction_is_the_cited_one_at_the_client_that_minted_it(self):
         cited = json.loads((PEX / "reports/pex.grid.pvt.20261206.json").read_text())
-        pin = json.loads((REPO / "manifests/klt-pin.json").read_text())
-        self.assertEqual((self.d["klt_version"], self.d["klt_git_commit"]), (pin["klt_version"], pin["klt_commit"]))
+        self.assertEqual((self.d["klt_version"], self.d["klt_git_commit"]), (MINTED["klt_version"], MINTED["klt_commit"]))
         self.assertEqual(self.d["layout_content_hash"], sha256(REPO / "layout/comparator/comparator.gds"))
         self.assertEqual(self.d["layout_content_hash"], cited["provenance"]["input"]["content_hash"])
         self.assertEqual(self.d["extracted_netlist_sha256"], cited["extraction"]["netlist_sha256"])

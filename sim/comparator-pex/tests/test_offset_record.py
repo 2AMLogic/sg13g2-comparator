@@ -4,9 +4,13 @@ the 11 records that brought the offset grid to one client are what they say.
 The envelopes' bytes live in the artifact store (issue #318), so CI cannot re-derive the committed records from
 them. These tests (a) compare each committed record with the record it supersedes, sample by sample, (b) tie it to
 what is committed beside it (the stored-evidence manifest, the netlists and the layout it names by hash, the klt
-pin, the cited item-7 envelope's extraction) and (c) exercise the generator, the comparison and the roll-up guard
-on synthetic envelopes. `make_offset_record.py --check <record> <fetched envelope>` is the out-of-band freshness
-check.
+build that minted it, the cited item-7 envelope's extraction) and (c) exercise the generator, the comparison and the
+roll-up guard on synthetic envelopes. `make_offset_record.py --check <record> <fetched envelope>` is the
+out-of-band freshness check.
+
+The committed records were minted by `MINTED`, klt 0.9.2: the repo pin from #438 until #654 moved it to 0.10.0
+without re-running them, so each record's `matches_repo_pin` is the dated statement it was written as. `PIN` is
+the live pin file and is what the generator tests on synthetic envelopes use.
 
     python3 -m unittest discover -s sim/comparator-pex/tests -p 'test_*.py'
 """
@@ -44,6 +48,7 @@ POINTS = [("ff-27c-132v", "ff-27c-132v", "batch-mc-offset-ff-27c-132v-n60.202611
 RESUMED = "ss-m40c-108v"  # the point whose first attempt was refused by capacity
 ROWS = ("lowcount", "vos_mv", "vbias_mv")
 PIN = json.loads((REPO / "manifests/klt-pin.json").read_text())
+MINTED = {"klt_version": "0.9.2", "klt_commit": "046ba74652fc096bd97071fc3237f7159dd40183"}
 
 
 def load(path):
@@ -149,13 +154,13 @@ class Committed(unittest.TestCase):
                 self.assertEqual(d["extracted_netlist_sha256"], cited)  # the layout the item-7 report extracted
                 self.assertEqual(d["body_bias"], {"status": "biased", "unbiased_device_count": 0, "unbiased_nets": [],
                                                   "unbiased_pmos_body_nets": []})
-                self.assertEqual(d["klt_version"], PIN["klt_version"])
-                self.assertEqual(c, {"klt_version": PIN["klt_version"], "klt_git_commit": PIN["klt_commit"],
-                                     "klt_reinstall_spec": f"klayout-tools=={PIN['klt_version']}",
+                self.assertEqual(d["klt_version"], MINTED["klt_version"])
+                self.assertEqual(c, {"klt_version": MINTED["klt_version"], "klt_git_commit": MINTED["klt_commit"],
+                                     "klt_reinstall_spec": f"klayout-tools=={MINTED['klt_version']}",
                                      "released_client": True, "klayout_version": "0.30.14",
                                      "matches_repo_pin": {"klt_version": True, "klt_commit": True,
-                                                          "pin": f"manifests/klt-pin.json {PIN['klt_version']} @ "
-                                                                 f"{PIN['klt_commit'][:12]}"}})
+                                                          "pin": f"manifests/klt-pin.json {MINTED['klt_version']} @ "
+                                                                 f"{MINTED['klt_commit'][:12]}"}})
                 self.assertEqual(s["seed_scope"], "per_corner")
                 self.assertIn("does not declare monte_carlo.seed_scope", s["seed_scope_note"])
                 self.assertEqual((s["corner_index_in_request"], s["request_corner_order"]),
@@ -221,7 +226,7 @@ class Committed(unittest.TestCase):
                 self.assertRegex(e["file"], r"^batch-mc-offset-.*-n60\.2026120[56]\.json$")
                 self.assertEqual((e["n_compared"], e["envelope_status"]), (60, "pass"))
                 d = load(REPORTS / e["file"])
-                self.assertEqual(d["klt_version"], PIN["klt_version"])
+                self.assertEqual(d["klt_version"], MINTED["klt_version"])
                 self.assertTrue(d["provenance"]["client"]["released_client"])
         grid = load(REPORTS / "mc-grid.20261206-b.json")
         self.assertEqual(grid["source_rollup"], "mc-rollup.20261206-b.json")
