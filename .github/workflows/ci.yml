@@ -123,7 +123,7 @@ jobs:
       - name: Install klt (pinned, see manifests/README.md)
         run: |
           python3 -m pip install --disable-pip-version-check \
-            "klayout-tools==0.9.2"
+            "klayout-tools==0.10.0"
           klt --version
 
       # Issue #64: the T1 item 8 characterization report. Stdlib only, no
@@ -191,7 +191,7 @@ jobs:
       - name: Install klt (pinned) + KLayout
         run: |
           python3 -m pip install --disable-pip-version-check \
-            "klayout-tools==0.9.2" \
+            "klayout-tools==0.10.0" \
             "klayout==0.30.12"
           klt --version
 
@@ -253,7 +253,7 @@ jobs:
       - name: Install klt (pinned, see manifests/README.md)
         run: |
           python3 -m pip install --disable-pip-version-check \
-            "klayout-tools==0.9.2"
+            "klayout-tools==0.10.0"
           klt --version
 
       # Tool provisioning (not a repo input; skipped by the sparse-cone test).

@@ -165,7 +165,7 @@ rcfile (same resolution order as `sim/harness/pdk.py`; see `sim/README.md`
 "Cold start"), and `xschem` on `PATH` for `klt` to drive:
 
 ```bash
-python3 -m pip install "klayout-tools==0.9.2"   # the pinned klt, manifests/klt-pin.json
+python3 -m pip install "klayout-tools==0.10.0"   # the pinned klt, manifests/klt-pin.json
 ```
 
 A missing `klt`, `xschem`, PDK, or hierarchical symbol is a hard failure
@@ -205,7 +205,7 @@ Provisioning is [`scripts/provision_netlist_env.sh`](../scripts/provision_netlis
 Local reproduction (nothing host-wide; scratch prefix):
 
 ```bash
-python3 -m venv /tmp/nl/venv && /tmp/nl/venv/bin/pip install "klayout-tools==0.9.2"   # the pinned klt, scratch venv
+python3 -m venv /tmp/nl/venv && /tmp/nl/venv/bin/pip install "klayout-tools==0.10.0"   # the pinned klt, scratch venv
 export PATH=/tmp/nl/venv/bin:$PATH
 scripts/provision_netlist_env.sh xschem /tmp/nl/xschem   # needs tcl/tk/X11/cairo dev libs, bison, flex, gawk
 scripts/provision_netlist_env.sh pdk /tmp/nl/pdk

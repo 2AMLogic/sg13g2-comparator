@@ -20,7 +20,7 @@ them, they win.
 
 T1 is graded by
 [`manifests/t1-signoff-report.json`](manifests/t1-signoff-report.json) at the
-pinned release `klt 0.9.2` ([`manifests/klt-pin.json`](manifests/klt-pin.json)):
+pinned release `klt 0.10.0` ([`manifests/klt-pin.json`](manifests/klt-pin.json)):
 **8 of 11 items met.** Tracker: [#3](https://github.com/2AMLogic/sg13g2-comparator/issues/3).
 
 | # | Item | Graded | Evidence or reason |
