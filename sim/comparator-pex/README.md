@@ -115,6 +115,24 @@ no sigma): schematic, extracted-device-only, full PEX.
   45 points errored, `batch_runner_version_mismatch` (runner klt 0.5.0). No
   local grid was launched.
 
+## Static switching threshold bench (issue #662) -- DIAGNOSTIC
+
+A fine-step static-offset bench for the whole latch, mismatch off, on the
+schematic, extracted-device-only and full-PEX netlists. **Not compliance
+evidence for Row 1** or any other row, and not a sigma.
+
+- `make_threshold.py [--check]` generates `dut/tb_threshold.{schematic,devonly,pex}.sp`
+  (the three differ in the `.include` line only) and
+  `requests/threshold.<leg>.{nominal,pvt,fine,history}.json`.
+- Method: bisection of `vinp - vinn` inside one transient, one reset-and-evaluate
+  clock cycle per decision, final step 0.05 mV. Three `comparator_dut` instances
+  share the clock: direct, +0.5 mV series at `vinp` (positive control), inputs
+  swapped (negative control).
+- `make_threshold_report.py [--check] <envelope_dir> <out_stem>` reduces the
+  envelopes and writes the per-corner record.
+- Status: **no 45-corner record yet** (issue #662; the batch fleet refused
+  capacity on 2026-12-25). Only tt / 27 C / 1.20 V single-corner checks have run.
+
 ## What ran, and what it proved
 
 | Artifact | What it is |
