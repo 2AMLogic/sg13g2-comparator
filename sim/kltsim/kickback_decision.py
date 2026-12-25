@@ -307,12 +307,6 @@ def read_pair(out_dir: Path, name: str) -> tuple[Path, Path]:
     return envelope, invocation
 
 
-def load_envelope(out_dir: Path, name: str) -> dict:
-    """The arm's verified envelope (its pair is bound to the staged inputs)."""
-    envelope, invocation = staged_run.pair(out_dir, TAG)
-    return _read_pair(out_dir, name, envelope, invocation)
-
-
 def run_width(out_dir: Path, name: str, args, *, resume_job: str | None = None) -> int:
     """Submit the arm's one 45-corner request to the batch fleet (append-only)."""
     width(name)
@@ -819,10 +813,6 @@ def _mv(x):
 
 def _ns(x):
     return "-" if x is None else f"{x * 1e9:.4g}"
-
-
-def _mark(ok) -> str:
-    return {True: "ok", False: "FAIL", None: "n/a"}.get(ok, "-")
 
 
 def render_markdown(res: dict) -> str:
