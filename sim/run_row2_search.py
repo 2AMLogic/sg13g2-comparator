@@ -352,7 +352,8 @@ def environment(sub: Path, tag: str) -> dict:
 
 def report(root: Path) -> dict:
     screen = [screen_rows(root, name) for name in CANDIDATES
-              if (root / f"scr_{name}" / "regeneration.envelope.json").is_file()]
+              if any((root / f"scr_{name}" / f"{bench}.envelope.json").is_file()
+                     for bench in sw.SCREEN_BENCHES)]
     out = {"schema": "sg13g2-comparator/row2-search-report/1", "issue": 665,
            "campaign": CAMPAIGN_ID, "reference": reference(),
            "screen": screen, "selection": selection(screen),
