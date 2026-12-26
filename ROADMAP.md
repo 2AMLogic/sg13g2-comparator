@@ -124,8 +124,8 @@ and waiting").
   authorizes the specific geometry and bias.
 - **A deterministic fine-step static-offset bench for the whole latch**, wired
   for schematic, device-only and full PEX. The attribution study names it as
-  the missing capability behind the unattributed input-referred shift. No
-  issue yet.
+  the missing capability behind the unattributed input-referred shift.
+  [Issue #662](https://github.com/2AMLogic/sg13g2-comparator/issues/662).
 
 ## Later
 

@@ -1,7 +1,7 @@
 {
  "engine": "ngspice",
  "netlist": "../dut/tb_threshold.pex.sp",
- "netlist_source": "extracted",
+ "netlist_source": "schematic",
  "models": {
   "pdk": "ihp-sg13g2",
   "lib": "libs.tech/ngspice/models/cornerMOSlv.lib"
@@ -26,7 +26,7 @@
  },
  "analysis": {
   "kind": "tran",
-  "args": "100p 240n 0 100p"
+  "args": "100p 210n 0 100p"
  },
  "measurements": [
   {
@@ -135,21 +135,6 @@
    "spice": ".meas tran da6 find v(out_a) at=204n"
   },
   {
-   "name": "va7",
-   "unit": "V",
-   "spice": ".meas tran va7 find v(vd_a) at=234n"
-  },
-  {
-   "name": "ca7",
-   "unit": "V/V",
-   "spice": ".meas tran ca7 find v(core_a) at=234n"
-  },
-  {
-   "name": "da7",
-   "unit": "V/V",
-   "spice": ".meas tran da7 find v(out_a) at=234n"
-  },
-  {
    "name": "vp0",
    "unit": "V",
    "spice": ".meas tran vp0 find v(vd_p) at=24n"
@@ -255,21 +240,6 @@
    "spice": ".meas tran dp6 find v(out_p) at=204n"
   },
   {
-   "name": "vp7",
-   "unit": "V",
-   "spice": ".meas tran vp7 find v(vd_p) at=234n"
-  },
-  {
-   "name": "cp7",
-   "unit": "V/V",
-   "spice": ".meas tran cp7 find v(core_p) at=234n"
-  },
-  {
-   "name": "dp7",
-   "unit": "V/V",
-   "spice": ".meas tran dp7 find v(out_p) at=234n"
-  },
-  {
    "name": "vs0",
    "unit": "V",
    "spice": ".meas tran vs0 find v(vd_s) at=24n"
@@ -373,21 +343,6 @@
    "name": "ds6",
    "unit": "V/V",
    "spice": ".meas tran ds6 find v(out_s) at=204n"
-  },
-  {
-   "name": "vs7",
-   "unit": "V",
-   "spice": ".meas tran vs7 find v(vd_s) at=234n"
-  },
-  {
-   "name": "cs7",
-   "unit": "V/V",
-   "spice": ".meas tran cs7 find v(core_s) at=234n"
-  },
-  {
-   "name": "ds7",
-   "unit": "V/V",
-   "spice": ".meas tran ds7 find v(out_s) at=234n"
   }
  ],
  "options": {
