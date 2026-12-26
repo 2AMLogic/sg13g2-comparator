@@ -72,6 +72,11 @@ def stop_ns() -> int:
     return N_CYCLES * PERIOD_NS
 
 
+def tran_args(kind: str) -> str:
+    tstep = TSTEP_FINE_PS if kind == "fine" else TSTEP_PS
+    return f"{tstep}p {stop_ns()}n 0 {tstep}p"
+
+
 def step_current() -> str:
     """PWL points of the accumulator current magnitude (A): one trapezoid per
     update whose charge moves C_ACC by the step."""
@@ -140,21 +145,26 @@ def measurements() -> list:
 
 def request(leg: str, kind: str) -> dict:
     """kind: nominal | pvt | fine (tighter time step) | history (other first point)."""
-    tstep = TSTEP_FINE_PS if kind == "fine" else TSTEP_PS
     matrix = corners(kind == "pvt")
     if kind == "history":
         matrix["params"]["vstart_mv"] = [VSTART_HISTORY_MV]
-    return {
+    args = tran_args(kind)
+    req = {
         "engine": "ngspice",
         "netlist": f"../dut/tb_threshold.{leg}.sp",
         "netlist_source": "schematic",
         "models": {"pdk": "ihp-sg13g2", "lib": "libs.tech/ngspice/models/cornerMOSlv.lib"},
         "corners": matrix,
-        "analysis": {"kind": "tran", "args": f"{tstep}p {stop_ns()}n 0 {tstep}p"},
+        "analysis": {"kind": "tran", "args": args},
         "measurements": measurements(),
         "options": {"osdi_preload": OSDI, "timeout_s": 1800 if kind == "fine" else 900,
                     "keep_artifacts": False, "stage_model_inputs": True},
     }
+    if kind != "pvt":
+        # klt applies this window to the probe and records it in the corner
+        # envelope. It only echoes analysis_args for an explicit override.
+        req["analysis_overrides"] = [{"match": {}, "args": args}]
+    return req
 
 
 KINDS = ("nominal", "pvt", "fine", "history")

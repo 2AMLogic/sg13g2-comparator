@@ -133,7 +133,11 @@ evidence for Row 1** or any other row, and not a sigma.
   and included DUT content hashes in every envelope, for grids and probes,
   batch closure verification against the staged inputs, and the named
   envelope hashes in the dated artifact manifest (the report
-  stem ends in `.YYYYMMDD`). Bracket widths and control verdicts use the
+  stem ends in `.YYYYMMDD`). Each probe also carries klt's
+  `corners[].analysis_args` for the transient it ran. The reducer checks
+  these arguments against the generated request and includes them in the
+  report provenance. Nominal and history use a 100 ps maximum step. Fine
+  uses a 20 ps maximum step. Bracket widths and control verdicts use the
   unrounded measured voltages. A bracket wider than 0.05 mV is unresolved;
   each control has the measured direct bracket width as its tolerance. The
   only numerical slack is for floating-point representation error.
@@ -145,9 +149,11 @@ evidence for Row 1** or any other row, and not a sigma.
   `manifests/artifacts/comparator-pex-20261226-issue662-threshold.manifest.json`.
   The device-only grid was refused fleet capacity (`batch_no_capacity`) on every
   launch attempt from 05:52 to 08:19 UTC that day. The stored envelopes still
-  need re-grading against the strict measured endpoint bound. The record
-  requires the device-only grid envelope, stored and added to the manifest as
-  `devonly.pvt.json` beside the existing inputs:
+  need re-grading against the strict measured endpoint bound. The original
+  probes predate the transient argument check. Collect nine fresh probes
+  with the current requests and use their verified envelopes alongside the
+  two stored grids and the device-only grid (`devonly.pvt.json`) in the
+  report's dated manifest. Generate the record with
   `make_threshold_report.py <dir> sim/comparator-pex/reports/threshold.pvt.20261226`.
 
 ## What ran, and what it proved

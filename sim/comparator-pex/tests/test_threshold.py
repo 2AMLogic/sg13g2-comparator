@@ -1,9 +1,11 @@
 """Static-threshold bench generator and reducer (issue #662). Stdlib only, synthetic envelopes."""
 import hashlib
+import io
 import json
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr
 from decimal import Decimal
 from pathlib import Path
 from unittest.mock import patch
@@ -162,8 +164,10 @@ class Report(unittest.TestCase):
         else:
             suffix = f",vstart_mv={mt.VSTART_HISTORY_MV}" if kind == "history" else ""
             ids = [mtr.NOMINAL_ID + suffix]
-        return {"status": "pass", "environment": environment,
-                "corners": [{"corner_id": c, "status": "pass", "measurements": meas} for c in ids]}
+        corners = [{"corner_id": c, "status": "pass", "measurements": meas} for c in ids]
+        if kind in mtr.PROBES:
+            corners[0]["analysis_args"] = mt.tran_args(kind)
+        return {"status": "pass", "environment": environment, "corners": corners}
 
     def write_envelope(self, directory, leg, th, kind="pvt"):
         path = directory / f"{leg}.{kind}.json"
@@ -187,6 +191,17 @@ class Report(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, "netlist or include does not match pex"):
                         mtr.reduce_dir(tmp)
                     path.unlink()
+
+    def test_probe_without_executed_analysis_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            for kind in mtr.PROBES:
+                with self.subTest(kind=kind):
+                    path = Path(tmp) / f"schematic.{kind}.json"
+                    env = self.envelope("schematic", 0., kind)
+                    del env["corners"][0]["analysis_args"]
+                    path.write_text(json.dumps(env))
+                    with self.assertRaisesRegex(ValueError, "expected executed transient arguments"):
+                        mtr.read_envelope(path, "schematic", kind)
 
     def test_grid_rejects_ambiguous_or_non_batch_input(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -265,10 +280,38 @@ class Report(unittest.TestCase):
                 report = stem.with_name(stem.name + ".md").read_text()
                 self.assertIn("not compliance evidence for Row 1", report)
                 self.assertIn(manifest.name, report)
+                inputs = json.loads(stem.with_name(stem.name + ".json").read_text())["inputs"]
+                probe_args = {p["file"]: p["analysis_args"] for p in inputs if "analysis_args" in p}
+                self.assertEqual(probe_args["schematic.nominal.json"], "100p 210n 0 100p")
+                self.assertEqual(probe_args["schematic.fine.json"], "20p 210n 0 20p")
                 # A modified same-leg probe still has the right netlist, but
                 # its envelope bytes no longer match the named manifest entry.
                 self.write_envelope(tmp, "pex", -0.4, "fine")
                 self.assertEqual(mtr.main(["--check", *args]), 2)
+
+    def test_same_leg_timestep_swap_rejected_with_matching_manifest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            paths = [self.write_envelope(tmp, leg, 0.) for leg in mt.LEGS]
+            nominal = self.write_envelope(tmp, "schematic", 0., "nominal")
+            fine = self.write_envelope(tmp, "schematic", 0., "fine")
+            nominal_bytes, fine_bytes = nominal.read_bytes(), fine.read_bytes()
+            nominal.write_bytes(fine_bytes)
+            fine.write_bytes(nominal_bytes)
+            manifest = tmp / "manifests/artifacts/comparator-pex-20260101-issue662-threshold.manifest.json"
+            manifest.parent.mkdir(parents=True)
+            manifest.write_text(json.dumps({"entries": [
+                {"name": f"sim/comparator-pex/reports/20260101-issue662-threshold/{p.name}",
+                 "sha256": hashlib.sha256(p.read_bytes()).hexdigest()}
+                for p in [*paths, nominal, fine]
+            ]}))
+            stem = tmp / "threshold.pvt.20260101"
+            with patch.object(mtr, "ROOT", tmp):
+                for options in ([], ["--check"]):
+                    with self.subTest(options=options), redirect_stderr(io.StringIO()) as err:
+                        self.assertEqual(mtr.main([*options, str(tmp), str(stem)]), 2)
+                    self.assertIn("expected executed transient arguments '100p 210n 0 100p', "
+                                  "got '20p 210n 0 20p'", err.getvalue())
 
 
 if __name__ == "__main__":

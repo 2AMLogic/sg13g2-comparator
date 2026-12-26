@@ -7,7 +7,8 @@
 required for all three legs) and, optionally, the single-corner numerics checks
 `<leg>.nominal.json`, `<leg>.fine.json`, `<leg>.history.json`. Every envelope
 must match its generated bench, included DUT and entry in the dated artifact
-manifest. Writes (or with --check, verifies) `<out_stem>.json` and
+manifest. A probe must also record the transient arguments used for its
+corner. Writes (or with --check, verifies) `<out_stem>.json` and
 `<out_stem>.md`, where the stem ends in the manifest's YYYYMMDD.
 
 A threshold comes only from recorded (vd, decision) pairs: the highest vd that
@@ -149,7 +150,7 @@ def stats(values: list) -> dict:
 
 
 def read_envelope(path: Path, leg: str, kind: str) -> tuple:
-    """Read and hash once, then verify the actual simulated netlist closure."""
+    """Read and hash once, then verify the netlist closure and probe analysis."""
     env, digest = load_hashed(path)
     envir = env.get("environment") or {}
     expected = [hashlib.sha256(mt.bench(leg).encode()).hexdigest(),
@@ -188,6 +189,12 @@ def read_envelope(path: Path, leg: str, kind: str) -> tuple:
             "netlist_closure_sha256": expected, "netlist_closure_scope": envir.get("netlist_closure_scope"),
             "runner_compatibility": sorted({f["runner_compatibility"] for f in fleet
                                             if f.get("runner_compatibility")})}
+    if kind in PROBES:
+        args = next(iter(by_id.values())).get("analysis_args")
+        expected_args = mt.tran_args(kind)
+        if args != expected_args:
+            raise ValueError(f"{path.name}: expected executed transient arguments {expected_args!r}, got {args!r}")
+        prov["analysis_args"] = args
     return by_id, prov
 
 
