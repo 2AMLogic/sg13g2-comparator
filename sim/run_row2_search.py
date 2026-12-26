@@ -25,7 +25,8 @@ evidence: everything is staged under the git-ignored ``--root`` and stored with
 ``fast``, ``noise`` and ``full`` build (append-only) and submit to the batch
 fleet with the capacity wait. Rerunning a command reuses a verified
 envelope/invocation pair and retries missing parts. Run from the repository
-root.
+root. To recover a wholly interrupted job, repeat the stage command with
+exactly one ``--candidate NAME``, ``--part TAG`` and ``--resume-job JOB_ID``.
 """
 
 from __future__ import annotations
@@ -219,22 +220,39 @@ def read_part(request: Path, planned: dict[Path, bytes],
     return env, inv, checked
 
 
-def submit(planned: dict[Path, bytes], jobs: int) -> int:
+def submit_request(path: Path, planned: dict[Path, bytes], *, resume_job: str | None = None) -> int:
     args = argparse.Namespace(klt="klt", force=False, capacity_wait_s=CAPACITY_WAIT_S)
+    tag = path.name.removesuffix(".request.json")
 
-    def one(path: Path) -> int:
-        tag = path.name.removesuffix(".request.json")
-        try:
-            return staged_run.submit_part(
-                path, path.parent, tag, args, {}, retries=3, wait_s=120,
-                read_existing=lambda env, inv: read_part(path, planned, env, inv))
-        except (OSError, ValueError, staged_run.StagedRunError) as exc:
-            print(f"{path.parent.name}/{tag}: {exc}", file=sys.stderr)
-            return 1
+    def read_pair(envelope: Path, invocation: Path) -> dict:
+        return read_part(path, planned, envelope, invocation)[0]
 
+    def check_finished(envelope: Path, invocation: Path) -> None:
+        env = read_pair(envelope, invocation)
+        if staged_run.wholly_interrupted(env):
+            remote = env["environment"].get("remote")
+            job = remote.get("job_id") if isinstance(remote, dict) else None
+            if not isinstance(job, str) or not job:
+                raise ValueError("fleet part was wholly interrupted and has no recorded job ID")
+            candidate = path.parent.name.split("_", 1)[1]
+            raise ValueError(f"fleet job {job!r} was wholly interrupted; repeat this stage with "
+                             f"--candidate {candidate} --part {tag} --resume-job {job!r}")
+
+    try:
+        if resume_job is not None:
+            return staged_run.resume_part(path, path.parent, tag, args, {}, resume_job,
+                                          read_pair, check_result=check_finished)
+        return staged_run.submit_part(path, path.parent, tag, args, {}, retries=3, wait_s=120,
+                                      read_existing=check_finished)
+    except (OSError, ValueError, staged_run.StagedRunError) as exc:
+        print(f"{path.parent.name}/{tag}: {exc}", file=sys.stderr)
+        return 1
+
+
+def submit(planned: dict[Path, bytes], jobs: int) -> int:
     requests = [p for p in planned if p.name.endswith(".request.json")]
     with ThreadPoolExecutor(max_workers=jobs) as pool:
-        return max(pool.map(one, requests), default=0)
+        return max(pool.map(lambda path: submit_request(path, planned), requests), default=0)
 
 
 # --------------------------------------------------------------------------- #
@@ -547,9 +565,6 @@ REASONS = {
 #: rows that must PASS for a candidate to "meet Row 2 and Row 4a together"
 #: (issue #665); Row 5b is reported, not gated.
 GATED_ROWS = ("1", "2", "3a", "3b", "3c", "4a", "4b", "5a")
-#: the standard error of one 18-point Row 2 screen mean at N = 80 per rung,
-#: from the issue #497 analysis (about 3 % of 1.0 mV rms).
-ROW2_SCREEN_SE_MV = 0.03
 
 
 def outcome(result: dict) -> dict:
@@ -588,9 +603,8 @@ def outcome(result: dict) -> dict:
         elif failures:
             out["fails"].append(entry)
         else:
-            margin = _bound("2") - entry["row2_grid_mean"]
-            entry["row2_margin_mv"] = margin
-            entry["row2_within_screen_se"] = margin < ROW2_SCREEN_SE_MV
+            entry["row2_margin_mv"] = _bound("2") - entry["row2_grid_mean"]
+            entry["row2_grid_mean_se_mv"] = None  # the full-grid campaign does not estimate this
             out["meets"].append(entry)
     return out
 
@@ -607,19 +621,16 @@ def _scope(result: dict, ver: dict) -> list[str]:
     L = ["## Result", ""]
     if ver["meets"]:
         for e in ver["meets"]:
-            note = (" This margin is within the screen's stated uncertainty "
-                    f"(about {ROW2_SCREEN_SE_MV:g} mV rms, 3 %), so the pass is not resolved from a "
-                    "fail by this campaign." if e["row2_within_screen_se"] else
-                    " This margin is beyond the screen's stated uncertainty "
-                    f"(about {ROW2_SCREEN_SE_MV:g} mV rms).")
             L.append(f"- **`{e['name']}` meets Row 2 and Row 4a together**: Rows {', '.join(GATED_ROWS)} "
                      f"PASS at 45/45 valid points, Row 2 grid mean {_f(e['row2_grid_mean'], 6)} mV rms "
                      f"against <= {_bound('2'):g} (margin {_f(e['row2_margin_mv'], 5)} mV rms), and "
                      f"decision-qualified worst-side charge {_f(e['qualified_row4a_max'], 4)} fC "
-                     f"against <= {_bound('4a'):g} fC.{note}")
-    elif result["full"]:
+                     f"against <= {_bound('4a'):g} fC. Full-grid Row 2 uncertainty was not measured.")
+    elif ver["fails"]:
         L.append("**No candidate graded on the 45-point grid in this campaign meets Row 2 and "
                  "Row 4a together.**")
+    elif ver["incomplete"]:
+        L.append("**No finalist has a complete 45-point grade in this campaign.**")
     else:
         L.append("**No candidate was graded on the 45-point grid in this campaign, so none is "
                  "reported as meeting Row 2 and Row 4a together.** The screen evidence below is "
@@ -1016,11 +1027,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("command", choices=("fast", "noise", "full", "report"))
     parser.add_argument("--root", type=Path, required=True)
     parser.add_argument("--candidate", action="append", choices=list(CANDIDATES))
+    parser.add_argument("--resume-job", metavar="JOB_ID", help="recover one wholly interrupted fleet job")
+    parser.add_argument("--part", metavar="TAG", help="request tag to recover with --resume-job")
     parser.add_argument("--jobs", type=int, default=4, help="concurrent fleet submissions")
     parser.add_argument("--out", type=Path, help="report: write the JSON here")
     parser.add_argument("--out-md", type=Path, help="report: with --out, write the summary here")
     args = parser.parse_args(argv)
     root = args.root if args.root.is_absolute() else build_mod.REPO_ROOT / args.root
+
+    if args.part is not None or args.resume_job is not None:
+        if args.command == "report" or not (args.part and args.resume_job) or len(args.candidate or []) != 1:
+            parser.error("recovery requires a fleet stage, one --candidate, --part and --resume-job")
 
     if args.command == "report":
         try:
@@ -1039,6 +1056,11 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--jobs must be positive")
     plan = {"fast": plan_fast, "noise": plan_noise, "full": plan_full}[args.command]
     planned = dict(item for name in names for item in plan(root, name))
+    if args.resume_job is not None:
+        request = next((path for path in planned if path.name == f"{args.part}.request.json"), None)
+        if request is None:
+            parser.error(f"{args.part!r} is not a request tag for {args.command}")
+        return submit_request(request, planned, resume_job=args.resume_job)
     try:
         build_mod.commit_inputs(list(planned.items()))
     except (OSError, build_mod.BuildError) as exc:

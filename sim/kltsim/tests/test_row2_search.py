@@ -106,14 +106,14 @@ class PlanTests(unittest.TestCase):
         self.assertIn("Sinit_", files["kickback-init.body.spice"].decode())
 
 
-def save_pair(directory: Path, tag: str, env: dict) -> None:
+def save_pair(directory: Path, tag: str, env: dict, *, exit_code: int = 0) -> None:
     request = directory / f"{tag}.request.json"
     envelope, invocation = rs.staged_run.pair(directory, tag)
     raw = (json.dumps(env) + "\n").encode()
     envelope.write_bytes(raw)
     invocation.write_text(json.dumps({
         "tag": tag,
-        "exit_code": 0,
+        "exit_code": exit_code,
         "request_sha256": build_mod.sha256_file(request),
         "envelope_sha256": build_mod.sha256_bytes(raw),
     }), encoding="utf-8")
@@ -172,14 +172,14 @@ class StagedTests(unittest.TestCase):
             save_pair(sub, tag, fast_envelope(request, fixture))
         return sub
 
-    def stage_full_standard(self, standard_charge):
+    def stage_full_standard(self, standard_charge, *, noise_fixture=noise_envelope):
         plan = rs.plan_full(self.root, "p9")
         build_mod.commit_inputs(plan)
         fixtures = {
             "kickback": lambda body: kickback_envelope(body, q=lambda *_: standard_charge),
             "regeneration": regeneration_envelope,
             "offset_mc": offset_envelope,
-            "transient_noise": noise_envelope,
+            "transient_noise": noise_fixture,
         }
         # Construct one fixture per bench, then slice each simulation request
         # into its actual process section.
@@ -381,14 +381,53 @@ class StagedTests(unittest.TestCase):
         result = self.run_report()
         self.assertEqual(result["outcome"]["fails"][0]["failing_rows"], ["4a"])
         self.assertTrue((self.full / "grading.json").is_file())
+        self.assertIn("No candidate graded on the 45-point grid", self.md.read_text())
         self.assertIn("| `p9` | input pair 9 um | 45-point grade: fails Rows 4a |",
                       self.md.read_text(encoding="utf-8"))
+
+    def test_qualified_aggregate_disagreeing_with_either_pin_cannot_finalize(self):
+        self.stage_full_standard(20)
+        self.stage_qualified()
+        path, _ = rs.staged_run.pair(self.full, rs.INIT_TAG)
+        original = path.read_bytes()
+        for pin in ("qkick_p_fc", "qkick_n_fc"):
+            with self.subTest(pin=pin):
+                env = json.loads(original)
+                row = next(m for m in env["corners"][0]["measurements"] if m["name"] == pin)
+                row.update(value=0.030, unit="pC")
+                save_pair(self.full, rs.INIT_TAG, env)
+                result = self.run_report()
+                summary = result["full"][0]["qualified_kickback"]["summary"]["row4a"]
+                self.assertEqual(summary["coverage"], "44/45")
+                invalid, = summary["invalid"]
+                self.assertEqual(invalid["failed"], [
+                    "qkick_fc (20 fC) disagrees with the worst pin charge (30 fC)"])
+                self.assertFalse(result["outcome"]["meets"])
+                self.assertFalse((self.full / "grading.json").exists())
+                self.assertFalse((self.full / "grading.md").exists())
+
+    def test_full_grid_uses_its_measured_margin_without_screen_uncertainty(self):
+        self.stage_full_standard(20, noise_fixture=lambda body: noise_envelope(
+            body, kplus=lambda *_: 60, kminus=lambda *_: 7))
+        self.stage_qualified()
+        result = self.run_report()
+        self.assertEqual(result["screen"], [])
+        entry, = result["outcome"]["meets"]
+        self.assertAlmostEqual(entry["row2_grid_mean"], 0.984833, places=6)
+        self.assertAlmostEqual(entry["row2_margin_mv"], 0.015167, places=6)
+        self.assertIsNone(entry["row2_grid_mean_se_mv"])
+        text = self.md.read_text()
+        self.assertIn("margin 0.015167 mV rms", text)
+        self.assertIn("Full-grid Row 2 uncertainty was not measured.", text)
+        self.assertNotIn("within the screen's stated uncertainty", text)
 
     def test_resuming_publishes_grade_once_and_conflict_preserves_previous_summary(self):
         self.stage_full_standard(30)
         draft = self.run_report()
         self.assertEqual(draft["outcome"]["incomplete"][0]["qualified_row4a"], "not run")
         self.assertFalse((self.full / "grading.md").exists())
+        self.assertIn("No finalist has a complete 45-point grade", self.md.read_text())
+        self.assertNotIn("No candidate graded on the 45-point grid", self.md.read_text())
         self.stage_qualified()
         final = self.run_report()
         self.assertEqual(final["outcome"]["meets"][0]["name"], "p9")
@@ -639,6 +678,48 @@ class StagedTests(unittest.TestCase):
         self.assertEqual(len(runs), 2)
         for cmd in runs:
             self.assertEqual(cmd[-4:], ["--backend", "batch", "--wait-for-capacity", "600"])
+
+    def test_cli_recovers_only_the_named_interrupted_job_and_preserves_its_pair(self):
+        self.stage_fast()
+        tag = "kickback"
+        paths = rs.staged_run.pair(self.scr, tag)
+        recovered = paths[0].read_text()
+        interrupted = json.loads(recovered)
+        interrupted["environment"]["remote"] = {"job_id": "interrupted-job"}
+        for corner in interrupted["corners"]:
+            corner.update(status="error", measurements=[],
+                          diagnostics=[{"code": rs.staged_run.INTERRUPTED}])
+        save_pair(self.scr, tag, interrupted, exit_code=4)
+        original = [p.read_bytes() for p in paths]
+        archive = rs.staged_run.pair(self.scr, tag, ".interrupted-interrupted-job")
+        runs = []
+
+        def run(cmd, **_kw):
+            if cmd[1] == "--version":
+                return subprocess.CompletedProcess(cmd, 0, "klt stub\n", "")
+            runs.append(cmd)
+            return subprocess.CompletedProcess(cmd, 0, recovered, "")
+
+        args = ["fast", "--root", str(self.root), "--candidate", "p9"]
+        with mock.patch.object(cli.subprocess, "run", side_effect=run), \
+                contextlib.redirect_stderr(io.StringIO()) as stderr:
+            self.assertEqual(rs.main(args), 1)
+            self.assertIn("--candidate p9 --part kickback --resume-job 'interrupted-job'",
+                          stderr.getvalue())
+            self.assertEqual(rs.main(args + ["--part", tag, "--resume-job", "wrong-job"]), 1)
+            self.assertEqual(runs, [])
+            self.assertEqual([p.read_bytes() for p in paths], original)
+            self.assertFalse(any(p.exists() for p in archive))
+            self.assertEqual(rs.main(args + ["--part", tag, "--resume-job", "interrupted-job"]), 0)
+            self.assertEqual(rs.main(args), 0)
+        launch, = runs
+        self.assertTrue(launch[2].endswith("/scr_p9/kickback.request.json"))
+        self.assertEqual(launch[-5:], ["--backend", "batch", "--resume", "--wait-for-capacity", "600"])
+        self.assertEqual([p.read_bytes() for p in archive], original)
+        self.assertEqual(json.loads(paths[1].read_bytes())["resumed_from_job"], "interrupted-job")
+        attempt, = (self.scr / "attempts.jsonl").read_text().splitlines()
+        self.assertEqual(json.loads(attempt)["resumed_from_job"], "interrupted-job")
+        self.assertEqual(self.run_report()["screen"][0]["metrics"]["qkick_worst"]["valid"], 18)
 
     def test_overlapping_submissions_launch_only_once(self):
         plan = {path: data for path, data in rs.plan_fast(self.root, "p9")

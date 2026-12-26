@@ -157,7 +157,7 @@ def submit_part(request: Path, out_dir: Path, tag: str, args, extra: dict, *,
 
 
 def resume_part(request: Path, out_dir: Path, tag: str, args, extra: dict, job_id: str,
-                read_pair) -> int:
+                read_pair, *, check_result=None) -> int:
     """Recover a part whose fleet job was Spot-reclaimed.
 
     ``read_pair(envelope, invocation)`` is the caller's binding of a staged
@@ -167,7 +167,8 @@ def resume_part(request: Path, out_dir: Path, tag: str, args, extra: dict, job_i
     under ``.interrupted-<job>``, then the SAME request is re-run into the
     same ``-o`` with ``--resume`` and its envelope recorded with the resumed
     job id (``resumed_from_job`` in the invocation). Nothing is re-run for
-    any other failure."""
+    any other failure. If provided, ``check_result(envelope, invocation)``
+    validates the new pair under the same lock and leaves it intact on failure."""
     from . import cli as kcli
 
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]*", job_id):
@@ -186,7 +187,7 @@ def resume_part(request: Path, out_dir: Path, tag: str, args, extra: dict, job_i
         if have_live:
             _archive_pair(live, archive)
         try:
-            return kcli._submit(request, out_dir, tag, args, backend="batch",
+            code = kcli._submit(request, out_dir, tag, args, backend="batch",
                                 extra={**extra, "resumed_from_job": job_id}, resume=True)
         except BaseException:
             # Only this submit could have created either live file under the lock.
@@ -194,3 +195,6 @@ def resume_part(request: Path, out_dir: Path, tag: str, args, extra: dict, job_i
             for path in live:
                 path.unlink(missing_ok=True)
             raise
+        if code == 0 and check_result is not None:
+            check_result(*live)
+        return code

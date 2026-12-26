@@ -67,6 +67,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
 from pathlib import Path
 
@@ -556,6 +557,13 @@ def evaluate_corner(corner: dict) -> dict:
         # a unit problem disqualifies exactly the rows that consume the measurement
         failed += [p for p in unit_problems if any(p.split(":", 1)[0] in f for f in failed)]
         value = values.get(spec["value"])
+        if row == "row4a" and all(values.get(pin) is not None for pin in spec["required"]):
+            worst_side = max(values[pin] for pin in spec["required"])
+            # ngspice prints each measurement separately, typically to six significant digits.
+            if value is not None and not math.isclose(value, worst_side, rel_tol=1e-5):
+                failed.append(f"qkick_fc ({value:g} fC) disagrees with the worst pin "
+                              f"charge ({worst_side:g} fC)")
+            value = worst_side
         qualified = not failed
         verdict = None if not qualified else ("MET" if value <= spec["target"] else "NOT MET")
         stretch = None if not qualified else ("MET" if value <= spec["stretch"] else "NOT MET")
