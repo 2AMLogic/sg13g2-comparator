@@ -481,8 +481,13 @@ def _scope(result: dict, ver: dict) -> list[str]:
                      f"against <= {_bound('2'):g} (margin {_f(e['row2_margin_mv'], 5)} mV rms), and "
                      f"decision-qualified worst-side charge {_f(e['qualified_row4a_max'], 4)} fC "
                      f"against <= {_bound('4a'):g} fC.{note}")
+    elif result["full"]:
+        L.append("**No candidate graded on the 45-point grid in this campaign meets Row 2 and "
+                 "Row 4a together.**")
     else:
-        L.append("**No measured candidate in this campaign meets Row 2 and Row 4a together.**")
+        L.append("**No candidate was graded on the 45-point grid in this campaign, so none is "
+                 "reported as meeting Row 2 and Row 4a together.** The screen evidence below is "
+                 "what was measured.")
     for e in ver["fails"]:
         L.append(f"- `{e['name']}` does not: fails Rows {', '.join(e['failing_rows'])}"
                  + (f"; Row 2 grid mean {_f(e['row2_grid_mean'], 6)} mV rms" if e["row2_grid_mean"] else "")
@@ -490,8 +495,29 @@ def _scope(result: dict, ver: dict) -> list[str]:
     for e in ver["incomplete"]:
         L.append(f"- `{e['name']}` is INCOMPLETE on the 45-point grid: {'; '.join(e['problems']) or ', '.join(e['failing_rows'])}"
                  f"; decision-qualified Row 4a {e['qualified_row4a']}.")
-    if not result["full"]:
-        L.append("No candidate reached the 45-point grid, so this campaign grades nothing.")
+    L += ["", "Row 2 screen evidence (18 points unless a part count is given; characterization "
+          "at the unchanged injection, not a verdict):", ""]
+    complete = [r for r in result["screen"] if r.get("row2_paired_vs_w10")]
+    for r in complete:
+        paired, stat = r["row2_paired_vs_w10"], r["row2_screen"]
+        L.append(f"- `{r['name']}`: 18-point mean {_f(stat['grid_mean'], 6)} mV rms against "
+                 f"`w10`'s archived {_f(result['reference']['row2_screen']['grid_mean'], 6)} "
+                 f"(x{stat['grid_mean'] / result['reference']['row2_screen']['grid_mean']:.3f}); "
+                 f"paired delta {paired['mean_delta_mv'] * 1e3:+.1f} uV, paired standard error "
+                 f"{paired['paired_se_mv'] * 1e3:.1f} uV (t = {paired['t']:.2f}).")
+    for r in result["screen"]:
+        for part in r.get("row2_partial") or []:
+            if part["problems"]:
+                continue
+            paired = paired_deltas(part["points"], result["reference"])
+            if paired:
+                L.append(f"- `{r['name']}`: {paired['points']} of 18 points measured (process "
+                         f"{', '.join(part['parts'])}); mean paired delta "
+                         f"{paired['mean_delta_mv'] * 1e3:+.1f} uV, paired standard error "
+                         f"{paired['paired_se_mv'] * 1e3:.1f} uV (t = {paired['t']:.2f}). "
+                         "No screen mean.")
+    if not complete and not any(r.get("row2_partial") for r in result["screen"]):
+        L.append("- none: no Row 2 screen part ran.")
     L += ["", "## What was searched, and what was not", "",
           "Every setting below is the DR-0001 topology with one geometry and bias override;", 
           "`w10` is the reference and was not re-run.", "",
