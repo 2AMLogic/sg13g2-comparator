@@ -46,6 +46,8 @@ FULL_BENCHES = (KICKBACK, REGENERATION, OFFSET_MC, TRANSIENT_NOISE)
 INIT_TAG = "kickback-init"
 
 W10 = {**lw.candidate_geometry("10u")}
+#: the run id this campaign is stored and committed under
+CAMPAIGN_ID = "20261226-issue665-row2-search"
 
 
 def _candidate(pair: str = "8u", ib: float = 1e-05, **widths: str) -> dict:
@@ -143,18 +145,79 @@ def submit(requests: list[Path], jobs: int) -> int:
 # --------------------------------------------------------------------------- #
 
 
+#: the archived 18-point screen of ``w10`` (issue #498): its fast benches are
+#: deterministic and committed, so they are re-reduced here; its Row 2 screen
+#: mean is read from the committed study report (the Monte Carlo envelopes
+#: behind it are stored evidence).
+W10_CAMPAIGN = "20261121-issue498"
+
+#: fast-bench screen metric -> (DR-0002 row, label, unit); Row 5b has no Target.
+SCREEN_METRIC_ROWS = (
+    ("qkick_worst", "4a", "injected charge per side, worst", "fC"),
+    ("sigdep_worst", "4b", "signal-dependent residue, worst", "uV"),
+    ("td50_worst", "3a", "decision time at 50 mV, worst", "ns"),
+    ("tau_worst", "3b", "regeneration time constant, worst", "ps"),
+    ("td01_worst", "3c", "decision time at 0.1 mV, worst", "ns"),
+    ("p_avg_worst", "5b", "average power, worst", "uW"),
+)
+
+#: DR-0002 rows of the 45-point grade tabulated beside ``w10``'s archived one
+#: (5a is the coverage row; 4c is reporting only).
+FULL_ROWS = ("1", "2", "3a", "3b", "3c", "4a", "4b", "4c", "5a", "5b")
+
+
+def reference() -> dict:
+    """``w10`` as measured in issue #498: its 18-point screen and its 45-point grade."""
+    camp = build_mod.EXPERIMENT_DIR / "campaigns" / W10_CAMPAIGN
+    fast, = sw.screen(camp, subdirs=[camp / "scr_w10"])
+    study = json.loads((camp / "loadwidth-final.json").read_text(encoding="utf-8"))
+    w10, = [c for c in study["candidates"] if c["name"] == "w10"]
+    grade = json.loads((camp / "full_w10" / "grading.json").read_text(encoding="utf-8"))
+    return {"campaign": W10_CAMPAIGN, "metrics": fast["metrics"],
+            "row2_screen": w10["row2"]["statistic"], "geometry": fast["geometry"],
+            "full": {r["id"]: r for r in grade["rows"]}}
+
+
 def screen_rows(root: Path, name: str) -> dict:
     sub = root / f"scr_{name}"
-    out: dict = {"name": name, **CANDIDATES[name]}
     fast, = sw.screen(root, subdirs=[sub])
-    out["metrics"] = {k: (v["value"] if v["available"] else None)
-                      for k, v in fast["metrics"].items()}
-    out["row2_screen"] = None
+    out = {"name": name, **CANDIDATES[name], "metrics": fast["metrics"],
+           "geometry_problems": fast["geometry_problems"],
+           "benches": {b: {"present": v["present"], "evidence_rejections": v["evidence_rejections"]}
+                       for b, v in fast["benches"].items()},
+           "fast_breaches": [], "fast_unavailable": [],
+           "row2_screen": None, "row2_problems": [], "row2_notes": []}
+    out["fast_breaches"], out["fast_unavailable"] = lw._fast_gates(fast)
     if (sub / f"{TRANSIENT_NOISE.name}.mos_tt.envelope.json").is_file():
         noise = lw.screen_row2(sub)
         out["row2_screen"] = noise["statistic"]
         out["row2_problems"] = noise["evidence_problems"] + noise["dut_problems"]
+        out["row2_notes"] = noise.get("notes", [])
+    out["units_submitted"] = sum(request_units(sub, tag) for tag in sorted(
+        p.name.removesuffix(".request.json") for p in sub.glob("*.request.json")))
     return out
+
+
+def request_units(sub: Path, tag: str) -> int:
+    """Grid points x Monte Carlo trials of one saved request."""
+    corners = json.loads((sub / f"{tag}.request.json").read_text(encoding="utf-8"))
+    grid = 1
+    for values in corners["corners"].values():
+        grid *= len(values)
+    return grid * int((corners.get("monte_carlo") or {}).get("n") or 1)
+
+
+def selection(screen: list[dict]) -> dict:
+    """Candidates inside every fast-bench Target on the screen, and the one
+    the Row 2 screen ranks lowest among them."""
+    inside = [r for r in screen
+              if not (r["fast_breaches"] or r["fast_unavailable"] or r["geometry_problems"])]
+    ranked = [r for r in inside if r["row2_screen"] and r["row2_screen"].get("grid_mean") is not None
+              and not r["row2_problems"]]
+    ranked.sort(key=lambda r: r["row2_screen"]["grid_mean"])
+    return {"inside_fast_gates": [r["name"] for r in inside],
+            "ranked": [r["name"] for r in ranked],
+            "best": ranked[0]["name"] if ranked else None}
 
 
 def qualified_kickback(sub: Path) -> dict | None:
@@ -181,17 +244,370 @@ def full_rows(root: Path, name: str) -> dict:
         (sub / "grading.json", (grade_mod.dumps_strict(result, indent=2) + "\n").encode("utf-8")),
         (sub / "grading.md", md.encode("utf-8"))],
         check_only=False, namespace_hint="use a new --root", require_dir=sub)
-    return {"name": name, "grading": result, "qualified_kickback": qualified_kickback(sub)}
+    return {"name": name, "grading": result, "qualified_kickback": qualified_kickback(sub),
+            "problems": grade_problems(result)}
+
+
+def grade_problems(result: dict) -> list[str]:
+    """Every INCOMPLETE row and every evidence problem of a grade."""
+    out = [f"row {r['id']}: {r['target_verdict']}" for r in result["rows"]
+           if r["target_verdict"] == grade_mod.INCOMPLETE]
+    for bench, evidence in result["benches"].items():
+        out += [f"{bench}: {problem}" for problem in evidence.get("chain_problems", [])]
+    return out
+
+
+def environment(sub: Path, tag: str) -> dict:
+    """Engine, client and fleet job of one saved envelope."""
+    path = sub / f"{tag}.envelope.json"
+    if not path.is_file():
+        return {}
+    env = json.loads(path.read_text(encoding="utf-8"))
+    remote = env.get("environment", {}).get("remote") or {}
+    return {"klt": (json.loads((sub / f"{tag}.invocation.json").read_text(encoding="utf-8"))
+                    .get("klt_version") if (sub / f"{tag}.invocation.json").is_file() else None),
+            "ngspice": env.get("environment", {}).get("engine_version"),
+            "job": remote.get("job_id"), "status": env.get("status"),
+            "units": env.get("corner_count")}
 
 
 def report(root: Path) -> dict:
-    out: dict = {"screen": [], "full": []}
-    for name in CANDIDATES:
-        if (root / f"scr_{name}" / "regeneration.envelope.json").is_file():
-            out["screen"].append(screen_rows(root, name))
-        if (root / f"full_{name}" / "regeneration.envelope.json").is_file():
-            out["full"].append(full_rows(root, name))
+    screen = [screen_rows(root, name) for name in CANDIDATES
+              if (root / f"scr_{name}" / "regeneration.envelope.json").is_file()]
+    out = {"schema": "sg13g2-comparator/row2-search-report/1", "issue": 665,
+           "campaign": CAMPAIGN_ID, "reference": reference(),
+           "screen": screen, "selection": selection(screen),
+           "screen_environment": {name: environment(root / f"scr_{name}", "kickback")
+                                  for name in CANDIDATES
+                                  if (root / f"scr_{name}" / "kickback.envelope.json").is_file()},
+           "full": [full_rows(root, name) for name in CANDIDATES
+                    if (root / f"full_{name}" / "regeneration.envelope.json").is_file()]}
+    out["units_submitted"] = sum(r.get("units_submitted", 0) for r in screen) + sum(
+        request_units(root / f"full_{r['name']}", tag)
+        for r in out["full"]
+        for tag in sorted(p.name.removesuffix(".request.json")
+                          for p in (root / f"full_{r['name']}").glob("*.request.json")))
     return out
+
+
+def _f(x, d=4):
+    return "-" if x is None else f"{x:.{d}g}"
+
+
+def _bound(row_id: str, kind: str = "target"):
+    spec = json.loads((build_mod.EXPERIMENT_DIR / "rows.json").read_text(encoding="utf-8"))
+    row = next(r for r in spec["rows"] if r["id"] == row_id)
+    return (row.get(kind) or {}).get("max") or None
+
+
+def _cell(cell: dict, d: int = 4) -> str:
+    if cell["available"]:
+        return f"**{_f(cell['value'], d)}** ({cell['point']})"
+    why = next(iter(cell["rejections"]), None)
+    return f"unavailable ({cell['valid']}/{cell['expected']} valid{'; ' + why if why else ''})"
+
+
+def _verdict(value, bound) -> str:
+    if value is None or bound is None:
+        return "-"
+    return grade_mod.PASS if value <= bound else grade_mod.FAIL
+
+
+#: instance groups whose two halves are always resized together
+GROUPS = (("XM1", "XM2", "input pair"), ("XM3", "XM4", "XM3/XM4"), ("XM5", "XM6", "XM5/XM6"),
+          ("XM7", "XM8", "XM7/XM8"))
+
+
+def _um(width: str) -> str:
+    return f"{float(width.rstrip('u')):g} um"
+
+
+def _geometry_label(name: str) -> str:
+    """The candidate's departures from ``w10``, in words."""
+    c = CANDIDATES[name]
+    parts = []
+    for a, b, label in GROUPS:
+        key = f"{a}.w"
+        if c["geometry"].get(key) != W10.get(key):
+            parts.append(f"{label} {_um(c['geometry'][key])}")
+    if c["geometry"]["XMSW.w"] != W10["XMSW.w"]:
+        parts.append(f"switch {_um(c['geometry']['XMSW.w'])}")
+    if c["params"]["dut_ib"] != 1e-05:
+        parts.append(f"`dut_ib` {c['params']['dut_ib'] * 1e6:g} uA")
+    return ", ".join(parts)
+
+
+REASONS = {
+    "p9": "about 22 fC interpolated between the 8 and 12 um pairs; the safe step",
+    "p10": "about 25 fC interpolated; the upper edge of Row 4a",
+    "p10_sw16": "a smaller switch: less tail-current slew, lower bandwidth and a little less kickback",
+    "p10_ib9": "the same aim through the bias",
+    "p10_sw16_l8": "narrower loads give back Row 3c time (the `w8` screen: 1.915 vs 1.977 ns)",
+    "p10_sw16_n8": "more regeneration gm to offset the slower tail",
+    "p10_sw16_r4": "less reset-device capacitance on the latch nodes, for Row 3c",
+}
+
+
+#: rows that must PASS for a candidate to "meet Row 2 and Row 4a together"
+#: (issue #665); Row 5b is reported, not gated.
+GATED_ROWS = ("1", "2", "3a", "3b", "3c", "4a", "4b", "5a")
+#: the standard error of one 18-point Row 2 screen mean at N = 80 per rung,
+#: from the issue #497 analysis (about 3 % of 1.0 mV rms).
+ROW2_SCREEN_SE_MV = 0.03
+
+
+def outcome(result: dict) -> dict:
+    """Per graded candidate: does it meet every gated Target with a
+    decision-qualified Row 4a, and is a Row 2 pass resolved by its margin."""
+    out = {"meets": [], "fails": [], "incomplete": []}
+    for r in result["full"]:
+        rows = {x["id"]: x for x in r["grading"]["rows"]}
+        failing = [k for k in GATED_ROWS if rows[k]["target_verdict"] != grade_mod.PASS]
+        qk = ((r.get("qualified_kickback") or {}).get("summary") or {}).get("row4a")
+        entry = {"name": r["name"], "failing_rows": failing, "problems": list(r["problems"]),
+                 "qualified_row4a": qk["verdict"] if qk else "not run",
+                 "row2_grid_mean": (rows["2"].get("target") or {}).get("grid_mean")}
+        if qk:
+            entry["qualified_row4a_max"] = qk["max"]
+        if not failing and qk and qk["verdict"] == "MET":
+            margin = _bound("2") - entry["row2_grid_mean"]
+            entry["row2_margin_mv"] = margin
+            entry["row2_within_screen_se"] = margin < ROW2_SCREEN_SE_MV
+            out["meets"].append(entry)
+        elif failing and not r["problems"] and qk and not qk["verdict"].startswith("INCOMPLETE"):
+            out["fails"].append(entry)
+        else:
+            out["incomplete"].append(entry)
+    return out
+
+
+def _scope(result: dict, ver: dict) -> list[str]:
+    screen = {r["name"]: r for r in result["screen"]}
+    L = ["## Result", ""]
+    if ver["meets"]:
+        for e in ver["meets"]:
+            note = (" This margin is within the screen's stated uncertainty "
+                    f"(about {ROW2_SCREEN_SE_MV:g} mV rms, 3 %), so the pass is not resolved from a "
+                    "fail by this campaign." if e["row2_within_screen_se"] else
+                    " This margin is beyond the screen's stated uncertainty "
+                    f"(about {ROW2_SCREEN_SE_MV:g} mV rms).")
+            L.append(f"- **`{e['name']}` meets Row 2 and Row 4a together**: Rows {', '.join(GATED_ROWS)} "
+                     f"PASS at 45/45 valid points, Row 2 grid mean {_f(e['row2_grid_mean'], 6)} mV rms "
+                     f"against <= {_bound('2'):g} (margin {_f(e['row2_margin_mv'], 5)} mV rms), and "
+                     f"decision-qualified worst-side charge {_f(e['qualified_row4a_max'], 4)} fC "
+                     f"against <= {_bound('4a'):g} fC.{note}")
+    else:
+        L.append("**No measured candidate in this campaign meets Row 2 and Row 4a together.**")
+    for e in ver["fails"]:
+        L.append(f"- `{e['name']}` does not: fails Rows {', '.join(e['failing_rows'])}"
+                 + (f"; Row 2 grid mean {_f(e['row2_grid_mean'], 6)} mV rms" if e["row2_grid_mean"] else "")
+                 + f"; decision-qualified Row 4a {e['qualified_row4a']}.")
+    for e in ver["incomplete"]:
+        L.append(f"- `{e['name']}` is INCOMPLETE on the 45-point grid: {'; '.join(e['problems']) or ', '.join(e['failing_rows'])}"
+                 f"; decision-qualified Row 4a {e['qualified_row4a']}.")
+    if not result["full"]:
+        L.append("No candidate reached the 45-point grid, so this campaign grades nothing.")
+    L += ["", "## What was searched, and what was not", "",
+          "Every setting below is the DR-0001 topology with one geometry and bias override;", 
+          "`w10` is the reference and was not re-run.", "",
+          "| candidate | change from `w10` | outcome of this campaign |", "|---|---|---|"]
+    for name in CANDIDATES:
+        r = screen.get(name)
+        if r is None:
+            why = "not measured (no fast-bench envelope from the fleet)"
+        elif r["geometry_problems"] or r["fast_unavailable"]:
+            why = "screen INCOMPLETE: " + "; ".join(r["geometry_problems"] + r["fast_unavailable"])
+        elif r["fast_breaches"]:
+            why = "eliminated: " + "; ".join(r["fast_breaches"])
+        elif name in ver and any(e["name"] == name for e in ver["meets"] + ver["fails"] + ver["incomplete"]):
+            e = next(e for e in ver["meets"] + ver["fails"] + ver["incomplete"] if e["name"] == name)
+            why = "graded on 45 points: " + ("meets every gated Target" if e in ver["meets"]
+                                            else f"fails Rows {', '.join(e['failing_rows']) or 'incomplete'}")
+        elif r["row2_screen"] and r["row2_screen"].get("grid_mean") is not None:
+            why = (f"inside Rows 3 and 4 on the screen; Row 2 screen mean "
+                   f"{_f(r['row2_screen']['grid_mean'], 5)} mV rms; not run on the 45-point grid")
+        else:
+            why = "inside Rows 3 and 4 on the screen; Row 2 screen not measured"
+        L.append(f"| `{name}` | {_geometry_label(name)} | {why} |")
+    L += ["", "Not searched here:", "",
+          "- input-pair widths other than the ones in the table (the 8 um pair of `w10`, and "
+          "the committed 12 um pair, are measured elsewhere);",
+          "- PMOS load widths other than `w10`'s 10 um and the listed 8 um: 4, 8, 10 and 12 um "
+          "were screened in issue #498 and were not re-run;",
+          "- integration-node capacitance (1, 2 and 4 fF per side were eliminated in issue #497), "
+          "and any setting that combines capacitance with a geometry change;",
+          "- the issue #92 pair W/L, latch, switch and bias settings;",
+          "- any combination of the changes above that is not a listed candidate;",
+          "- the two topology alternatives DR-0001 names (a double-tail latch, a static preamp);",
+          "- Row 2 at each candidate's own noise density (DR-0034, question 4): every Row 2 "
+          "figure here is at the unchanged 36.27 nV/rtHz injection.", "",
+          "A finite screen does not prove that no DR-0001 sizing meets both Targets. This report "
+          "claims only what the table above measures: which of the listed settings meet, fail or "
+          "were not reached.", ""]
+    return L
+
+
+def render_markdown(result: dict) -> str:
+    ref = result["reference"]
+    screen = result["screen"]
+    full = {r["name"]: r for r in result["full"]}
+    sel = result["selection"]
+    L = [f"# Row 2 noise and Row 4a kickback together: the sizing / bias search from `w10` "
+         f"(issue #665, campaign `{result['campaign']}`)", "",
+         "**UNRATIFIED. Bench overrides only.** Every candidate below is a geometry and bias "
+         "override applied to the inlined DUT of the committed benches. `design/`, `layout/`, "
+         "`sim/dut.json`, the ratified table and every earlier `sim/` record are unchanged, no "
+         "Target is moved, and nothing here is adopted. A design change still needs its own "
+         "decision record, both keys and the operator's approval. Generated by "
+         "`python3 sim/run_row2_search.py report`; do not edit.", "",
+         "Operator ruling of 2026-12-25 on PR #490 (since closed unmerged): find a sizing or bias "
+         "that meets Row 2 (decision noise, grid mean <= 1.0 mV rms) and Row 4a (kickback charge "
+         "<= 25 fC per side) together, starting from `w10`. Every bound applied below is the "
+         "unchanged DR-0002 Target.", ""]
+    # ---- starting point
+    L += ["## Starting point: `w10` as measured (issue #498)", "",
+          f"Source: `sim/klt-corner-verification/campaigns/{ref['campaign']}/full_w10/grading.md` "
+          "and its 18-point screen `scr_w10`, read only. `w10` already uses the 8 um / 0.34 um "
+          "input pair.", "",
+          "| setting | XM1/XM2 | XM3/XM4 | XM5/XM6 | XMSW | `dut_ib` |", "|---|---|---|---|---|---|",
+          "| schematic default | 12 um | 3 um | 3 um | 40 um | 20 uA |",
+          "| `w8_l034` (1.338 mV rms baseline) | 8 um | 3 um | 3 um | 40 um | 20 uA |",
+          "| `w10` | 8 um | 6 um | 10 um | 20 um | 10 uA |", "",
+          "| Row | Quantity | `w10`, 45 points | Target | Verdict |", "|---|---|---|---|---|"]
+    for rid, label, d in (("1", "offset 3 sigma, worst (N = 60)", 4), ("2", "decision noise, grid mean", 6),
+                          ("3a", "decision time at 50 mV, worst", 4), ("3b", "tau, worst", 4),
+                          ("3c", "decision time at 0.1 mV, worst", 4), ("4a", "charge per side, worst", 4),
+                          ("4b", "residue, worst", 4), ("5a", "PVT coverage", 0), ("5b", "average power, worst", 4)):
+        r = ref["full"][rid]
+        t = r.get("target") or {}
+        if rid == "2":
+            measured = f"{_f(t.get('grid_mean'), 6)} mV rms"
+        elif rid == "5a":
+            measured = "45/45 per bench"
+        else:
+            b = t.get("binding") or (t.get("range") or {}).get("max") or {}
+            measured = f"{_f(b.get('value'), d)} ({b.get('point')})"
+        L.append(f"| {rid} | {label} | {measured} | {r['target_bound']} | **{r['target_verdict']}**"
+                 + (f" (Stretch {r['stretch_verdict']})" if rid == "5b" else "") + " |")
+    L += ["", "Row 2 is the only Target `w10` misses (by 4.1 %). Its Row 3c margin is 0.023 ns and "
+          "its Row 4a margin 5.2 fC.", ""]
+    # ---- candidates
+    L += ["## Candidates (declared on issue #665 before the first submission)", "",
+          "Each is `w10` plus the listed change.", "",
+          "| candidate | change from `w10` | reason |", "|---|---|---|"]
+    for name in CANDIDATES:
+        L.append(f"| `{name}` | {_geometry_label(name)} | {REASONS[name]} |")
+    # ---- screen
+    L += ["", "## Stage 1 and 2: 18-point screen", "",
+          "Grid tt/ff/ss x 1.08/1.32 V x -40/27/125 C. Fast benches (kickback, regeneration): "
+          "deterministic, one draw per point, the standard `sizesweep` screening reduction "
+          "(a worst-of-screen value is published only with 18/18 valid points). Row 2 screen: "
+          "transient noise, N = 80 per rung, the DR-designated statistic computed by the grader's "
+          "own probit path on the 18 points, at the unchanged 36.27 nV/rtHz injection. A screen "
+          "row is not a 45-point verdict.", ""]
+    head = ["| candidate | " + " | ".join(f"Row {rid}: {label} [{unit}]" for _, rid, label, unit
+                                          in SCREEN_METRIC_ROWS) + " |",
+            "|---|" + "---|" * len(SCREEN_METRIC_ROWS)]
+    L += head
+    L.append("| `w10` (archived #498) | " + " | ".join(
+        _cell(ref["metrics"][m]) for m, *_ in SCREEN_METRIC_ROWS) + " |")
+    for r in screen:
+        L.append(f"| `{r['name']}` | " + " | ".join(
+            _cell(r["metrics"][m]) for m, *_ in SCREEN_METRIC_ROWS) + " |")
+    L += ["", "Targets: " + "; ".join(
+        f"Row {rid} <= {_bound(rid):g} {unit}" for _, rid, _, unit in SCREEN_METRIC_ROWS
+        if _bound(rid) is not None) + ". Row 5b has no Target (Stretch <= 20 uW).", ""]
+    for r in screen:
+        if r["geometry_problems"]:
+            L.append(f"- `{r['name']}`: geometry problems {r['geometry_problems']}")
+        for bench, b in r["benches"].items():
+            if b["present"] != 18 or b["evidence_rejections"]:
+                L.append(f"- `{r['name']}` {bench}: {b['present']}/18 points present; "
+                         f"{b['evidence_rejections']}")
+        for problem in r["fast_breaches"]:
+            L.append(f"- `{r['name']}`: **{problem}**")
+        for problem in r["fast_unavailable"]:
+            L.append(f"- `{r['name']}`: {problem}")
+    missing = [n for n in CANDIDATES if n not in {r["name"] for r in screen}]
+    L += ["", "### Row 2 screen (18 points, N = 80 per rung)", "",
+          "| candidate | valid points | 18-point mean [mV rms] | vs `w10` screen | Target 1.0 | inside Rows 3 and 4 |",
+          "|---|---|---|---|---|---|",
+          f"| `w10` (archived #498) | {ref['row2_screen']['points_valid']}/{ref['row2_screen']['points_expected']} "
+          f"| {_f(ref['row2_screen']['grid_mean'], 6)} | x1.000 | "
+          f"{_verdict(ref['row2_screen']['grid_mean'], _bound('2'))} | yes |"]
+    for r in screen:
+        inside = "yes" if r["name"] in sel["inside_fast_gates"] else "no"
+        stat = r["row2_screen"]
+        if not stat or stat.get("grid_mean") is None:
+            why = "; ".join(r["row2_problems"]) or "not run"
+            L.append(f"| `{r['name']}` | - | - | - | - | {inside} ({why}) |")
+            continue
+        ratio = stat["grid_mean"] / ref["row2_screen"]["grid_mean"]
+        L.append(f"| `{r['name']}` | {stat['points_valid']}/{stat['points_expected']} | "
+                 f"**{_f(stat['grid_mean'], 6)}** | x{ratio:.3f} | "
+                 f"{_verdict(stat['grid_mean'], _bound('2'))} | {inside} |")
+    for r in screen:
+        for problem in r["row2_problems"]:
+            L.append(f"- `{r['name']}`: {problem}")
+    L += ["", "Reading the Row 2 screen: the #497 analysis puts the standard error of one 18-point "
+          "mean near 3 % (about 0.03 mV rms) at N = 80 per rung, and TRNOISE draws are not "
+          "reproducible by seed. A difference smaller than that between two candidates is not "
+          "resolved by this screen.", ""]
+    if missing:
+        L += [f"Screen incomplete: no fast-bench evidence yet for {', '.join(f'`{n}`' for n in missing)}.", ""]
+    # ---- full
+    L += ["## Stage 3: 45-point grid", ""]
+    if not full:
+        L += ["No candidate was run on the 45-point grid.", ""]
+    for name, r in full.items():
+        g = r["grading"]
+        L += [f"### `{name}` ({_geometry_label(name)})", "",
+              f"Graded by `sim/kltsim/grade.py` against `rows.json` (DR-0002 bounds, copied); "
+              f"{g['grid_points']} PVT points; Row 1 N = 60 and Row 2 N = 80 per rung at every "
+              "point. The full grade is `full_" + name + "/grading.md` in the stored evidence.", "",
+              "| Row | Quantity | Target | `" + name + "` | `w10` | Verdict (`" + name + "` / `w10`) |",
+              "|---|---|---|---|---|---|"]
+        for row in g["rows"]:
+            rid = row["id"]
+            if rid not in FULL_ROWS:
+                continue
+            w = ref["full"].get(rid, {})
+            L.append(f"| {rid} | {row['sub_bound']} | {row['target_bound']} | "
+                     f"{grade_mod._measured(row)} | {grade_mod._measured(w) if w else '-'} | "
+                     f"**{row['target_verdict']}** / {w.get('target_verdict', '-')} |")
+        for problem in r["problems"]:
+            L.append(f"- problem: {problem}")
+        qk = r.get("qualified_kickback")
+        if qk:
+            L += ["", "Decision-qualified kickback (the issue #634 bench-only initialization "
+                  "phase on the same 45 points; the grader's Row 4a above is the standard bench):",
+                  "", "| row | qualified | min | max (at) | Target | verdict |", "|---|---|---|---|---|---|"]
+            for row, s in qk["summary"].items():
+                L.append(f"| {row} {s['title']} | {s['coverage']} | {_f(s['min'], 4)} | "
+                         f"**{_f(s['max'], 4)}** ({s['max_at']}) | <= {s['target']:g} {s['unit']} | "
+                         f"**{s['verdict']}** |")
+            L += ["", f"Row 4a by side: p {_f(qk['summary']['row4a']['qkick_p_fc']['max'], 4)} fC "
+                      f"({qk['summary']['row4a']['qkick_p_fc']['max_at']}), n "
+                      f"{_f(qk['summary']['row4a']['qkick_n_fc']['max'], 4)} fC "
+                      f"({qk['summary']['row4a']['qkick_n_fc']['max_at']})."]
+            for note in qk["notes"]:
+                L.append(f"- {note}")
+        else:
+            L += ["", "Decision-qualified kickback: not run."]
+        L.append("")
+    L += _scope(result, outcome(result))
+    # ---- environments
+    L += ["## Environments", "",
+          "| directory | bench | klt | ngspice | fleet job | envelope status | units |", "|---|---|---|---|---|---|---|"]
+    for r in result["screen_environment"].items():
+        L.append(f"| `scr_{r[0]}` | kickback | {r[1].get('klt')} | {r[1].get('ngspice')} | "
+                 f"`{r[1].get('job')}` | {r[1].get('status')} | {r[1].get('units')} |")
+    L += ["", f"The archived `w10` rows were measured with klt 0.9.3.dev2575 and ngspice 47; "
+          f"this campaign with {next(iter(result['screen_environment'].values()), {}).get('klt')} "
+          "and ngspice 47.", ""]
+    L += [f"Batch cost of this campaign: {result['units_submitted']} units submitted "
+          "(a unit is one grid point, or one Monte Carlo trial of a grid point).", ""]
+    return "\n".join(L)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -201,13 +617,17 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--candidate", action="append", choices=list(CANDIDATES))
     parser.add_argument("--jobs", type=int, default=4, help="concurrent fleet submissions")
     parser.add_argument("--out", type=Path, help="report: write the JSON here")
+    parser.add_argument("--out-md", type=Path, help="report: with --out, write the summary here")
     args = parser.parse_args(argv)
     root = args.root if args.root.is_absolute() else build_mod.REPO_ROOT / args.root
 
     if args.command == "report":
-        text = grade_mod.dumps_strict(report(root), indent=2) + "\n"
+        result = report(root)
+        text = grade_mod.dumps_strict(result, indent=2) + "\n"
         if args.out:
             args.out.write_text(text, encoding="utf-8")
+            if args.out_md:
+                args.out_md.write_text(render_markdown(result), encoding="utf-8")
         else:
             print(text)
         return 0
