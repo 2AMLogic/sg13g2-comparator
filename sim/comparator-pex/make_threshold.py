@@ -1,35 +1,24 @@
 #!/usr/bin/env python3
 """Fine-step static switching-threshold bench for the whole latch (issue #662).
 
-DIAGNOSTIC: not compliance evidence for DR-0002 Row 1 or any other row.
+Diagnostic only. Each dut/tb_threshold.<leg>.sp uses the same stimulus
+and changes only the included comparator. Plain mos_<corner> sections
+disable mismatch. The sign of vd = vinp - vinn matches the MC bench.
 
-One bench, three netlists (schematic, extracted-device-only, full PEX): the
-generated dut/tb_threshold.<leg>.sp files differ in their `.include` line only.
+Each cycle resets the core, then samples vd, (lp - ln) / vdd and dout.
+After the sample a charge pulse halves the search step against the
+decision. The report uses the measured (vd, decision) pairs to bracket
+the threshold. The history probe changes the first voltage.
 
-Method: bisection inside one transient. Each clock cycle opens in the reset
-phase (clk low), so every decision is taken from a reset latch core. At the
-sample instant the bench reads the applied difference vd = vinp - vinn, the
-core polarity (v(lp) - v(ln)) / vdd (positive for vd above the threshold) and
-dout. After the sample, a charge pulse on an ideal accumulator moves vd by
-1.6, 0.8, ... 0.05 mV against the decision. The bench records every tested
-(vd, decision) pair; the report takes the bracket from those pairs alone
-(highest vd that read low, lowest that read high), so the threshold rests on
-measured decisions, not on the accumulator's arithmetic. vd has the same
-`vinp - vinn` sign as `vos_mv` of the Monte-Carlo offset bench. Mismatch is
-off (plain `mos_<corner>` model sections).
-
-Three instances of `comparator_dut`, each with its own accumulator:
-  a  direct;
-  p  a known +0.5 mV source in series with vinp (positive control);
-  s  inputs swapped (negative control; high means vd is BELOW its threshold).
-`.param vstart_mv` moves the first tested point, giving a different decision
-history (single-corner request only).
+Each comparator_dut instance has its own accumulator. The direct instance
+(a) and +0.5 mV series control (p) step down on a high decision. With
+swapped inputs (s) a high indicates vd below threshold, so it steps up.
 
     python3 sim/comparator-pex/make_threshold.py [--check]
 
-`--check` writes nothing; it exits non-zero naming every missing or stale
-output (same contract as the other generators, issue #123).
+`--check` writes nothing and names every missing or stale output.
 """
+
 import json
 import sys
 from pathlib import Path
@@ -52,9 +41,10 @@ LEGS = {
 INSTANCES = ("a", "p", "s")
 # +1: a high decision means vd is above the threshold (bisection steps down)
 POLARITY = {"a": 1, "p": 1, "s": -1}
-VSTART_MV = 0.025  # half a final step off 0, so a symmetric latch brackets 0
-VSTART_HISTORY_MV = -0.775  # same 0.05 mV lattice, different path
-STEPS_MV = (1.6, 0.8, 0.4, 0.2, 0.1, 0.05)
+# One extra halving leaves headroom for integration error at the 0.05 mV limit.
+STEPS_MV = (1.6, 0.8, 0.4, 0.2, 0.1, 0.05, 0.025)
+VSTART_MV = STEPS_MV[-1] / 2  # keep a symmetric latch away from exact zero
+VSTART_HISTORY_MV = -0.7875  # same lattice, different first decision
 N_CYCLES = len(STEPS_MV) + 1
 INJECT_MV = 0.5  # positive control series offset at vinp of instance p
 PERIOD_NS = 30  # clk: low 10 ns (reset), high 20 ns (evaluate)
@@ -79,8 +69,10 @@ def step_current() -> str:
     for k, step in enumerate(STEPS_MV):
         t = UPDATE_NS + k * PERIOD_NS
         amp = C_ACC * step * 1e-3 / ((FLAT_NS + RAMP_NS) * 1e-9)
-        pts.append(f"{t:g}n 0 {t + RAMP_NS:g}n {amp:.6e} "
-                   f"{t + RAMP_NS + FLAT_NS:g}n {amp:.6e} {t + 2 * RAMP_NS + FLAT_NS:g}n 0")
+        pts.append(
+            f"{t:g}n 0 {t + RAMP_NS:g}n {amp:.6e} "
+            f"{t + RAMP_NS + FLAT_NS:g}n {amp:.6e} {t + 2 * RAMP_NS + FLAT_NS:g}n 0"
+        )
     return "\n".join("+ " + p for p in pts)
 
 
@@ -131,10 +123,12 @@ def measurements() -> list:
     for i in INSTANCES:
         for k in range(N_CYCLES):
             at = SAMPLE_NS + k * PERIOD_NS
-            for name, node, unit in ((f"v{i}{k}", f"vd_{i}", "V"), (f"c{i}{k}", f"core_{i}", "V/V"),
-                                     (f"d{i}{k}", f"out_{i}", "V/V")):
-                out.append({"name": name, "unit": unit,
-                            "spice": f".meas tran {name} find v({node}) at={at}n"})
+            for name, node, unit in (
+                (f"v{i}{k}", f"vd_{i}", "V"),
+                (f"c{i}{k}", f"core_{i}", "V/V"),
+                (f"d{i}{k}", f"out_{i}", "V/V"),
+            ):
+                out.append({"name": name, "unit": unit, "spice": f".meas tran {name} find v({node}) at={at}n"})
     return out
 
 
@@ -144,17 +138,26 @@ def request(leg: str, kind: str) -> dict:
     matrix = corners(kind == "pvt")
     if kind == "history":
         matrix["params"]["vstart_mv"] = [VSTART_HISTORY_MV]
-    return {
+    req = {
         "engine": "ngspice",
         "netlist": f"../dut/tb_threshold.{leg}.sp",
-        "netlist_source": "schematic",
+        "netlist_source": "schematic" if leg == "schematic" else "extracted",
         "models": {"pdk": "ihp-sg13g2", "lib": "libs.tech/ngspice/models/cornerMOSlv.lib"},
         "corners": matrix,
         "analysis": {"kind": "tran", "args": f"{tstep}p {stop_ns()}n 0 {tstep}p"},
         "measurements": measurements(),
-        "options": {"osdi_preload": OSDI, "timeout_s": 1800 if kind == "fine" else 900,
-                    "keep_artifacts": False, "stage_model_inputs": True},
+        "options": {
+            "osdi_preload": OSDI,
+            "timeout_s": 1800 if kind == "fine" else 900,
+            "keep_artifacts": False,
+            "stage_model_inputs": True,
+        },
     }
+    if kind == "pvt":
+        # 3 x 900 s + 120 s overhead fits the fleet's one-hour job limit.
+        req["backend"] = "batch"
+        req["batch"] = {"max_units_per_job": 3, "max_concurrent_jobs": 3, "capacity_wait_s": 600}
+    return req
 
 
 KINDS = ("nominal", "pvt", "fine", "history")
@@ -164,8 +167,7 @@ def build() -> dict:
     outs = {HERE / "dut" / f"tb_threshold.{leg}.sp": bench(leg) for leg in LEGS}
     for leg in LEGS:
         for kind in KINDS:
-            outs[HERE / "requests" / f"threshold.{leg}.{kind}.json"] = (
-                json.dumps(request(leg, kind), indent=1) + "\n")
+            outs[HERE / "requests" / f"threshold.{leg}.{kind}.json"] = json.dumps(request(leg, kind), indent=1) + "\n"
     return outs
 
 

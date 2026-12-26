@@ -4,7 +4,7 @@
 .param vdd_val=1.2
 .param dut_ib=2e-05
 .param dut_vcm=0.6
-.param vstart_mv=0.025
+.param vstart_mv=0.0125
 .options reltol=1e-4 vntol=1e-9 abstol=1e-13
 * comparator_dut wrapper (design/comparator.spice): bias mirror + the core cell.
 .subckt comparator_dut vinp vinn clk ibias dout doutb vdd vss
@@ -22,6 +22,7 @@ vstep step 0 pwl(
 + 115n 0 115.5n 8.000000e-05 117.5n 8.000000e-05 118n 0
 + 145n 0 145.5n 4.000000e-05 147.5n 4.000000e-05 148n 0
 + 175n 0 175.5n 2.000000e-05 177.5n 2.000000e-05 178n 0
++ 205n 0 205.5n 1.000000e-05 207.5n 1.000000e-05 208n 0
 + )
 * instance a
 Cacc_a acc_a 0 1e-09

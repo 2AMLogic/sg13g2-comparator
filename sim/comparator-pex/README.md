@@ -115,23 +115,77 @@ no sigma): schematic, extracted-device-only, full PEX.
   45 points errored, `batch_runner_version_mismatch` (runner klt 0.5.0). No
   local grid was launched.
 
-## Static switching threshold bench (issue #662) -- DIAGNOSTIC
+## Static switching threshold bench (issue #662)
 
-A fine-step static-offset bench for the whole latch, mismatch off, on the
-schematic, extracted-device-only and full-PEX netlists. **Not compliance
-evidence for Row 1** or any other row, and not a sigma.
+**Diagnostic only.** This mismatch-off measurement cannot establish Row 1
+compliance or estimate sigma. The 45-corner record is still pending.
 
-- `make_threshold.py [--check]` generates `dut/tb_threshold.{schematic,devonly,pex}.sp`
-  (the three differ in the `.include` line only) and
-  `requests/threshold.<leg>.{nominal,pvt,fine,history}.json`.
-- Method: bisection of `vinp - vinn` inside one transient, one reset-and-evaluate
-  clock cycle per decision, final step 0.05 mV. Three `comparator_dut` instances
-  share the clock: direct, +0.5 mV series at `vinp` (positive control), inputs
-  swapped (negative control).
-- `make_threshold_report.py [--check] <envelope_dir> <out_stem>` reduces the
-  envelopes and writes the per-corner record.
-- Status: **no 45-corner record yet** (issue #662; the batch fleet refused
-  capacity on 2026-12-25). Only tt / 27 C / 1.20 V single-corner checks have run.
+`make_threshold.py` generates one whole-latch bench for three netlists.
+Only the `.include` line changes. Each of eight decisions starts with 10 ns
+of reset. Bisection adjusts `vinp - vinn` in steps from 1.6 to 0.025 mV.
+The reducer requires opposite decisions at the two measured endpoints.
+At each endpoint the core and output must agree. It reports a midpoint only
+for a positive bracket at most 0.05 mV wide. Missing or ambiguous brackets
+remain unresolved.
+
+The direct instance establishes the reference. A +0.5 mV source in series
+with `vinp` should move the external threshold by −0.5 mV. Swapping the
+inputs should reverse its sign. Within one direct bracket width of zero
+the check instead requires the swapped result to lie within that width of
+zero as well.
+
+### Check one point
+
+From the repository root with [the simulation environment](../README.md#cold-start)
+and KLT installed, run the three nominal probes at TT, 27 °C, 1.20 V.
+The optional `fine` and `history` repeats change the maximum time step
+from 100 to 20 ps and the starting point from +0.0125 to −0.7875 mV,
+respectively. `--probe` prints all brackets and returns nonzero for failed
+or unresolved controls. It writes no record.
+
+```sh
+set -eu
+pex=sim/comparator-pex
+python3 "$pex/make_threshold.py" --check
+dir=$(mktemp -d)
+for leg in schematic devonly pex; do
+  for kind in nominal fine history; do
+    klt sim "$pex/requests/threshold.$leg.$kind.json" --format json > "$dir/$leg.$kind.json"
+  done
+done
+python3 "$pex/make_threshold_report.py" --probe "$dir"
+```
+
+### Publish the 45-corner diagnostic
+
+Continue on a host with batch submission and [artifact store access](../README.md#stored-evidence).
+Each PVT request uses the batch backend with at most three units per job,
+three jobs in flight and a 600 s capacity wait. Use a fresh run date.
+If a job fails, inspect its envelope before publication. The reducer lists
+unresolved points and omits any shift whose endpoints are unavailable.
+
+```sh
+set -eu
+day=$(date -u +%Y%m%d)
+run="$day-issue662-threshold"
+manifest="manifests/artifacts/comparator-pex-$run.manifest.json"
+stem="$pex/reports/threshold.pvt.$day"
+test ! -e "$manifest"
+for leg in schematic devonly pex; do
+  klt sim "$pex/requests/threshold.$leg.pvt.json" --backend batch --format json > "$dir/$leg.pvt.json"
+done
+for file in "$dir"/*.json; do
+  klt artifact put --manifest "$manifest" --name "$pex/reports/$run/$(basename "$file")" "$file"
+done
+python3 scripts/check_artifact_manifests.py verify "$manifest"
+python3 "$pex/make_threshold_report.py" "$dir" "$stem"
+python3 "$pex/make_threshold_report.py" --check "$dir" "$stem"
+```
+
+Keep the raw envelopes in the store. The JSON and Markdown report pair
+records both conditional shifts and compares their total with the
+[paired Monte Carlo mean](reports/devonly-attribution.pvt.20261213.md).
+Verify the control counts and unresolved points before citing the result.
 
 ## What ran, and what it proved
 
