@@ -31,8 +31,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
+import tempfile
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import ExitStack
+from itertools import product
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -42,6 +46,7 @@ from kltsim import build as build_mod  # noqa: E402
 from kltsim import grade as grade_mod  # noqa: E402
 from kltsim import kickback_decision as kd  # noqa: E402
 from kltsim import loadwidth as lw  # noqa: E402
+from kltsim import populations  # noqa: E402
 from kltsim import sizesweep as sw  # noqa: E402
 from kltsim import staged_run  # noqa: E402
 from kltsim.benches import KICKBACK, OFFSET_MC, REGENERATION, TRANSIENT_NOISE  # noqa: E402
@@ -126,12 +131,45 @@ def plan_full(root: Path, name: str) -> list[tuple[Path, bytes]]:
     return out
 
 
+def check_noise_grid(tag: str, grid: dict, env: dict) -> None:
+    """Reject foreign samples before pooling. Missing points stay missing in the grader."""
+    rails = grid["supply_v"]
+    settings = list(product(grid["process"], zip(*rails.values(), strict=True), grid["temperature_c"]))
+    bases = set()
+    for corner in env["corners"]:
+        supplies = corner.get("supply_v")
+        if not isinstance(supplies, dict) or supplies.keys() != rails.keys():
+            raise ValueError(f"{tag}: unexpected supply rails")
+        point = (corner.get("process"), tuple(supplies[rail] for rail in rails),
+                 corner.get("temperature_c"))
+        if point not in settings:
+            raise ValueError(f"{tag}: corner outside requested grid: {point}")
+        bases.add(populations.base_corner_id(corner))
+    # The grader pools population summaries by base ID as well as samples by
+    # PVT. A different part must never supply a missing summary for this one.
+    measurements = env.get("measurements") or []
+    if not isinstance(measurements, list):
+        raise ValueError(f"{tag}: malformed measurement summaries")
+    for measurement in measurements:
+        mc = measurement.get("monte_carlo") if isinstance(measurement, dict) else None
+        if not isinstance(mc, dict):
+            continue
+        summaries = mc.get("by_corner") or []
+        if not isinstance(summaries, list):
+            raise ValueError(f"{tag}: malformed population summaries")
+        for entry in summaries:
+            cid = entry.get("corner_id") if isinstance(entry, dict) else None
+            if not isinstance(cid, str) or cid not in bases:
+                raise ValueError(f"{tag}: summary outside returned grid: {cid!r}")
+
+
 def read_part(request: Path, planned: dict[Path, bytes],
               envelope: Path, invocation: Path) -> tuple[dict, dict, dict]:
     """Verify one saved result against the exact request and body for its arm."""
     tag = request.name.removesuffix(".request.json")
     request_bytes = planned[request]
-    body = request.parent / json.loads(request_bytes)["netlist"]
+    spec = json.loads(request_bytes)
+    body = request.parent / spec["netlist"]
     problems = artifacts_mod.check([(request, request_bytes), (body, planned[body])])
     if problems:
         raise ValueError(f"{tag}: staged inputs differ from candidate plan: {problems[0]}")
@@ -151,6 +189,8 @@ def read_part(request: Path, planned: dict[Path, bytes],
     if (recorded_body != "sha256:" + body_sha or not isinstance(environment, dict)
             or environment.get("netlist_sha256", body_sha) != body_sha):
         raise ValueError(f"{tag}: simulated netlist differs from {body.name}")
+    if environment.get("netlist_source") != spec["netlist_source"]:
+        raise ValueError(f"{tag}: environment.netlist_source is {environment.get('netlist_source')!r}")
     corners = env.get("corners")
     if not isinstance(corners, list) or not all(isinstance(c, dict) for c in corners):
         raise ValueError(f"{tag}: malformed envelope corners")
@@ -161,6 +201,8 @@ def read_part(request: Path, planned: dict[Path, bytes],
     grade_mod.check_invocation_digests(tag, inv, checked, checked["envelope_sha256"], problems)
     if problems:
         raise ValueError(problems[0])
+    if tag.startswith(f"{TRANSIENT_NOISE.name}."):
+        check_noise_grid(tag, spec["corners"], env)
     return env, inv, checked
 
 
@@ -197,7 +239,8 @@ W10_CAMPAIGN = "20261121-issue498"
 #: beside the committed requests and invocations; when present, ``w10``'s
 #: per-point screen sigmas are recomputed here for the paired comparison.
 W10_REF_DIR = build_mod.SIM_DIR / ".work" / "issue665-ref" / "scr_w10"
-W10_MC_MANIFEST = "manifests/artifacts/klt-corner-verification-20261121-issue498-mc.manifest.json"
+W10_MC_CAMPAIGN = f"{W10_CAMPAIGN}-mc"
+W10_MC_MANIFEST = f"manifests/artifacts/klt-corner-verification-{W10_MC_CAMPAIGN}.manifest.json"
 
 #: fast-bench screen metric -> (DR-0002 row, label, unit); Row 5b has no Target.
 SCREEN_METRIC_ROWS = (
@@ -230,7 +273,8 @@ def reference() -> dict:
         manifest = json.loads((build_mod.REPO_ROOT / W10_MC_MANIFEST).read_bytes())
         archived = {entry["name"]: entry["sha256"] for entry in manifest["entries"]}
         hashes = {part.name: build_mod.sha256_file(part) for part in parts}
-        prefix = (camp / "scr_w10").relative_to(build_mod.REPO_ROOT).as_posix()
+        prefix = (camp.with_name(W10_MC_CAMPAIGN) / "scr_w10").relative_to(
+            build_mod.REPO_ROOT).as_posix()
         if all(archived.get(f"{prefix}/{part}") == sha for part, sha in hashes.items()):
             noise = lw.screen_row2(W10_REF_DIR)
             if (noise["statistic"] or {}).get("grid_mean") == out["row2_screen"]["grid_mean"]:
@@ -286,6 +330,10 @@ def screen_rows(root: Path, name: str, dut: grade_mod.DutReference) -> tuple[dic
     noise, _ = load_bench(sub, TRANSIENT_NOISE.name, NOISE_TAGS, planned)
     out["row2_problems"] = noise.chain_problems
     if not noise.envelopes:
+        return out, runtime
+    dut_problems = grade_mod.check_dut(noise, dut)
+    if dut_problems:
+        out["row2_problems"].extend(dut_problems)
         return out, runtime
     # Only bound parts enter reduction. Missing or rejected parts leave holes
     # in the expected 18 points even if other processes have valid results.
@@ -492,7 +540,7 @@ ROW2_SCREEN_SE_MV = 0.03
 
 
 def outcome(result: dict) -> dict:
-    """Classify finalists only when all gated rows have complete evidence."""
+    """Keep measured failures visible while withholding incomplete final grades."""
     out = {"meets": [], "fails": [], "incomplete": []}
     expected_points = len(kd.expected_keys())
     for r in result["full"]:
@@ -508,6 +556,15 @@ def outcome(result: dict) -> dict:
         problems = list(r["problems"]) + [
             f"row {row}: {verdict}" for row, verdict in verdicts.items()
             if verdict not in (grade_mod.PASS, grade_mod.FAIL) and row != "4a"]
+        # Row 4a uses the qualified bench. Row 5a has its own coverage verdict.
+        # A FAIL can coexist with missing points, and 4c and 5b are report-only.
+        for row in FULL_ROWS:
+            if row in ("4a", "5a"):
+                continue
+            target = rows[row].get("target") or {}
+            valid = target.get("points_valid", 0)
+            if valid != expected_points:
+                problems.append(f"row {row}: {valid}/{expected_points} points valid")
         entry = {"name": r["name"], "failing_rows": failures, "problems": problems,
                  "qualified_row4a": qualified,
                  "row2_grid_mean": (rows["2"].get("target") or {}).get("grid_mean")}
@@ -559,8 +616,11 @@ def _scope(result: dict, ver: dict) -> list[str]:
                  + (f"; Row 2 grid mean {_f(e['row2_grid_mean'], 6)} mV rms" if e["row2_grid_mean"] else "")
                  + f"; decision-qualified Row 4a {e['qualified_row4a']}.")
     for e in ver["incomplete"]:
-        L.append(f"- `{e['name']}` is INCOMPLETE on the 45-point grid: {'; '.join(e['problems']) or ', '.join(e['failing_rows'])}"
-                 f"; decision-qualified Row 4a {e['qualified_row4a']}.")
+        reasons = list(e["problems"])
+        if e["failing_rows"]:
+            reasons.append(f"fails Rows {', '.join(e['failing_rows'])}")
+        reasons.append(f"decision-qualified Row 4a {e['qualified_row4a']}")
+        L.append(f"- `{e['name']}` is INCOMPLETE on the 45-point grid: {'; '.join(reasons)}.")
     L += ["", "Row 2 screen evidence (18 points unless a part count is given; characterization "
           "at the unchanged injection, not a verdict):", ""]
     has_noise = False
@@ -589,7 +649,7 @@ def _scope(result: dict, ver: dict) -> list[str]:
     if not has_noise:
         L.append("- none: no Row 2 screen part ran.")
     L += ["", "## What was searched, and what was not", "",
-          "Every setting below is the DR-0001 topology with one geometry and bias override;", 
+          "Every setting below is the DR-0001 topology with one geometry and bias override;",
           "`w10` is the reference and was not re-run.", "",
           "| candidate | change from `w10` | outcome of this campaign |", "|---|---|---|"]
     finalists = {e["name"]: (status, e) for status, entries in ver.items() for e in entries}
@@ -609,11 +669,18 @@ def _scope(result: dict, ver: dict) -> list[str]:
             why = "screen INCOMPLETE. One or more fast metrics lack valid 18-point coverage"
         elif r["fast_breaches"]:
             why = "eliminated: " + "; ".join(r["fast_breaches"])
-        elif r["row2_screen"] and r["row2_screen"].get("grid_mean") is not None:
-            why = (f"inside Rows 3 and 4 on the screen; Row 2 screen mean "
-                   f"{_f(r['row2_screen']['grid_mean'], 5)} mV rms; not run on the 45-point grid")
         else:
-            why = "inside Rows 3 and 4 on the screen; Row 2 screen not measured"
+            why = "inside Rows 3 and 4 on the screen"
+        if r and name not in finalists:
+            stat = r["row2_screen"]
+            if stat and stat.get("grid_mean") is not None:
+                why += f"; Row 2 screen mean {_f(stat['grid_mean'], 5)} mV rms; not run on the 45-point grid"
+            elif stat:
+                why += f"; Row 2 screen {stat['points_valid']}/{stat['points_expected']} measured"
+            elif not r["row2_problems"] and name in result["selection"]["inside_fast_gates"]:
+                why += "; Row 2 screen not measured"
+            if r["row2_problems"]:
+                why += "; Row 2 evidence rejected"
         L.append(f"| `{name}` | {_geometry_label(name)} | {why} |")
     L += ["", "Not searched here:", "",
           "- input-pair widths other than the ones in the table (the 8 um pair of `w10`, and "
@@ -846,6 +913,48 @@ def render_markdown(result: dict) -> str:
     return "\n".join(L)
 
 
+def publish_report(root: Path, outputs: list[tuple[Path, bytes]], grades: list[tuple[Path, bytes]]) -> int:
+    """Stage the replaceable reports before publishing any append-only grade."""
+    reserved = {(root / f"full_{name}" / filename).resolve()
+                for name in CANDIDATES for filename in ("grading.json", "grading.md")}
+    destinations = set()
+    for path, _ in outputs:
+        if path.is_symlink() or (path.exists() and not path.is_file()):
+            raise ValueError(f"{path}: expected a regular report file")
+        resolved = path.resolve()
+        if resolved in reserved or resolved in destinations:
+            raise ValueError(f"{path}: overlapping report or grading destination")
+        destinations.add(resolved)
+
+    with ExitStack() as stack:
+        staged = []
+        for path, data in outputs:
+            directory = Path(stack.enter_context(tempfile.TemporaryDirectory(dir=path.parent)))
+            fresh = directory / "new"
+            fresh.write_bytes(data)
+            previous = directory / "previous"
+            if path.exists():
+                os.link(path, previous)
+            staged.append((path, fresh, previous))
+        if grades:
+            code = artifacts_mod.publish("grade", grades, namespace_hint="use a new --root")
+            if code:
+                return code
+        installed = []
+        try:
+            for path, fresh, previous in staged:
+                os.replace(fresh, path)
+                installed.append((path, previous))
+        except OSError:
+            for path, previous in reversed(installed):
+                if previous.exists():
+                    os.replace(previous, path)
+                else:
+                    path.unlink()
+            raise
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("command", choices=("fast", "noise", "full", "report"))
@@ -861,7 +970,11 @@ def main(argv: list[str] | None = None) -> int:
         try:
             result = report(root)
             text = grade_mod.dumps_strict(result, indent=2) + "\n"
-            md = render_markdown(result) if args.out and args.out_md else None
+            outputs = []
+            if args.out:
+                outputs.append((args.out, text.encode("utf-8")))
+                if args.out_md:
+                    outputs.append((args.out_md, render_markdown(result).encode("utf-8")))
             complete = {e["name"] for status in ("meets", "fails") for e in result["outcome"][status]}
             grades = []
             for r in result["full"]:
@@ -873,15 +986,10 @@ def main(argv: list[str] | None = None) -> int:
                          (grade_mod.dumps_strict(grading, indent=2) + "\n").encode("utf-8")),
                         (sub / "grading.md", grade_mod.render_markdown(grading).encode("utf-8")),
                     ])
-            if grades:
-                code = artifacts_mod.publish("grade", grades, namespace_hint="use a new --root")
-                if code:
-                    return code
-            if args.out:
-                args.out.write_text(text, encoding="utf-8")
-                if md is not None:
-                    args.out_md.write_text(md, encoding="utf-8")
-            else:
+            code = publish_report(root, outputs, grades)
+            if code:
+                return code
+            if not args.out:
                 print(text)
         except (OSError, ValueError) as exc:
             print(f"report: {exc}", file=sys.stderr)

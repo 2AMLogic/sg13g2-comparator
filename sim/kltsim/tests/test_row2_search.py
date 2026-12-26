@@ -28,12 +28,49 @@ from kltsim.tests.test_grade import (  # noqa: E402
     kickback_envelope, noise_envelope, offset_envelope, regeneration_envelope,
 )
 from kltsim.tests.test_kickback_decision import corner as qualified_corner  # noqa: E402
-from kltsim.tests.test_loadwidth import _tn_screen_envelope  # noqa: E402
+from kltsim.tests.test_loadwidth import _tn_screen_envelope, _write_tn_screen_evidence  # noqa: E402
 
 ROOT = Path("/nonexistent-row2-search")
 
 
 class PlanTests(unittest.TestCase):
+    def test_reference_matches_stored_mc_names_and_recomputes_paired_points(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            experiment = root / "sim" / "klt-corner-verification"
+            camp = experiment / "campaigns" / "20261121-issue498"
+            ref_dir = root / "scr_w10"
+            (camp / "full_w10").mkdir(parents=True)
+            shutil.copyfile(build_mod.EXPERIMENT_DIR / "rows.json", experiment / "rows.json")
+            (camp / "full_w10" / "grading.json").write_text('{"rows": []}')
+            plan = rs.lw.plan_scr_inputs(root, "w10", "10u")
+            _write_tn_screen_evidence(ref_dir, plan)
+            entries = []
+            for tag in rs.NOISE_TAGS:
+                part = ref_dir / f"{tag}.envelope.json"
+                entries.append({
+                    "name": f"sim/klt-corner-verification/campaigns/20261121-issue498-mc/scr_w10/{part.name}",
+                    "sha256": build_mod.sha256_file(part),
+                })
+            manifest = root / rs.W10_MC_MANIFEST
+            manifest.parent.mkdir(parents=True)
+            manifest.write_text(json.dumps({"entries": entries}))
+            study = {"candidates": [{"name": "w10", "row2": {
+                "statistic": rs.lw.screen_row2(ref_dir)["statistic"]}}]}
+            (camp / "loadwidth-final.json").write_text(json.dumps(study))
+            dut = grade_mod.load_dut_reference()
+            with mock.patch.object(rs, "W10_REF_DIR", ref_dir), \
+                    mock.patch.object(build_mod, "REPO_ROOT", root), \
+                    mock.patch.object(build_mod, "EXPERIMENT_DIR", experiment), \
+                    mock.patch.object(sw, "screen", return_value=[{"metrics": {}, "geometry": {}}]), \
+                    mock.patch.object(grade_mod, "load_dut_reference", return_value=dut):
+                ref = rs.reference()
+                self.assertEqual(len(ref["row2_per_point"]), 18)
+                self.assertEqual(len(ref["row2_envelopes"]), 3)
+                self.assertEqual(rs.paired_row2(ref, ref)["points"], 18)
+                part.write_bytes(part.read_bytes() + b"\n")
+                self.assertIsNone(rs.reference()["row2_per_point"])
+
     def test_w10_base_matches_the_measured_candidate(self):
         self.assertEqual(rs._candidate()["geometry"], rs.W10)
         self.assertEqual(rs.W10["XM1.w"], "8u")
@@ -163,9 +200,74 @@ class StagedTests(unittest.TestCase):
     def stage_qualified(self, charge=20, limit=45):
         body = body_for(self.full / "kickback-init.request.json")
         env = {"provenance": {"input": {"content_hash": "sha256:" + build_mod.sha256_bytes(body.encode())}},
+               "environment": {"netlist_source": "schematic"},
                "corners": [qualified_corner(key, {"qkick_p_fc": charge, "qkick_fc": charge})
                            for key in rs.kd.expected_keys()[:limit]]}
         save_pair(self.full, rs.INIT_TAG, env)
+
+    def test_breach_with_missing_timing_stays_visible_but_cannot_finalize(self):
+        self.stage_full_standard(20)
+        self.stage_qualified()
+        body = body_for(self.full / "regeneration.request.json")
+        env = regeneration_envelope(body, td50=lambda *_: 2.0)
+        env["corners"][0]["measurements"] = [
+            m for m in env["corners"][0]["measurements"] if m["name"] != "td_od50_ns"]
+        save_pair(self.full, "regeneration", env)
+        result = self.run_report()
+        entry, = result["outcome"]["incomplete"]
+        self.assertEqual(entry["failing_rows"], ["3a"])
+        self.assertIn("row 3a: 44/45 points valid", entry["problems"])
+        self.assertIn("fails Rows 3a", self.md.read_text())
+        self.assertFalse((self.full / "grading.json").exists())
+        save_pair(self.full, "regeneration", regeneration_envelope(body, td50=lambda *_: 2.0))
+        self.assertEqual(self.run_report()["outcome"]["fails"][0]["failing_rows"], ["3a"])
+        self.assertTrue((self.full / "grading.json").exists())
+
+    def test_power_coverage_required_without_a_power_target(self):
+        self.stage_full_standard(20)
+        self.stage_qualified()
+        body = body_for(self.full / "regeneration.request.json")
+        env = regeneration_envelope(body)
+        for corner in env["corners"]:
+            corner["measurements"] = [m for m in corner["measurements"] if m["name"] != "p_avg_uw"]
+        save_pair(self.full, "regeneration", env)
+        entry, = self.run_report()["outcome"]["incomplete"]
+        self.assertIn("row 5b: 0/45 points valid", entry["problems"])
+        self.assertFalse((self.full / "grading.md").exists())
+        save_pair(self.full, "regeneration", regeneration_envelope(body))
+        self.assertEqual(self.run_report()["outcome"]["meets"][0]["name"], "p9")
+
+    def test_report_destination_errors_precede_publication(self):
+        self.stage_full_standard(20)
+        self.run_report()
+        previous = self.out.read_bytes(), self.md.read_bytes()
+        self.stage_qualified()
+        for out, md in ((self.out, self.root / "missing" / "summary.md"),
+                        (self.out, self.root / "." / "report.json"),
+                        (self.full / "grading.json", self.md),
+                        (self.out, self.full / "grading.md")):
+            with self.subTest(out=out, md=md), contextlib.redirect_stderr(io.StringIO()):
+                self.assertEqual(rs.main(["report", "--root", str(self.root),
+                                          "--out", str(out), "--out-md", str(md)]), 1)
+                self.assertEqual((self.out.read_bytes(), self.md.read_bytes()), previous)
+                self.assertFalse((self.full / "grading.json").exists())
+                self.assertFalse((self.full / "grading.md").exists())
+        self.assertEqual(self.run_report()["outcome"]["meets"][0]["name"], "p9")
+
+    def test_second_replace_failure_restores_previous_report(self):
+        self.run_report()
+        previous = self.out.read_bytes(), self.md.read_bytes()
+        self.stage_fast()
+        replace = os.replace
+
+        def replace_except_summary(src, dst):
+            if dst == self.md:
+                raise OSError("cannot replace summary")
+            replace(src, dst)
+
+        with mock.patch.object(os, "replace", side_effect=replace_except_summary):
+            self.run_report(expected_code=1)
+        self.assertEqual((self.out.read_bytes(), self.md.read_bytes()), previous)
 
     def test_full_report_keeps_missing_qualified_corners_in_denominator(self):
         self.stage_full_standard(20)
@@ -248,6 +350,52 @@ class StagedTests(unittest.TestCase):
             save_pair(self.scr, "kickback", env)
             path.write_bytes(orig_inv)
             self.assertIn("envelope_sha256 mismatch", str(self.run_report()["screen"][0]["benches"]))
+
+    def test_noise_part_cannot_supply_other_processes(self):
+        self.stage_fast()
+        build_mod.commit_inputs(rs.plan_noise(self.root, "p9"))
+        tag = "transient_noise.mos_tt"
+        body = body_for(self.scr / f"{tag}.request.json")
+        env = _tn_screen_envelope(body, "mos_tt")
+        save_pair(self.scr, tag, env)
+        result = self.run_report()
+        self.assertEqual(result["screen"][0]["row2_screen"]["points_valid"], 6)
+        self.assertIn("Row 2 screen 6/18 measured", self.md.read_text())
+        self.assertNotIn("Row 2 screen not measured", self.md.read_text())
+        for section in ("mos_ff", "mos_ss"):
+            extra = _tn_screen_envelope(body, section)
+            env["corners"].extend(extra["corners"])
+            for measurement, other in zip(env["measurements"], extra["measurements"]):
+                measurement["monte_carlo"]["by_corner"].extend(other["monte_carlo"]["by_corner"])
+        env["corner_count"] = len(env["corners"])
+        save_pair(self.scr, tag, env)
+        result = self.run_report()
+        self.assertIn("outside requested grid", str(result["screen"][0]["row2_problems"]))
+        self.assertIsNone(result["selection"]["best"])
+
+    def test_noise_summaries_must_belong_to_samples_in_the_same_part(self):
+        build_mod.commit_inputs(rs.plan_noise(self.root, "p9"))
+        tag = "transient_noise.mos_tt"
+        body = body_for(self.scr / f"{tag}.request.json")
+        env = _tn_screen_envelope(body, "mos_tt")
+        env["measurements"][0]["monte_carlo"]["by_corner"][0]["corner_id"] = "mos_ff/1.080V/-40C"
+        save_pair(self.scr, tag, env)
+        result = self.run_report()
+        self.assertIn("summary outside returned grid", str(result["screen"][0]["row2_problems"]))
+        self.assertIsNone(result["screen"][0]["row2_screen"])
+
+    def test_extracted_noise_cannot_enter_screen_ranking(self):
+        self.stage_fast()
+        build_mod.commit_inputs(rs.plan_noise(self.root, "p9"))
+        for tag in rs.NOISE_TAGS:
+            body = body_for(self.scr / f"{tag}.request.json")
+            env = _tn_screen_envelope(body, tag.split(".")[1])
+            env["environment"]["netlist_source"] = "extracted"
+            save_pair(self.scr, tag, env)
+        result = self.run_report()
+        self.assertEqual(len(result["screen"][0]["row2_problems"]), 3)
+        self.assertIn("netlist_source", str(result["screen"][0]["row2_problems"]))
+        self.assertIsNone(result["selection"]["best"])
 
     def test_row2_screen_renders_complete_and_partial_coverage_with_optional_pairing(self):
         plan = rs.plan_noise(self.root, "p9")
