@@ -493,6 +493,18 @@ def extract_dut_block(body_text: str) -> tuple[str | None, str | None, str | Non
     return declared_path, declared_sha, embedded
 
 
+def input_pair(body_text: str) -> dict:
+    """The input pair as the body instantiates it (after the override)."""
+    _, _, embedded = extract_dut_block(body_text)
+    pair = {}
+    for line in (embedded or "").splitlines():
+        parts = line.split()
+        if len(parts) > 1 and parts[0] in ("XM1", "XM2") and parts[1] in ("np", "nn"):
+            fields = dict(tok.split("=", 1) for tok in parts if "=" in tok)
+            pair[parts[0]] = {k: fields[k] for k in ("w", "l") if k in fields}
+    return pair
+
+
 def compose_request(
     bench: Bench, netlist_name: str, backend: str, processes: tuple[str, ...] | None = None
 ) -> dict:

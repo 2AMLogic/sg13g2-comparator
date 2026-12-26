@@ -561,7 +561,6 @@ SMOKE_NOMINAL_CORNERS = {"process": ["mos_tt"], "supply_v": {"vsup": [1.2]},
                          "temperature_c": [27.0]}
 SMOKE_NOMINAL_KEY = ("tt", 1.2, 27.0)
 SMOKE_BASE_ID = "mos_tt/1.200V/27C"
-SMOKE_BASELINE = "20p"
 SMOKE_TIMESTEPS = ("20p", "10p", "5p")
 #: ``provenance.deck.content_hash`` must be a sha256 digest in the same
 #: ``sha256:<64 lowercase hex>`` form the envelope writer emits; a missing or

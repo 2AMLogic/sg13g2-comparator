@@ -206,7 +206,7 @@ class SummaryDefensiveTest(unittest.TestCase):
         json.dumps(payload, allow_nan=False)
 
     def test_nonfinite_point_serializes_strict(self):
-        record = _strict_point(_pr(math.nan), ["m"])
+        record = _strict_point(_pr(math.nan))
         json.dumps(record, allow_nan=False)
         self.assertIn("m", record["invalid_measurements"])
 
