@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 REPO = Path(__file__).resolve().parents[3]
 PEX = REPO / "sim/comparator-pex"
@@ -155,11 +156,14 @@ def make_pex_env(delta_rows):
     }
 
 
+def write_json(directory, name, data):
+    p = Path(directory) / name
+    p.write_text(json.dumps(data, indent=2) + "\n")
+    return p
+
+
 class SyntheticPVT(unittest.TestCase):
-    def write_json(self, directory, name, data):
-        p = Path(directory) / name
-        p.write_text(json.dumps(data, indent=2) + "\n")
-        return p
+    write_json = staticmethod(write_json)
 
     def test_synthetic_three_leg_increments_and_dominance(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -361,6 +365,103 @@ class SyntheticPVT(unittest.TestCase):
                                      capture_output=True, text=True, timeout=30)
             self.assertEqual(r_stale.returncode, 1)
             self.assertEqual(r_stale.stdout.strip(), "STALE")
+
+
+class SingleRead(unittest.TestCase):
+    """Issue #672: each input envelope is read once, so the measurements, the sha256 and the stored name in the
+    record describe the same bytes even when the file changes on disk right after the read."""
+
+    def render_around_replacement(self, tmp, with_probe, manifest_holds):
+        """Render one-corner envelopes, with or without the probe, while every input is rewritten on disk right
+        after its bytes were read; the manifest holds the device and probe stored names under the digest of
+        `manifest_holds` ("original" or "replacement"). Asserts one read per input and returns the report, its
+        Markdown and the original bytes."""
+        c1 = "tt/novdd/27C/params:vdd_val=1.2"
+        files = {
+            "dev": write_json(tmp, "devonly-pvt-batch.20261213.json",
+                              make_dev_env([make_dev_corner(c1, td_a=1.5e-9)])),
+            "pex": write_json(tmp, "pex.json", make_pex_env(make_pex_delta(c1))),
+        }
+        if with_probe:
+            files["probe"] = write_json(tmp, "devonly-nominal-probe.20261213.json",
+                                        make_dev_env([make_dev_corner(c1, td_a=1.5e-9)], job_id="klt-sim-probe1"))
+        original = {k: p.read_bytes() for k, p in files.items()}
+        later = {
+            "dev": json.dumps(make_dev_env([make_dev_corner(c1, td_a=1.6e-9)], job_id="klt-sim-later")).encode(),
+            "pex": json.dumps(make_pex_env(make_pex_delta(c1, sch_a=0.8e-9))).encode(),
+            "probe": json.dumps(make_dev_env([make_dev_corner(c1, td_a=1.6e-9)], job_id="klt-sim-later")).encode(),
+        }
+        held = {"original": original, "replacement": later}[manifest_holds]
+        entries = {f"{mdr.STORE_PREFIX}/{files[k].name}": hashlib.sha256(held[k]).hexdigest()
+                   for k in files if k != "pex"}
+        real_bytes, real_text = Path.read_bytes, Path.read_text
+        watched, by_path, reads, swapped = set(files.values()), {p: k for k, p in files.items()}, [], set()
+
+        def read_bytes(self):
+            if self in watched:
+                reads.append(self)
+            data = real_bytes(self)
+            if self in watched and self not in swapped:
+                swapped.add(self)
+                self.write_bytes(later[by_path[self]])
+            return data
+
+        def read_text(self, *args, **kwargs):
+            if self in watched:
+                reads.append(self)
+            return real_text(self, *args, **kwargs)
+
+        with mock.patch.object(Path, "read_bytes", read_bytes), \
+                mock.patch.object(Path, "read_text", read_text), \
+                mock.patch.object(mdr, "_store_entries", return_value=entries):
+            rep = mdr.render_pvt(files["dev"], files["pex"], files.get("probe"))
+            md = mdr.render_pvt_md(rep, "synth")
+        self.assertEqual(swapped, watched)
+        self.assertCountEqual(reads, files.values())
+        return rep, md, original
+
+    def assert_original_bytes(self, rep, original):
+        """Measurements, digests and probe verdict come from the bytes read first, not from the replacement."""
+        inp = rep["inputs"]
+        td_a = rep["corners"][0]["delays"]["td_a"]
+        self.assertAlmostEqual(td_a["schematic"], 0.7e-9)
+        self.assertAlmostEqual(td_a["device_only"], 1.5e-9)
+        self.assertEqual(inp["devonly_pvt_sha256"], hashlib.sha256(original["dev"]).hexdigest())
+        self.assertEqual(inp["pex_grid_sha256"], hashlib.sha256(original["pex"]).hexdigest())
+        if "probe" in original:
+            self.assertEqual(inp["probe_sha256"], hashlib.sha256(original["probe"]).hexdigest())
+            self.assertEqual(rep["probe"]["job_id"], "klt-sim-probe1")
+            self.assertTrue(rep["probe"]["matches_grid_nominal"])
+        else:
+            self.assertNotIn("probe", inp)
+            self.assertIsNone(rep["probe"])
+
+    def test_stored_inputs_are_read_once_and_the_record_keeps_the_bytes_parsed(self):
+        """The parsed bytes are the stored ones: the stored name, the digest and the restore commands stay theirs."""
+        for with_probe in (True, False):
+            with self.subTest(with_probe=with_probe), tempfile.TemporaryDirectory() as tmp:
+                rep, md, original = self.render_around_replacement(tmp, with_probe, "original")
+                self.assert_original_bytes(rep, original)
+                self.assertEqual((rep["inputs"]["devonly_pvt"], rep["devonly_batch"]["envelope"]),
+                                 (DEV_PVT_NAME, DEV_PVT_NAME))
+                self.assertIn(f'klt artifact get "{mdr.STORE_MANIFEST}#{DEV_PVT_NAME}"', md)
+                if with_probe:
+                    self.assertEqual((rep["inputs"]["probe"], rep["probe"]["envelope"]),
+                                     (DEV_PROBE_NAME, DEV_PROBE_NAME))
+                    self.assertIn(f'klt artifact get "{mdr.STORE_MANIFEST}#{DEV_PROBE_NAME}"', md)
+
+    def test_replacement_matching_the_manifest_lends_neither_its_name_nor_its_digest(self):
+        """Only the replacement is in the manifest: the parsed bytes keep their local name and their own digest."""
+        for with_probe in (True, False):
+            with self.subTest(with_probe=with_probe), tempfile.TemporaryDirectory() as tmp:
+                rep, md, original = self.render_around_replacement(tmp, with_probe, "replacement")
+                self.assert_original_bytes(rep, original)
+                self.assertEqual((rep["inputs"]["devonly_pvt"], rep["devonly_batch"]["envelope"]),
+                                 ("devonly-pvt-batch.20261213.json",) * 2)
+                self.assertNotIn("klt artifact get", md)
+                if with_probe:
+                    self.assertEqual((rep["inputs"]["probe"], rep["probe"]["envelope"]),
+                                     ("devonly-nominal-probe.20261213.json",) * 2)
 
 
 class CommittedPVT(unittest.TestCase):

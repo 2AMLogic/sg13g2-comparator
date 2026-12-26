@@ -142,15 +142,17 @@ def load(path):
     return json.loads(Path(path).read_text(), parse_constant=reject_constant)
 
 
-def load_hashed(path):
+def load_hashed(path, parse_constant=reject_constant):
     """`(document, "sha256:<hex>")` from ONE read of `path`, the digest of the exact bytes parsed (issue #651): a
     file replaced after the parse cannot make a recorded digest describe bytes other than the ones behind the
-    reported measurements. Refuses a non-finite constant as load() does; the Row 4a and Row 5b generators read
-    their envelope and their schematic port reference through here."""
+    reported measurements. `parse_constant` is json's own hook and defaults to `reject_constant`, so a non-finite
+    constant is refused as load() refuses it; the Row 4a and Row 5b generators read their envelope and their
+    schematic port reference through here. The device-only attribution renderer passes None to keep the plain
+    json.loads() decoding it always had (issue #672)."""
     data = Path(path).read_bytes()
     # Match Path.read_text()'s encoding and universal newlines while keeping the original bytes for the digest.
     with io.TextIOWrapper(io.BytesIO(data)) as stream:
-        document = json.load(stream, parse_constant=reject_constant)
+        document = json.load(stream, parse_constant=parse_constant)
     return document, "sha256:" + hashlib.sha256(data).hexdigest()
 
 
