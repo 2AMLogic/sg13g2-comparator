@@ -1102,9 +1102,11 @@ layout, sizing, manifest or signoff-report change is made.
   (client host binary), recorded verbatim as klt wrote them (same convention as `pex.grid.pvt.20261206.json`).
 - **Tests and freshness**: `tests/test_devonly_report.py` (synthetic three-leg, missing `td_c`, flipped `dc_first`,
   errored-corner retention, duplicate/negative rejections, `--check` and no-overwrite CLI checks, rendered-text tests
-  for the historical all-error input and for a non-null full-PEX `td_c`, plus the committed 45-corner record pinned to
-  the manifest's sha256 and stored names and to the 2026-10-11 nominal values). The envelopes' bytes are in the
-  store, so CI does not re-derive the record from them; fetch them hash-verified, then verify read-only:
+  for the historical all-error input and for a non-null full-PEX `td_c`, one read per input envelope with the file
+  replaced on disk after the read (#672), other bytes at a manifest-listed path reported as a local file with no
+  fetch command, plus the committed 45-corner record pinned to the manifest's sha256 and
+  stored names and to the 2026-10-11 nominal values). The envelopes' bytes are in the store, so CI does not
+  re-derive the record from them; fetch them hash-verified, then verify read-only:
   ```bash
   python3 sim/comparator-pex/make_devonly.py --check
   mkdir -p sim/.work/restore/sim/comparator-pex/reports/20261213-issue61-devonly

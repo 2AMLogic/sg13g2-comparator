@@ -18,7 +18,6 @@ Legs (same regeneration stimulus and wrapper):
   drawn junction geometry.
 """
 import argparse
-import hashlib
 import json
 import statistics
 import sys
@@ -28,7 +27,7 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(HERE))
-from make_delta_table import canonical, in_grid, state
+from make_delta_table import canonical, in_grid, load_hashed, state
 from report_writer import write_pair
 
 DELAYS = {"td_a": "50 mV overdrive", "td_b": "1 mV overdrive", "td_c": "0.1 mV overdrive"}
@@ -89,22 +88,32 @@ def _store_entries():
     return {e["name"]: e["sha256"] for e in doc.get("entries", [])}
 
 
-def _stored(path: Path) -> str:
-    """Name an input by its stored name only when the manifest holds these exact bytes.
+def _stored(path: Path, sha256: str) -> str:
+    """Name an input by its stored name only when the manifest holds the exact bytes just parsed (`sha256`: bare hex).
 
     A basename match is not enough: a different run's envelope may share a basename. Any other
     input (a local or historical file) keeps its own path, so its provenance is never
     attributed to this run's manifest.
     """
-    path = Path(path)
-    name = f"{STORE_PREFIX}/{path.name}"
-    if _store_entries().get(name) == _sha256(path):
+    name = f"{STORE_PREFIX}/{Path(path).name}"
+    if _is_stored(name, sha256):
         return name
     return _rel(path)
 
 
-def _is_stored(name: str) -> bool:
-    return name in _store_entries()
+def _read_envelope(path: Path):
+    """`(document, bare sha256 hex)` from ONE read of an input envelope (issue #672): the document, the digest the
+    record reports and the manifest check that names it all describe the same bytes, even when the file is replaced
+    on disk right after the read. The digest carries no prefix because the record and the manifest's entries carry
+    none, and json's own decoding of non-finite constants is kept as `json.loads(read_text())` had it."""
+    document, digest = load_hashed(path, parse_constant=None)
+    return document, digest.removeprefix("sha256:")
+
+
+def _is_stored(name: str, sha256: str) -> bool:
+    """The manifest holds `name` with exactly these bytes. The name alone proves nothing: a local file sitting at a
+    manifest-listed path is recorded under that same name whatever it contains."""
+    return _store_entries().get(name) == sha256
 
 
 def _restore_cmds(names):
@@ -114,10 +123,6 @@ def _restore_cmds(names):
         f'klt artifact get "{STORE_MANIFEST}#{n}" -o "{RESTORE_DIR}/{n}"'
         for n in names
     ]
-
-
-def _sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def _ranged(items):
@@ -257,8 +262,9 @@ def render_pvt(dev_path, pex_path, probe_path=None):
     """Build the structured 45-corner three-leg diagnostic attribution report."""
     dev_path = Path(dev_path)
     pex_path = Path(pex_path)
-    dev = json.loads(dev_path.read_text())
-    pex = json.loads(pex_path.read_text())
+    dev, dev_sha = _read_envelope(dev_path)
+    pex, pex_sha = _read_envelope(pex_path)
+    dev_name = _stored(dev_path, dev_sha)
 
     pex_by_canon, pex_cid_by_canon = _gather_pex_regen(pex)
     dev_ordered = _gather_dev_corners(dev)
@@ -425,7 +431,7 @@ def render_pvt(dev_path, pex_path, probe_path=None):
     dev_remote = (dev.get("environment") or {}).get("remote") or {}
     dev_prov = dev.get("provenance") or {}
     devonly_batch = {
-        "envelope": _stored(dev_path),
+        "envelope": dev_name,
         "status": dev.get("status"),
         "corner_count": dev.get("corner_count"),
         "passed": dev.get("passed"),
@@ -444,7 +450,8 @@ def render_pvt(dev_path, pex_path, probe_path=None):
     probe_info = None
     if probe_path is not None:
         probe_path = Path(probe_path)
-        probe = json.loads(probe_path.read_text())
+        probe, probe_sha = _read_envelope(probe_path)
+        probe_name = _stored(probe_path, probe_sha)
         p_shards = _extract_shards(probe)
         p_shard = p_shards[0] if p_shards else {}
         p_corners = probe.get("corners") or []
@@ -457,7 +464,7 @@ def render_pvt(dev_path, pex_path, probe_path=None):
                 g_vals = {k: v[0] for k, v in dev_by_canon[p_ck][2].items()}
                 matches = (p_vals == g_vals)
         probe_info = {
-            "envelope": _stored(probe_path),
+            "envelope": probe_name,
             "status": probe.get("status"),
             "corner_id": p_corners[0]["corner_id"] if len(p_corners) == 1 else None,
             "job_id": p_shard.get("job_id"),
@@ -539,17 +546,17 @@ def render_pvt(dev_path, pex_path, probe_path=None):
     }
 
     inputs = {
-        "devonly_pvt": _stored(dev_path),
-        "devonly_pvt_sha256": _sha256(dev_path),
+        "devonly_pvt": dev_name,
+        "devonly_pvt_sha256": dev_sha,
         "pex_grid": _rel(pex_path),
-        "pex_grid_sha256": _sha256(pex_path),
+        "pex_grid_sha256": pex_sha,
         "pex_extracted_netlist_sha256": (pex.get("extraction") or {}).get("netlist_sha256"),
         "pex_client_klt_version": (pex.get("provenance") or {}).get("klt_version"),
         "devonly_netlist_closure": (dev.get("environment") or {}).get("netlist_closure"),
     }
     if probe_path is not None:
-        inputs["probe"] = _stored(probe_path)
-        inputs["probe_sha256"] = _sha256(probe_path)
+        inputs["probe"] = probe_name
+        inputs["probe_sha256"] = probe_sha
 
     return {
         "kind": "diagnostic-attribution-pvt",
@@ -604,13 +611,18 @@ def render_pvt_md(r, stem_name):
     inp = r["inputs"]
     devb = r["devonly_batch"]
     sa, sb, sc = r["summary"]["td_a"], r["summary"]["td_b"], r["summary"]["td_c"]
+    # Stored means name AND digest match the manifest, for the label, the input argument and the fetch alike.
+    stored = [
+        inp[key] for key in ("devonly_pvt", "probe")
+        if key in inp and _is_stored(inp[key], inp[f"{key}_sha256"])
+    ]
+
     def _arg(name):
-        return f"{RESTORE_DIR}/{name}" if _is_stored(name) else name
+        return f"{RESTORE_DIR}/{name}" if name in stored else name
 
     def _where(name):
-        return "artifact store" if _is_stored(name) else "local file"
+        return "artifact store" if name in stored else "local file"
 
-    stored = [n for n in (inp["devonly_pvt"], inp.get("probe")) if n and _is_stored(n)]
     probe_arg = f" --probe {_arg(inp['probe'])}" if "probe" in inp else ""
     repro = " && ".join(
         _restore_cmds(stored)
