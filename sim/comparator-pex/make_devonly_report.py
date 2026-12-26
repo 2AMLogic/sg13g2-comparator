@@ -96,7 +96,7 @@ def _stored(path: Path, sha256: str) -> str:
     attributed to this run's manifest.
     """
     name = f"{STORE_PREFIX}/{Path(path).name}"
-    if _store_entries().get(name) == sha256:
+    if _is_stored(name, sha256):
         return name
     return _rel(path)
 
@@ -110,8 +110,10 @@ def _read_envelope(path: Path):
     return document, digest.removeprefix("sha256:")
 
 
-def _is_stored(name: str) -> bool:
-    return name in _store_entries()
+def _is_stored(name: str, sha256: str) -> bool:
+    """The manifest holds `name` with exactly these bytes. The name alone proves nothing: a local file sitting at a
+    manifest-listed path is recorded under that same name whatever it contains."""
+    return _store_entries().get(name) == sha256
 
 
 def _restore_cmds(names):
@@ -609,13 +611,18 @@ def render_pvt_md(r, stem_name):
     inp = r["inputs"]
     devb = r["devonly_batch"]
     sa, sb, sc = r["summary"]["td_a"], r["summary"]["td_b"], r["summary"]["td_c"]
+    # Stored means name AND digest match the manifest, for the label, the input argument and the fetch alike.
+    stored = [
+        inp[key] for key in ("devonly_pvt", "probe")
+        if key in inp and _is_stored(inp[key], inp[f"{key}_sha256"])
+    ]
+
     def _arg(name):
-        return f"{RESTORE_DIR}/{name}" if _is_stored(name) else name
+        return f"{RESTORE_DIR}/{name}" if name in stored else name
 
     def _where(name):
-        return "artifact store" if _is_stored(name) else "local file"
+        return "artifact store" if name in stored else "local file"
 
-    stored = [n for n in (inp["devonly_pvt"], inp.get("probe")) if n and _is_stored(n)]
     probe_arg = f" --probe {_arg(inp['probe'])}" if "probe" in inp else ""
     repro = " && ".join(
         _restore_cmds(stored)

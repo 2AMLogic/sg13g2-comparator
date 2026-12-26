@@ -424,8 +424,10 @@ class SingleRead(unittest.TestCase):
         """Measurements, digests and probe verdict come from the bytes read first, not from the replacement."""
         inp = rep["inputs"]
         td_a = rep["corners"][0]["delays"]["td_a"]
-        self.assertAlmostEqual(td_a["schematic"], 0.7e-9)
-        self.assertAlmostEqual(td_a["device_only"], 1.5e-9)
+        # Exact equality: the values are copied from the JSON, and assertAlmostEqual's seven decimal places (of
+        # seconds) would accept the replacement's nanosecond-scale delays too.
+        self.assertEqual(td_a["schematic"], 0.7e-9)
+        self.assertEqual(td_a["device_only"], 1.5e-9)
         self.assertEqual(inp["devonly_pvt_sha256"], hashlib.sha256(original["dev"]).hexdigest())
         self.assertEqual(inp["pex_grid_sha256"], hashlib.sha256(original["pex"]).hexdigest())
         if "probe" in original:
@@ -462,6 +464,37 @@ class SingleRead(unittest.TestCase):
                 if with_probe:
                     self.assertEqual((rep["inputs"]["probe"], rep["probe"]["envelope"]),
                                      ("devonly-nominal-probe.20261213.json",) * 2)
+
+
+class ManifestListedPath(unittest.TestCase):
+    """A file sitting at a manifest-listed path is recorded under that name whatever it holds, so only a digest
+    match may label it stored or emit its fetch command (the fetch would hand back different bytes)."""
+
+    def test_other_bytes_at_the_listed_path_are_a_local_file_with_no_fetch(self):
+        c1 = "tt/novdd/27C/params:vdd_val=1.2"
+        names = {"devonly_pvt": DEV_PVT_NAME, "probe": DEV_PROBE_NAME}
+        for matching in ((), ("devonly_pvt",), ("probe",)):
+            with self.subTest(matching=matching), tempfile.TemporaryDirectory() as tmp:
+                (Path(tmp) / DEV_PVT_NAME).parent.mkdir(parents=True)
+                files = {k: write_json(tmp, n, make_dev_env([make_dev_corner(c1)])) for k, n in names.items()}
+                pex = write_json(tmp, "pex.json", make_pex_env(make_pex_delta(c1)))
+                entries = {
+                    n: hashlib.sha256(files[k].read_bytes()).hexdigest() if k in matching else "0" * 64
+                    for k, n in names.items()
+                }
+                with mock.patch.object(mdr, "REPO", Path(tmp)), \
+                        mock.patch.object(mdr, "_store_entries", return_value=entries):
+                    rep = mdr.render_pvt(files["devonly_pvt"], pex, files["probe"])
+                    md = mdr.render_pvt_md(rep, "synth")
+                for key, name in names.items():
+                    self.assertEqual(rep["inputs"][key], name)
+                    arg = f"{mdr.RESTORE_DIR}/{name}" if key in matching else name
+                    flag = "--check" if key == "devonly_pvt" else "--probe"
+                    self.assertIn(f"{flag} {arg}", md)
+                    where = "artifact store" if key in matching else "local file"
+                    self.assertIn(f"`{name}` ({where},", md)
+                    fetch = f'klt artifact get "{mdr.STORE_MANIFEST}#{name}"'
+                    (self.assertIn if key in matching else self.assertNotIn)(fetch, md)
 
 
 class CommittedPVT(unittest.TestCase):
