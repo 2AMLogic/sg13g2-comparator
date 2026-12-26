@@ -55,7 +55,8 @@ offset, decision time at `ss`, and power (README spec table).
   has 199 usable draws), worst valid 3 sigma 13.369 mV against 15 mV. The
   earlier Row 2 study measured 1.338 mV rms on the 8 µm pair. The operator authorized
   the kickback and offset campaigns and kept the adoption record, DR-0033,
-  open and unmerged. [Operator ruling on PR #490](https://github.com/2AMLogic/sg13g2-comparator/pull/490#issuecomment-7464948043)
+  open and unmerged until the ruling of 2026-12-25 closed PR #490 unmerged.
+  [Operator ruling on PR #490](https://github.com/2AMLogic/sg13g2-comparator/pull/490#issuecomment-7464948043)
 - *Row 2, noise:* grid mean 1.305 mV rms against 1.0 mV on the compliance
   path. The Phase 1 and Phase 2 studies (#477, #479, #497, #498) end in
   [DR-0034](spec/decision-records/0034-row2-noise-design-direction.md):
@@ -101,15 +102,20 @@ and waiting").
    is stored. Done when PR #554 carries the verified summary and manifest and
    merges. Its original consumer, PR #166, is closed; #556 names #609, now
    also closed, as the consumer.
-2. **Prepare DR-0033 for another EE and market review** (#476, PR #490).
-   Cite the completed #634 measurements (PR #638) and correct the GF180
-   comparison to a **24.38% increase in positive pin excursion**. The
-   auto-selected disposition on #490 calls for a pair sizing or bias that
-   meets the 1.0 mV rms grid-mean noise Target and keeps kickback at or below
-   25 fC/side at all 45 corners. If none fits the cell area, return the
-   measured trade-off for a decision. Request both keys again with that
-   evidence. Adoption still requires an operator ruling.
-   [Disposition on PR #490](https://github.com/2AMLogic/sg13g2-comparator/pull/490#issuecomment-7475104404)
+2. **Find a sizing or bias that meets Row 2 and Row 4a together** (#665). The
+   operator's ruling of 2026-12-25 closed draft DR-0033 (PR #490, unmerged;
+   the 8 µm pair is not adopted) and pointed the search from `w10`. The
+   first campaign is stored and unratified
+   ([`20261226-issue665-row2-search.md`](sim/klt-corner-verification/campaigns/20261226-issue665-row2-search.md)).
+   Of seven declared candidates, three are inside Rows 3 and 4 on the 18-point
+   screen, one (`p10_ib9`) fails Row 3c and three lack a fast bench. The two
+   with a complete Row 2 screen, both the 10 µm pair with a 16 µm switch,
+   screen 10 to 11 % noisier than `w10` (1.108 and 1.116 mV rms against its
+   1.008 on the same 18 points). Nothing is graded on the 45-point grid, and
+   `p9` (9 µm pair, 22.2 fC/side) has no Row 2 screen yet. The rest of the
+   screen waits on fleet capacity. A design change still needs its own
+   decision record, both keys and the operator's approval.
+   [Search on #665](https://github.com/2AMLogic/sg13g2-comparator/issues/665)
 
 ## Next
 
@@ -147,15 +153,14 @@ and waiting").
 - **#61 (item 7)** carries `loom:operator`: it waits on the ranked decision
   blocks above, then on the operator's rulings. The 2026-12-10 choice of the
   attribution study was auto-selected, not an operator ruling.
-- **PR #490 (DR-0033)** carries `loom:operator` and `loom:changes-requested`.
-  Merging a spec record ratifies it, so it stays open and unmerged until the
-  operator rules.
-- **#481** is blocked by #476: it needs a merged record authorizing adoption.
-  A draft PR, a closed #476 or a decision to defer is not enough.
+- **PR #490 (DR-0033 draft)** was closed unmerged on 2026-12-25 by the
+  operator's ruling. No input-pair sizing is adopted.
+- **#481** stays parked until a merged decision record authorizes a design
+  change. A closed #476 and a closed #490 authorize nothing.
 - **#3 (tracker)** rests until every unmet T1 item's child closes.
 - **Items 5 and 8** still lack a design that meets both the Row 4a kickback
-  and Row 2 noise Targets. DR-0034 sets the Row 2 investigation direction.
-  Row 4a adoption remains open on #490.
+  and Row 2 noise Targets. DR-0034 sets the Row 2 investigation direction,
+  now through #665. Row 4a adoption remains open.
 - **PR #554** is labelled `loom:blocked`; its fleet run (#556) has since landed.
 - **#529** carries `loom:operator`: the stored memory-series envelopes can only
   be fetched from a host on the artifact-broker roster.
@@ -177,7 +182,7 @@ and waiting").
 
 ## Open direction questions
 
-1. Can a pair sizing or bias within the cell area meet both the Row 2 noise and Row 4a kickback Targets? If none does, what measured trade-off should the operator decide on PR #490?
+1. Can a pair sizing or bias within the cell area meet both the Row 2 noise and Row 4a kickback Targets? If none does, what measured trade-off should the operator decide? (First put on PR #490, closed unmerged; the measurements are being gathered on #665.)
 2. Which load width or bias should be tested next from `w10` under DR-0034, given its 1.04143 mV rms grid mean and its 0.023 ns Row 3c timing margin?
 3. Post-layout Row 3: the extracted latch misses the 50 mV decision-time Target at 43 of 45 corners, mostly from device representation rather than routing RC. Is the path a layout change, a sizing change folded into the Row 4a adoption, a further device-representation study, or a spec record (#61)?
 4. Common mode: #609 was closed on an auto-selected acceptance of DR-0037, not an operator ruling. Is the finding accepted (the spec stays at nominal common mode with no range row), or should the enclosure rule be revised or the Row 1 margin at 1.08 V addressed in the design?

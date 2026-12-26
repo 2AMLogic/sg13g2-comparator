@@ -505,7 +505,9 @@ def _scope(result: dict, ver: dict) -> list[str]:
                  f"`w10`'s archived {_f(result['reference']['row2_screen']['grid_mean'], 6)} "
                  f"(x{stat['grid_mean'] / result['reference']['row2_screen']['grid_mean']:.3f}); "
                  f"paired delta {paired['mean_delta_mv'] * 1e3:+.1f} uV, paired standard error "
-                 f"{paired['paired_se_mv'] * 1e3:.1f} uV (t = {paired['t']:.2f}).")
+                 f"{paired['paired_se_mv'] * 1e3:.1f} uV (t = {paired['t']:.2f}). Its worst Row 3c "
+                 f"decision time is {_f(r['metrics']['td01_worst']['value'], 4)} ns against "
+                 f"`w10`'s {_f(result['reference']['metrics']['td01_worst']['value'], 4)} ns.")
     for r in result["screen"]:
         for part in r.get("row2_partial") or []:
             if part["problems"]:
@@ -528,7 +530,9 @@ def _scope(result: dict, ver: dict) -> list[str]:
         if r is None:
             why = "not measured (no fast-bench envelope from the fleet)"
         elif r["geometry_problems"] or r["fast_unavailable"]:
-            why = "screen INCOMPLETE: " + "; ".join(r["geometry_problems"] + r["fast_unavailable"])
+            why = "; ".join(["screen INCOMPLETE"] + r["geometry_problems"] + [
+                x for x in r["fast_unavailable"] if not x.endswith("(0/18 valid)")]
+                + ["a fast bench was not measured (fleet capacity)"])
         elif r["fast_breaches"]:
             why = "eliminated: " + "; ".join(r["fast_breaches"])
         elif name in ver and any(e["name"] == name for e in ver["meets"] + ver["fails"] + ver["incomplete"]):
@@ -633,13 +637,14 @@ def render_markdown(result: dict) -> str:
         if r["geometry_problems"]:
             L.append(f"- `{r['name']}`: geometry problems {r['geometry_problems']}")
         for bench, b in r["benches"].items():
-            if b["present"] != 18 or b["evidence_rejections"]:
+            if b["evidence_rejections"] and b["evidence_rejections"] != ["no envelope present"]:
                 L.append(f"- `{r['name']}` {bench}: {b['present']}/18 points present; "
                          f"{b['evidence_rejections']}")
         for problem in r["fast_breaches"]:
             L.append(f"- `{r['name']}`: **{problem}**")
         for problem in r["fast_unavailable"]:
-            L.append(f"- `{r['name']}`: {problem}")
+            if not problem.endswith("(0/18 valid)"):
+                L.append(f"- `{r['name']}`: {problem}")
     missing = [n for n, parts in result["fast_missing"].items() if parts]
     L += ["", "### Row 2 screen (18 points, N = 80 per rung)", "",
           "| candidate | valid points | 18-point mean [mV rms] | vs `w10` screen | paired delta vs `w10` [mV rms] | Target 1.0 | inside Rows 3 and 4 |",
@@ -762,8 +767,11 @@ def render_markdown(result: dict) -> str:
     L += ["", f"The archived `w10` rows were measured with klt 0.9.3.dev2575 and ngspice 47; "
           f"this campaign with {next(iter(result['screen_environment'].values()), {}).get('klt')} "
           "and ngspice 47.", ""]
-    L += [f"Batch cost of this campaign: {result['units_submitted']} units submitted "
-          "(a unit is one grid point, or one Monte Carlo trial of a grid point).", ""]
+    L += [f"Batch cost of this campaign: {result['units_submitted']} fleet units requested across "
+          "the built requests (a unit is one grid point, or one Monte Carlo trial of a grid "
+          "point; a refused submission was re-submitted with the same units and is not counted "
+          "again). Every attempt, admitted or refused, is in the stored `attempts.jsonl` of each "
+          "directory.", ""]
     return "\n".join(L)
 
 
