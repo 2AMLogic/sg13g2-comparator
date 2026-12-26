@@ -22,9 +22,9 @@ evidence: everything is staged under the git-ignored ``--root`` and stored with
            what was searched and what was not.
 
 ``fast``, ``noise`` and ``full`` build (append-only) and submit to the batch
-fleet with the capacity wait; a part whose envelope exists is skipped, so a
-refused submission is retried by re-running the same command. Run from the
-repository root.
+fleet with the capacity wait. Rerunning a command reuses a verified
+envelope/invocation pair and retries missing parts. Run from the repository
+root.
 """
 
 from __future__ import annotations
@@ -39,17 +39,18 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from kltsim import artifacts as artifacts_mod  # noqa: E402
 from kltsim import build as build_mod  # noqa: E402
-from kltsim import cli as kcli  # noqa: E402
 from kltsim import grade as grade_mod  # noqa: E402
 from kltsim import kickback_decision as kd  # noqa: E402
 from kltsim import loadwidth as lw  # noqa: E402
 from kltsim import sizesweep as sw  # noqa: E402
+from kltsim import staged_run  # noqa: E402
 from kltsim.benches import KICKBACK, OFFSET_MC, REGENERATION, TRANSIENT_NOISE  # noqa: E402
 
 CAPACITY_WAIT_S = 600
 FULL_BENCHES = (KICKBACK, REGENERATION, OFFSET_MC, TRANSIENT_NOISE)
 #: the decision-qualified kickback part of a finalist (not a grader input).
 INIT_TAG = "kickback-init"
+NOISE_TAGS = tuple(f"{TRANSIENT_NOISE.name}.{sec}" for sec in sw.SCREEN_PROCESSES)
 
 W10 = {**lw.candidate_geometry("10u")}
 #: the run id this campaign is stored and committed under
@@ -125,23 +126,58 @@ def plan_full(root: Path, name: str) -> list[tuple[Path, bytes]]:
     return out
 
 
-def commit(planned: list[tuple[Path, bytes]]) -> None:
-    for directory in {p.parent for p, _ in planned}:
-        directory.mkdir(parents=True, exist_ok=True)
-    build_mod.commit_inputs(planned)
+def read_part(request: Path, planned: dict[Path, bytes],
+              envelope: Path, invocation: Path) -> tuple[dict, dict, dict]:
+    """Verify one saved result against the exact request and body for its arm."""
+    tag = request.name.removesuffix(".request.json")
+    request_bytes = planned[request]
+    body = request.parent / json.loads(request_bytes)["netlist"]
+    problems = artifacts_mod.check([(request, request_bytes), (body, planned[body])])
+    if problems:
+        raise ValueError(f"{tag}: staged inputs differ from candidate plan: {problems[0]}")
+    for path in (envelope, invocation):
+        if path.is_symlink() or not path.is_file():
+            raise ValueError(f"{tag}: missing or unsafe evidence file: {path.name}")
+    raw = envelope.read_bytes()
+    env, inv = json.loads(raw), json.loads(invocation.read_bytes())
+    if not isinstance(env, dict) or not isinstance(inv, dict):
+        raise ValueError(f"{tag}: envelope and invocation must be JSON objects")
+    body_sha = build_mod.sha256_bytes(planned[body])
+    try:
+        recorded_body = env["provenance"]["input"]["content_hash"]
+    except (KeyError, TypeError):
+        raise ValueError(f"{tag}: envelope has no simulated netlist digest") from None
+    environment = env.get("environment", {})
+    if (recorded_body != "sha256:" + body_sha or not isinstance(environment, dict)
+            or environment.get("netlist_sha256", body_sha) != body_sha):
+        raise ValueError(f"{tag}: simulated netlist differs from {body.name}")
+    corners = env.get("corners")
+    if not isinstance(corners, list) or not all(isinstance(c, dict) for c in corners):
+        raise ValueError(f"{tag}: malformed envelope corners")
+    if inv.get("tag") != tag or inv.get("exit_code") not in (0, 3, 4):
+        raise ValueError(f"{tag}: invocation has the wrong tag or an invalid simulator exit")
+    checked = {"request_sha256": build_mod.sha256_bytes(request_bytes),
+               "envelope_sha256": build_mod.sha256_bytes(raw)}
+    grade_mod.check_invocation_digests(tag, inv, checked, checked["envelope_sha256"], problems)
+    if problems:
+        raise ValueError(problems[0])
+    return env, inv, checked
 
 
-def submit(requests: list[Path], jobs: int) -> int:
-    args = argparse.Namespace(klt="klt", force=False, capacity_wait_s=CAPACITY_WAIT_S,
-                              retry_refused=3, retry_wait=120)
+def submit(planned: dict[Path, bytes], jobs: int) -> int:
+    args = argparse.Namespace(klt="klt", force=False, capacity_wait_s=CAPACITY_WAIT_S)
 
     def one(path: Path) -> int:
         tag = path.name.removesuffix(".request.json")
-        if (path.parent / f"{tag}.envelope.json").exists():
-            print(f"{tag}: envelope present, skipped", file=sys.stderr)
-            return 0
-        return kcli._submit_with_retry(path, path.parent, tag, args)
+        try:
+            return staged_run.submit_part(
+                path, path.parent, tag, args, {}, retries=3, wait_s=120,
+                read_existing=lambda env, inv: read_part(path, planned, env, inv))
+        except (OSError, ValueError, staged_run.StagedRunError) as exc:
+            print(f"{path.parent.name}/{tag}: {exc}", file=sys.stderr)
+            return 1
 
+    requests = [p for p in planned if p.name.endswith(".request.json")]
     with ThreadPoolExecutor(max_workers=jobs) as pool:
         return max(pool.map(one, requests), default=0)
 
@@ -189,68 +225,82 @@ def reference() -> dict:
            "row2_screen": w10["row2"]["statistic"], "geometry": fast["geometry"],
            "row2_per_point": None, "row2_envelopes": {},
            "full": {r["id"]: r for r in grade["rows"]}}
-    parts = [W10_REF_DIR / f"{TRANSIENT_NOISE.name}.{sec}.envelope.json"
-             for sec in sw.SCREEN_PROCESSES]
+    parts = [W10_REF_DIR / f"{tag}.envelope.json" for tag in NOISE_TAGS]
     if all(part.is_file() for part in parts):
-        noise = lw.screen_row2(W10_REF_DIR)
-        if not noise["evidence_problems"] and not noise["dut_problems"] \
-                and noise["statistic"]["grid_mean"] == w10["row2"]["statistic"]["grid_mean"]:
-            out["row2_per_point"] = noise["monte_carlo_per_point"]
-            out["row2_envelopes"] = {part.name: build_mod.sha256_file(part) for part in parts}
+        manifest = json.loads((build_mod.REPO_ROOT / W10_MC_MANIFEST).read_bytes())
+        archived = {entry["name"]: entry["sha256"] for entry in manifest["entries"]}
+        hashes = {part.name: build_mod.sha256_file(part) for part in parts}
+        prefix = (camp / "scr_w10").relative_to(build_mod.REPO_ROOT).as_posix()
+        if all(archived.get(f"{prefix}/{part}") == sha for part, sha in hashes.items()):
+            noise = lw.screen_row2(W10_REF_DIR)
+            if (noise["statistic"] or {}).get("grid_mean") == out["row2_screen"]["grid_mean"]:
+                out["row2_per_point"] = noise["monte_carlo_per_point"]
+                out["row2_envelopes"] = hashes
     return out
 
 
-def screen_rows(root: Path, name: str) -> dict:
+def load_bench(sub: Path, bench: str, tags: tuple[str, ...],
+               planned: dict[Path, bytes]) -> tuple[grade_mod.BenchEvidence, dict]:
+    """Load the verified parts of a bench and retain any rejected part's reason."""
+    body = sub / f"{bench}.body.spice"
+    data = planned[body]
+    has_body = not artifacts_mod.check([(body, data)])
+    evidence = grade_mod.BenchEvidence(
+        name=bench, envelopes=[], body_text=data.decode("utf-8") if has_body else None)
+    invocations = {}
+    for tag in tags:
+        envelope, invocation = staged_run.pair(sub, tag)
+        if not any(p.exists() or p.is_symlink() for p in (envelope, invocation)):
+            continue
+        request = sub / f"{tag}.request.json"
+        try:
+            env, inv, checked = read_part(request, planned, envelope, invocation)
+        except (OSError, ValueError) as exc:
+            evidence.chain_problems.append(f"{envelope.name}: {exc}")
+            continue
+        evidence.envelopes.append((tag, env))
+        evidence.envelope_files[tag] = checked["envelope_sha256"]
+        evidence.chain_checked[tag] = checked
+        invocations[tag] = inv
+    return evidence, invocations
+
+
+def screen_rows(root: Path, name: str, dut: grade_mod.DutReference) -> tuple[dict, dict]:
     sub = root / f"scr_{name}"
-    fast, = sw.screen(root, subdirs=[sub])
-    out = {"name": name, **CANDIDATES[name], "metrics": fast["metrics"],
+    planned = dict(plan_fast(root, name) + plan_noise(root, name))
+    kickback, inv = load_bench(sub, KICKBACK.name, (KICKBACK.name,), planned)
+    regen, _ = load_bench(sub, REGENERATION.name, (REGENERATION.name,), planned)
+    runtime = (environment(kickback.envelopes[0][1], inv[KICKBACK.name])
+               if kickback.envelopes else {})
+    candidate = CANDIDATES[name]
+    geometry = {**candidate["geometry"], **candidate["params"]}
+    fast = sw.screen_candidate(sub, {ev.name: ev for ev in (kickback, regen)}, dut, geometry, [])
+    breaches, unavailable = lw._fast_gates(fast)
+    out = {"name": name, **candidate, "metrics": fast["metrics"],
            "geometry_problems": fast["geometry_problems"],
            "benches": {b: {"present": v["present"], "evidence_rejections": v["evidence_rejections"]}
                        for b, v in fast["benches"].items()},
-           "fast_breaches": [], "fast_unavailable": [],
-           "row2_screen": None, "row2_problems": [], "row2_notes": []}
-    out["fast_breaches"], out["fast_unavailable"] = lw._fast_gates(fast)
-    if (sub / f"{TRANSIENT_NOISE.name}.mos_tt.envelope.json").is_file():
-        noise = lw.screen_row2(sub)
-        out["row2_screen"] = noise["statistic"]
-        out["row2_problems"] = noise["evidence_problems"] + noise["dut_problems"]
-        out["row2_notes"] = noise.get("notes", [])
-        if not out["row2_problems"]:
-            out["row2_per_point"] = [{"point": d["point"], "sigma": d["sigma"]}
-                                     for d in noise["monte_carlo_per_point"]]
-    out["row2_partial"] = partial_row2(sub)
-    out["units_submitted"] = sum(request_units(sub, tag) for tag in sorted(
-        p.name.removesuffix(".request.json") for p in sub.glob("*.request.json")))
-    return out
-
-
-def partial_row2(sub: Path) -> list[dict]:
-    """Per-point sigmas of every transient-noise screen PART whose envelope
-    exists, when the 18-point screen is incomplete. A part is 6 points of one
-    process; this is not a screen row and is never compared to the Target."""
-    present = [sec for sec in sw.SCREEN_PROCESSES
-               if (sub / f"{TRANSIENT_NOISE.name}.{sec}.envelope.json").is_file()]
-    if not present or len(present) == len(sw.SCREEN_PROCESSES):
-        return []
-    bench = lw.tn_screen_evidence(sub)
-    # only the present parts, each checked against its own 6-point grid
-    present_tags = {f"{TRANSIENT_NOISE.name}.{sec}" for sec in present}
-    problems = [pr for pr in bench.chain_problems
-                if not pr.startswith(("transient_noise.mos_", )) or pr.split(":")[0] in present_tags]
-    envelopes = [e for e in bench.envelopes if e[0] in present_tags]
-    dut = grade_mod.load_dut_reference()
-    dut_problems = grade_mod.check_dut(bench, dut) if envelopes else ["no envelope"]
-    if problems or dut_problems or not bench.body_text:
-        return [{"parts": [f"{sec[len('mos_'):]}" for sec in present], "problems": problems + dut_problems,
-                 "points": []}]
-    evidence = grade_mod.BenchEvidence(name=TRANSIENT_NOISE.name, envelopes=envelopes,
-                                       body_text=bench.body_text, envelope_files=bench.envelope_files,
-                                       chain_problems=[], chain_checked=bench.chain_checked)
-    grid = {"process": [sec[len("mos_"):] for sec in present], "supply_v": list(sw.SCREEN_SUPPLIES_V),
-            "temperature_c": list(sw.SCREEN_TEMPERATURES_C)}
-    details, _notes = grade_mod.mc_probit_noise(evidence, lw._row2_evidence(), grid)
-    return [{"parts": [sec[len("mos_"):] for sec in present], "problems": [],
-             "points": [{"point": d["point"], "sigma": d["sigma"]} for d in details]}]
+           "fast_breaches": breaches, "fast_unavailable": unavailable,
+           "row2_screen": None, "row2_problems": [], "row2_notes": [],
+           "row2_partial": [], "units_submitted": planned_units(planned)}
+    noise, _ = load_bench(sub, TRANSIENT_NOISE.name, NOISE_TAGS, planned)
+    out["row2_problems"] = noise.chain_problems
+    if not noise.envelopes:
+        return out, runtime
+    # Only bound parts enter reduction. Missing or rejected parts leave holes
+    # in the expected 18 points even if other processes have valid results.
+    details, notes = grade_mod.mc_probit_noise(noise, lw._row2_evidence(), lw.SCREEN_GRID)
+    stat = grade_mod.grade_grid_mean(details, {"max": _bound("2")})
+    out["row2_screen"], out["row2_notes"] = stat, notes
+    points = [{"point": d["point"], "sigma": d["sigma"]} for d in details]
+    if len(noise.envelopes) == len(NOISE_TAGS):
+        if stat["points_valid"] == stat["points_expected"]:
+            out["row2_per_point"] = points
+    else:
+        parts = [tag.rsplit(".mos_", 1)[1] for tag, _ in noise.envelopes]
+        out["row2_partial"] = [{"parts": parts, "problems": [],
+                               "points": [d for d in points if d["point"].split("_")[0] in parts]}]
+    return out, runtime
 
 
 def paired_deltas(points: list[dict], ref: dict) -> dict | None:
@@ -277,13 +327,18 @@ def paired_row2(screen: dict, ref: dict) -> dict | None:
     return paired_deltas(screen.get("row2_per_point"), ref)
 
 
-def request_units(sub: Path, tag: str) -> int:
-    """Grid points x Monte Carlo trials of one saved request."""
-    corners = json.loads((sub / f"{tag}.request.json").read_text(encoding="utf-8"))
-    grid = 1
-    for values in corners["corners"].values():
-        grid *= len(values)
-    return grid * int((corners.get("monte_carlo") or {}).get("n") or 1)
+def request_units(request: dict) -> int:
+    """Count PVT points times trials. klt sweeps supply rails together by index."""
+    corners = request["corners"]
+    supply_steps, = {len(voltages) for voltages in corners["supply_v"].values()}
+    trials = (request.get("monte_carlo") or {}).get("n", 1)
+    return len(corners["process"]) * supply_steps * len(corners["temperature_c"]) * trials
+
+
+def planned_units(planned: dict[Path, bytes]) -> int:
+    return sum(request_units(json.loads(data)) for path, data in planned.items()
+               if path.name.endswith(".request.json") and path.is_file()
+               and not path.is_symlink() and path.read_bytes() == data)
 
 
 def selection(screen: list[dict]) -> dict:
@@ -299,80 +354,74 @@ def selection(screen: list[dict]) -> dict:
             "best": ranked[0]["name"] if ranked else None}
 
 
-def qualified_kickback(sub: Path) -> dict | None:
-    path = sub / f"{INIT_TAG}.envelope.json"
-    if not path.is_file():
+def qualified_kickback(evidence: grade_mod.BenchEvidence) -> dict | None:
+    if not (evidence.envelopes or evidence.chain_problems):
         return None
-    corners, notes = kd.kb.load_points(json.loads(path.read_text(encoding="utf-8")))
+    grid = kd.expected_keys()
+    corners, notes = {}, list(evidence.chain_problems)
+    if evidence.envelopes:
+        corners, notes = kd.kb.load_points(evidence.envelopes[0][1])
     records = []
-    for key in kd.expected_keys():
+    for key in grid:
         label = kd.point_label(key)
         if key not in corners:
-            notes.append(f"{label}: not in the envelope")
+            notes.append(f"{label}: no unambiguous corner in the envelope")
             continue
         records.append({**kd.evaluate_corner(corners[key]), "point": label})
-    summary = {row: kd.summarise(records, row) for row in kd.ROWS}
+    summary = {row: kd.summarise(records, row, points_expected=len(grid)) for row in kd.ROWS}
+    for row in summary.values():
+        if notes and row["points_qualified"] == row["points_expected"]:
+            row.update(verdict="INCOMPLETE (unexpected grid evidence)", stretch_verdict=None)
     return {"points": len(records), "notes": notes, "summary": summary}
 
 
-def full_rows(root: Path, name: str) -> dict:
+def full_rows(root: Path, name: str, dut: grade_mod.DutReference) -> dict:
     sub = root / f"full_{name}"
-    result = grade_mod.grade_campaign(sub)
-    md = grade_mod.render_markdown(result)
-    artifacts_mod.publish("grade", [
-        (sub / "grading.json", (grade_mod.dumps_strict(result, indent=2) + "\n").encode("utf-8")),
-        (sub / "grading.md", md.encode("utf-8"))],
-        check_only=False, namespace_hint="use a new --root", require_dir=sub)
-    return {"name": name, "grading": result, "qualified_kickback": qualified_kickback(sub),
-            "problems": grade_problems(result)}
+    planned = dict(plan_full(root, name))
+    benches = {bench.name: load_bench(sub, bench.name, tuple(build_mod.part_tags(bench)),
+                                     planned)[0] for bench in FULL_BENCHES}
+    spec = json.loads((build_mod.EXPERIMENT_DIR / "rows.json").read_text(encoding="utf-8"))
+    result = grade_mod.grade(spec, benches, dut)
+    result["campaign"] = sub.name
+    init, _ = load_bench(sub, INIT_TAG, (INIT_TAG,), planned)
+    problems = [f"{bench}: {problem}" for bench, ev in result["benches"].items()
+                for problem in ev["chain_problems"] + ev["dut_problems"]]
+    return {"name": name, "grading": result, "qualified_kickback": qualified_kickback(init),
+            "problems": problems, "units_submitted": planned_units(planned)}
 
 
-def grade_problems(result: dict) -> list[str]:
-    """Every INCOMPLETE row and every evidence problem of a grade."""
-    out = [f"row {r['id']}: {r['target_verdict']}" for r in result["rows"]
-           if r["target_verdict"] == grade_mod.INCOMPLETE]
-    for bench, evidence in result["benches"].items():
-        out += [f"{bench}: {problem}" for problem in evidence.get("chain_problems", [])]
-    return out
-
-
-def environment(sub: Path, tag: str) -> dict:
-    """Engine, client and fleet job of one saved envelope."""
-    path = sub / f"{tag}.envelope.json"
-    if not path.is_file():
-        return {}
-    env = json.loads(path.read_text(encoding="utf-8"))
-    remote = env.get("environment", {}).get("remote") or {}
-    return {"klt": (json.loads((sub / f"{tag}.invocation.json").read_text(encoding="utf-8"))
-                    .get("klt_version") if (sub / f"{tag}.invocation.json").is_file() else None),
-            "ngspice": env.get("environment", {}).get("engine_version"),
+def environment(env: dict, invocation: dict) -> dict:
+    """Engine, client and fleet job of one verified envelope."""
+    runtime = env.get("environment", {})
+    remote = runtime.get("remote") or {}
+    return {"klt": invocation.get("klt_version"), "ngspice": runtime.get("engine_version"),
             "job": remote.get("job_id"), "status": env.get("status"),
             "units": env.get("corner_count")}
 
 
 def report(root: Path) -> dict:
-    screen = [screen_rows(root, name) for name in CANDIDATES
-              if any((root / f"scr_{name}" / f"{bench}.envelope.json").is_file()
-                     for bench in sw.SCREEN_BENCHES)]
+    dut = grade_mod.load_dut_reference()
+    screen, runtimes = [], {}
+    for name in CANDIDATES:
+        if (root / f"scr_{name}").is_dir():
+            row, runtime = screen_rows(root, name, dut)
+            screen.append(row)
+            if runtime:
+                runtimes[name] = runtime
+    full = [full_rows(root, name, dut) for name in CANDIDATES
+            if (root / f"full_{name}").is_dir()]
+    ref = reference()
+    for row in screen:
+        row["row2_paired_vs_w10"] = paired_row2(row, ref)
     out = {"schema": "sg13g2-comparator/row2-search-report/1", "issue": 665,
-           "campaign": CAMPAIGN_ID, "reference": reference(),
-           "screen": screen, "selection": selection(screen),
-           "screen_environment": {name: environment(root / f"scr_{name}", "kickback")
-                                  for name in CANDIDATES
-                                  if (root / f"scr_{name}" / "kickback.envelope.json").is_file()},
-           "full": [full_rows(root, name) for name in CANDIDATES
-                    if (root / f"full_{name}" / "regeneration.envelope.json").is_file()]}
-    for r in screen:
-        r["row2_paired_vs_w10"] = paired_row2(r, out["reference"])
+           "campaign": CAMPAIGN_ID, "reference": ref, "screen": screen,
+           "selection": selection(screen), "screen_environment": runtimes, "full": full}
     out["fast_missing"] = {
         name: [b for b in sw.SCREEN_BENCHES
                if not (root / f"scr_{name}" / f"{b}.envelope.json").is_file()]
         for name in CANDIDATES}
-    out["units_submitted"] = sum(r.get("units_submitted", 0) for r in screen) + sum(
-        request_units(root / f"full_{r['name']}", tag)
-        for r in out["full"]
-        for tag in sorted(p.name.removesuffix(".request.json")
-                          for p in (root / f"full_{r['name']}").glob("*.request.json")))
+    out["units_submitted"] = sum(r["units_submitted"] for r in screen + full)
+    out["outcome"] = outcome(out)
     return out
 
 
@@ -443,28 +492,44 @@ ROW2_SCREEN_SE_MV = 0.03
 
 
 def outcome(result: dict) -> dict:
-    """Per graded candidate: does it meet every gated Target with a
-    decision-qualified Row 4a, and is a Row 2 pass resolved by its margin."""
+    """Classify finalists only when all gated rows have complete evidence."""
     out = {"meets": [], "fails": [], "incomplete": []}
+    expected_points = len(kd.expected_keys())
     for r in result["full"]:
-        rows = {x["id"]: x for x in r["grading"]["rows"]}
-        failing = [k for k in GATED_ROWS if rows[k]["target_verdict"] != grade_mod.PASS]
+        rows = {row["id"]: row for row in r["grading"]["rows"]}
+        verdicts = {key: rows[key]["target_verdict"] for key in GATED_ROWS}
         qk = ((r.get("qualified_kickback") or {}).get("summary") or {}).get("row4a")
-        entry = {"name": r["name"], "failing_rows": failing, "problems": list(r["problems"]),
-                 "qualified_row4a": qk["verdict"] if qk else "not run",
+        qualified = qk["verdict"] if qk else "not run"
+        if qualified in ("MET", "NOT MET") and qk["points_qualified"] != expected_points:
+            qualified = "INCOMPLETE (unexpected grid evidence)"
+        verdicts["4a"] = {"MET": grade_mod.PASS, "NOT MET": grade_mod.FAIL}.get(
+            qualified, grade_mod.INCOMPLETE)
+        failures = [row for row, verdict in verdicts.items() if verdict == grade_mod.FAIL]
+        problems = list(r["problems"]) + [
+            f"row {row}: {verdict}" for row, verdict in verdicts.items()
+            if verdict not in (grade_mod.PASS, grade_mod.FAIL) and row != "4a"]
+        entry = {"name": r["name"], "failing_rows": failures, "problems": problems,
+                 "qualified_row4a": qualified,
                  "row2_grid_mean": (rows["2"].get("target") or {}).get("grid_mean")}
         if qk:
             entry["qualified_row4a_max"] = qk["max"]
-        if not failing and qk and qk["verdict"] == "MET":
+        if problems or verdicts["4a"] == grade_mod.INCOMPLETE:
+            out["incomplete"].append(entry)
+        elif failures:
+            out["fails"].append(entry)
+        else:
             margin = _bound("2") - entry["row2_grid_mean"]
             entry["row2_margin_mv"] = margin
             entry["row2_within_screen_se"] = margin < ROW2_SCREEN_SE_MV
             out["meets"].append(entry)
-        elif failing and not r["problems"] and qk and not qk["verdict"].startswith("INCOMPLETE"):
-            out["fails"].append(entry)
-        else:
-            out["incomplete"].append(entry)
     return out
+
+
+def _paired_text(paired: dict) -> str:
+    t = paired["t"]
+    t_text = f"{t:.2f}" if t is not None else "undefined"
+    return (f"{paired['mean_delta_mv'] * 1e3:+.1f} +/- "
+            f"{paired['paired_se_mv'] * 1e3:.1f} uV (t = {t_text}, {paired['points']} points)")
 
 
 def _scope(result: dict, ver: dict) -> list[str]:
@@ -498,47 +563,52 @@ def _scope(result: dict, ver: dict) -> list[str]:
                  f"; decision-qualified Row 4a {e['qualified_row4a']}.")
     L += ["", "Row 2 screen evidence (18 points unless a part count is given; characterization "
           "at the unchanged injection, not a verdict):", ""]
-    complete = [r for r in result["screen"] if r.get("row2_paired_vs_w10")]
-    for r in complete:
-        paired, stat = r["row2_paired_vs_w10"], r["row2_screen"]
-        L.append(f"- `{r['name']}`: 18-point mean {_f(stat['grid_mean'], 6)} mV rms against "
-                 f"`w10`'s archived {_f(result['reference']['row2_screen']['grid_mean'], 6)} "
-                 f"(x{stat['grid_mean'] / result['reference']['row2_screen']['grid_mean']:.3f}); "
-                 f"paired delta {paired['mean_delta_mv'] * 1e3:+.1f} uV, paired standard error "
-                 f"{paired['paired_se_mv'] * 1e3:.1f} uV (t = {paired['t']:.2f}). Its worst Row 3c "
-                 f"decision time is {_f(r['metrics']['td01_worst']['value'], 4)} ns against "
-                 f"`w10`'s {_f(result['reference']['metrics']['td01_worst']['value'], 4)} ns.")
+    has_noise = False
+    ref = result["reference"]
+    ref_mean = ref["row2_screen"]["grid_mean"]
     for r in result["screen"]:
-        for part in r.get("row2_partial") or []:
-            if part["problems"]:
-                continue
-            paired = paired_deltas(part["points"], result["reference"])
-            if paired:
-                L.append(f"- `{r['name']}`: {paired['points']} of 18 points measured (process "
-                         f"{', '.join(part['parts'])}); mean paired delta "
-                         f"{paired['mean_delta_mv'] * 1e3:+.1f} uV, paired standard error "
-                         f"{paired['paired_se_mv'] * 1e3:.1f} uV (t = {paired['t']:.2f}). "
-                         "No screen mean.")
-    if not complete and not any(r.get("row2_partial") for r in result["screen"]):
+        stat = r.get("row2_screen") or {}
+        valid = stat.get("points_valid", 0)
+        if not valid:
+            if r["row2_problems"] or stat:
+                has_noise = True
+                L.append(f"- `{r['name']}`: no valid Row 2 points.")
+            continue
+        has_noise = True
+        mean = stat.get("grid_mean")
+        if mean is not None:
+            paired = r.get("row2_paired_vs_w10")
+            comparison = f" Paired delta {_paired_text(paired)}." if paired else ""
+            L.append(f"- `{r['name']}`: 18-point mean {_f(mean, 6)} mV rms against "
+                     f"`w10`'s archived {_f(ref_mean, 6)} (x{mean / ref_mean:.3f}).{comparison} "
+                     f"Its worst Row 3c decision time is {_f(r['metrics']['td01_worst']['value'])} ns "
+                     f"against `w10`'s {_f(ref['metrics']['td01_worst']['value'])} ns.")
+        else:
+            L.append(f"- `{r['name']}`: {valid} of {stat['points_expected']} points valid. "
+                     "No screen mean.")
+    if not has_noise:
         L.append("- none: no Row 2 screen part ran.")
     L += ["", "## What was searched, and what was not", "",
           "Every setting below is the DR-0001 topology with one geometry and bias override;", 
           "`w10` is the reference and was not re-run.", "",
           "| candidate | change from `w10` | outcome of this campaign |", "|---|---|---|"]
+    finalists = {e["name"]: (status, e) for status, entries in ver.items() for e in entries}
     for name in CANDIDATES:
         r = screen.get(name)
-        if r is None:
-            why = "not measured (no fast-bench envelope from the fleet)"
+        if name in finalists:
+            status, entry = finalists[name]
+            if status == "meets":
+                why = "45-point grade: meets every gated Target"
+            elif status == "fails":
+                why = f"45-point grade: fails Rows {', '.join(entry['failing_rows'])}"
+            else:
+                why = "45-point grade: INCOMPLETE"
+        elif r is None:
+            why = "no staged screen evidence"
         elif r["geometry_problems"] or r["fast_unavailable"]:
-            why = "; ".join(["screen INCOMPLETE"] + r["geometry_problems"] + [
-                x for x in r["fast_unavailable"] if not x.endswith("(0/18 valid)")]
-                + ["a fast bench was not measured (fleet capacity)"])
+            why = "screen INCOMPLETE. One or more fast metrics lack valid 18-point coverage"
         elif r["fast_breaches"]:
             why = "eliminated: " + "; ".join(r["fast_breaches"])
-        elif name in ver and any(e["name"] == name for e in ver["meets"] + ver["fails"] + ver["incomplete"]):
-            e = next(e for e in ver["meets"] + ver["fails"] + ver["incomplete"] if e["name"] == name)
-            why = "graded on 45 points: " + ("meets every gated Target" if e in ver["meets"]
-                                            else f"fails Rows {', '.join(e['failing_rows']) or 'incomplete'}")
         elif r["row2_screen"] and r["row2_screen"].get("grid_mean") is not None:
             why = (f"inside Rows 3 and 4 on the screen; Row 2 screen mean "
                    f"{_f(r['row2_screen']['grid_mean'], 5)} mV rms; not run on the 45-point grid")
@@ -568,6 +638,8 @@ def render_markdown(result: dict) -> str:
     screen = result["screen"]
     full = {r["name"]: r for r in result["full"]}
     sel = result["selection"]
+    verdicts = result.get("outcome") or outcome(result)
+    complete = {e["name"] for e in verdicts["meets"] + verdicts["fails"]}
     L = [f"# Row 2 noise and Row 4a kickback together: the sizing / bias search from `w10` "
          f"(issue #665, campaign `{result['campaign']}`)", "",
          "**UNRATIFIED. Bench overrides only.** Every candidate below is a geometry and bias "
@@ -656,14 +728,13 @@ def render_markdown(result: dict) -> str:
         inside = "yes" if r["name"] in sel["inside_fast_gates"] else "no"
         stat = r["row2_screen"]
         if not stat or stat.get("grid_mean") is None:
-            why = "; ".join(r["row2_problems"]) or "not run"
-            L.append(f"| `{r['name']}` | - | - | - | - | - | {inside} ({why}) |")
+            coverage = f"{stat['points_valid']}/{stat['points_expected']}" if stat else "-"
+            why = "incomplete" if stat or r["row2_problems"] else "unavailable"
+            L.append(f"| `{r['name']}` | {coverage} | - | - | - | - | {inside} ({why}) |")
             continue
         ratio = stat["grid_mean"] / ref["row2_screen"]["grid_mean"]
         paired = r.get("row2_paired_vs_w10")
-        paired_text = ("-" if not paired else
-                       f"{paired['mean_delta_mv'] * 1e3:+.1f} +/- {paired['paired_se_mv'] * 1e3:.1f} uV "
-                       f"(t = {paired['t']:.2f}, {paired['points']} points)")
+        paired_text = _paired_text(paired) if paired else "-"
         L.append(f"| `{r['name']}` | {stat['points_valid']}/{stat['points_expected']} | "
                  f"**{_f(stat['grid_mean'], 6)}** | x{ratio:.3f} | {paired_text} | "
                  f"{_verdict(stat['grid_mean'], _bound('2'))} | {inside} |")
@@ -707,15 +778,13 @@ def render_markdown(result: dict) -> str:
                     L.append(f"| {d['point']} | {_f(d['sigma'], 5)} | {_f(w, 5)} | {delta} |")
                 paired = paired_deltas(part["points"], ref)
                 if paired:
-                    L += ["", f"Mean of the {paired['points']} paired deltas: "
-                          f"{paired['mean_delta_mv'] * 1e3:+.1f} uV, paired standard error "
-                          f"{paired['paired_se_mv'] * 1e3:.1f} uV (t = {paired['t']:.2f}). "
+                    L += ["", f"Paired delta {_paired_text(paired)}. "
                           "Characterization only: six points, and two batch jobs' noise streams "
                           "need not be independent.", ""]
                 else:
                     L.append("")
     if missing:
-        L += ["Fast-bench screen incomplete (fleet capacity): "
+        L += ["Fast-bench envelopes missing for "
               + "; ".join(f"`{n}` ({', '.join(result['fast_missing'][n])})" for n in missing) + ".", ""]
     # ---- full
     L += ["## Stage 3: 45-point grid", ""]
@@ -726,7 +795,9 @@ def render_markdown(result: dict) -> str:
         L += [f"### `{name}` ({_geometry_label(name)})", "",
               f"Graded by `sim/kltsim/grade.py` against `rows.json` (DR-0002 bounds, copied); "
               f"{g['grid_points']} PVT points; Row 1 N = 60 and Row 2 N = 80 per rung at every "
-              "point. The full grade is `full_" + name + "/grading.md` in the stored evidence.", "",
+              "point.",
+              (f"The standard-bench grade is `full_{name}/grading.md`." if name in complete
+               else "Working grade. This candidate has no published final grade."), "",
               "| Row | Quantity | Target | `" + name + "` | `w10` | Verdict (`" + name + "` / `w10`) |",
               "|---|---|---|---|---|---|"]
         for row in g["rows"]:
@@ -757,7 +828,7 @@ def render_markdown(result: dict) -> str:
         else:
             L += ["", "Decision-qualified kickback: not run."]
         L.append("")
-    L += _scope(result, outcome(result))
+    L += _scope(result, verdicts)
     # ---- environments
     L += ["## Environments", "",
           "| directory | bench | klt | ngspice | fleet job | envelope status | units |", "|---|---|---|---|---|---|---|"]
@@ -767,7 +838,7 @@ def render_markdown(result: dict) -> str:
     L += ["", f"The archived `w10` rows were measured with klt 0.9.3.dev2575 and ngspice 47; "
           f"this campaign with {next(iter(result['screen_environment'].values()), {}).get('klt')} "
           "and ngspice 47.", ""]
-    L += [f"Batch cost of this campaign: {result['units_submitted']} fleet units requested across "
+    L += [f"Batch cost of this campaign: {result['units_submitted']:,} planned fleet units across "
           "the built requests (a unit is one grid point, or one Monte Carlo trial of a grid "
           "point; a refused submission was re-submitted with the same units and is not counted "
           "again). Every attempt, admitted or refused, is in the stored `attempts.jsonl` of each "
@@ -787,24 +858,49 @@ def main(argv: list[str] | None = None) -> int:
     root = args.root if args.root.is_absolute() else build_mod.REPO_ROOT / args.root
 
     if args.command == "report":
-        result = report(root)
-        text = grade_mod.dumps_strict(result, indent=2) + "\n"
-        if args.out:
-            args.out.write_text(text, encoding="utf-8")
-            if args.out_md:
-                args.out_md.write_text(render_markdown(result), encoding="utf-8")
-        else:
-            print(text)
+        try:
+            result = report(root)
+            text = grade_mod.dumps_strict(result, indent=2) + "\n"
+            md = render_markdown(result) if args.out and args.out_md else None
+            complete = {e["name"] for status in ("meets", "fails") for e in result["outcome"][status]}
+            grades = []
+            for r in result["full"]:
+                if r["name"] in complete:
+                    sub = root / f"full_{r['name']}"
+                    grading = r["grading"]
+                    grades.extend([
+                        (sub / "grading.json",
+                         (grade_mod.dumps_strict(grading, indent=2) + "\n").encode("utf-8")),
+                        (sub / "grading.md", grade_mod.render_markdown(grading).encode("utf-8")),
+                    ])
+            if grades:
+                code = artifacts_mod.publish("grade", grades, namespace_hint="use a new --root")
+                if code:
+                    return code
+            if args.out:
+                args.out.write_text(text, encoding="utf-8")
+                if md is not None:
+                    args.out_md.write_text(md, encoding="utf-8")
+            else:
+                print(text)
+        except (OSError, ValueError) as exc:
+            print(f"report: {exc}", file=sys.stderr)
+            return 1
         return 0
 
     names = args.candidate or (list(CANDIDATES) if args.command == "fast" else [])
     if not names:
         parser.error(f"{args.command} needs --candidate")
+    if args.jobs < 1:
+        parser.error("--jobs must be positive")
     plan = {"fast": plan_fast, "noise": plan_noise, "full": plan_full}[args.command]
-    planned = [item for name in names for item in plan(root, name)]
-    commit(planned)
-    requests = [p for p, _ in planned if p.name.endswith(".request.json")]
-    return submit(requests, args.jobs)
+    planned = dict(item for name in names for item in plan(root, name))
+    try:
+        build_mod.commit_inputs(list(planned.items()))
+    except (OSError, build_mod.BuildError) as exc:
+        print(f"{args.command}: {exc}", file=sys.stderr)
+        return 1
+    return submit(planned, args.jobs)
 
 
 if __name__ == "__main__":

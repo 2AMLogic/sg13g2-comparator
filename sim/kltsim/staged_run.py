@@ -128,20 +128,31 @@ def submit(request: Path, out_dir: Path, tag: str, args, extra: dict) -> int:
 
 
 def submit_part(request: Path, out_dir: Path, tag: str, args, extra: dict, *,
-                retries: int = CAPACITY_RETRIES, wait_s: int = CAPACITY_RETRY_WAIT_S) -> int:
-    """Submit one part and wait for its envelope, retrying ONLY a fleet
-    capacity refusal (up to ``retries`` times, ``wait_s`` apart)."""
+                retries: int = CAPACITY_RETRIES, wait_s: int = CAPACITY_RETRY_WAIT_S,
+                read_existing=None) -> int:
+    """Submit one part, retrying only fleet capacity refusals.
+
+    With a ``read_existing(envelope, invocation)`` validator, an existing
+    pair is checked and reused under the same lock that protects submission.
+    The validator must raise for a missing or invalid member.
+    """
+    live = pair(out_dir, tag)
     for attempt in range(retries + 1):
         with claim_part(request):
+            if read_existing is not None and any(os.path.lexists(p) for p in live):
+                read_existing(*live)
+                print(f"{tag}: verified existing evidence, skipped", flush=True)
+                return 0
             code = submit(request, out_dir, tag, args, extra)
-        if code == 0:
-            return 0
-        if attempt < retries and refused_for_capacity(out_dir, tag):
-            print(f"{tag}: fleet at capacity; retry {attempt + 1}/{retries} in {wait_s}s",
-                  flush=True)
-            time.sleep(wait_s)
-            continue
-        return code
+            if code == 0:
+                if read_existing is not None:
+                    read_existing(*live)
+                return 0
+            if attempt == retries or not refused_for_capacity(out_dir, tag):
+                return code
+        print(f"{tag}: fleet at capacity; retry {attempt + 1}/{retries} in {wait_s}s",
+              flush=True)
+        time.sleep(wait_s)
     return 1
 
 

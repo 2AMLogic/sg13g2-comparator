@@ -134,7 +134,9 @@ A finite screen does not prove that no DR-0001 sizing meets both Targets. This r
 
 The archived `w10` rows were measured with klt 0.9.3.dev2575 and ngspice 47; this campaign with klt 0.10.13.dev46+gddcbf117d7a3 and ngspice 47.
 
-Batch cost of this campaign: 3069 fleet units requested across the built requests (a unit is one grid point, or one Monte Carlo trial of a grid point; a refused submission was re-submitted with the same units and is not counted again). Every attempt, admitted or refused, is in the stored `attempts.jsonl` of each directory.
+The 26 stored requests account for **6,012 planned fleet units**: 14 fast requests × 18 points plus 12 noise requests × 6 points × 80 trials. Rails swept together contribute one voltage setting per step. Each request counts once, regardless of retries. The stored `attempts.jsonl` records admitted and refused attempts.
+
+The archived `report.json` predates this correction. Its `units_submitted` field counts rail names where it should count voltage settings. Use the corrected total above.
 
 ## Stored evidence
 

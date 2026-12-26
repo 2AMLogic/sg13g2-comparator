@@ -2,10 +2,19 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
+import os
+import shutil
+import subprocess
 import sys
+import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from threading import Event
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
@@ -13,7 +22,13 @@ import run_row2_search as rs  # noqa: E402
 
 from kltsim import build as build_mod  # noqa: E402
 from kltsim import grade as grade_mod  # noqa: E402
+from kltsim import cli  # noqa: E402
 from kltsim import sizesweep as sw  # noqa: E402
+from kltsim.tests.test_grade import (  # noqa: E402
+    kickback_envelope, noise_envelope, offset_envelope, regeneration_envelope,
+)
+from kltsim.tests.test_kickback_decision import corner as qualified_corner  # noqa: E402
+from kltsim.tests.test_loadwidth import _tn_screen_envelope  # noqa: E402
 
 ROOT = Path("/nonexistent-row2-search")
 
@@ -51,6 +66,267 @@ class PlanTests(unittest.TestCase):
         init = json.loads(files["kickback-init.request.json"])
         self.assertEqual(init["netlist"], "kickback-init.body.spice")
         self.assertIn("Sinit_", files["kickback-init.body.spice"].decode())
+
+
+def save_pair(directory: Path, tag: str, env: dict) -> None:
+    request = directory / f"{tag}.request.json"
+    envelope, invocation = rs.staged_run.pair(directory, tag)
+    raw = (json.dumps(env) + "\n").encode()
+    envelope.write_bytes(raw)
+    invocation.write_text(json.dumps({
+        "tag": tag,
+        "exit_code": 0,
+        "request_sha256": build_mod.sha256_file(request),
+        "envelope_sha256": build_mod.sha256_bytes(raw),
+    }), encoding="utf-8")
+
+
+def body_for(request: Path) -> str:
+    body_name = json.loads(request.read_bytes())["netlist"]
+    return (request.parent / body_name).read_text(encoding="utf-8")
+
+
+class StagedTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.out = self.root / "report.json"
+        self.md = self.root / "report.md"
+        self.scr = self.root / "scr_p9"
+        self.full = self.root / "full_p9"
+
+    def run_report(self, expected_code=0):
+        with contextlib.redirect_stderr(io.StringIO()) as stderr:
+            code = rs.main(["report", "--root", str(self.root), "--out", str(self.out),
+                            "--out-md", str(self.md)])
+        self.assertEqual(code, expected_code, stderr.getvalue())
+        return json.loads(self.out.read_bytes())
+
+    def stage_fast(self, candidate="p9"):
+        plan = rs.plan_fast(self.root, candidate)
+        build_mod.commit_inputs(plan)
+        sub = plan[0][0].parent
+        for tag, fixture in (("kickback", kickback_envelope), ("regeneration", regeneration_envelope)):
+            request = sub / f"{tag}.request.json"
+            env = fixture(body_for(request))
+            env["corners"] = [c for c in env["corners"]
+                              if grade_mod._corner_key(c) in sw.EXPECTED_POINTS]
+            env["corner_count"] = len(env["corners"])
+            save_pair(sub, tag, env)
+        return sub
+
+    def stage_full_standard(self, standard_charge):
+        plan = rs.plan_full(self.root, "p9")
+        build_mod.commit_inputs(plan)
+        fixtures = {
+            "kickback": lambda body: kickback_envelope(body, q=lambda *_: standard_charge),
+            "regeneration": regeneration_envelope,
+            "offset_mc": offset_envelope,
+            "transient_noise": noise_envelope,
+        }
+        # Construct one fixture per bench, then slice each simulation request
+        # into its actual process section.
+        for bench, fixture in fixtures.items():
+            body = (self.full / f"{bench}.body.spice").read_text(encoding="utf-8")
+            env = fixture(body)
+            for path in sorted(self.full.glob(f"{bench}*.request.json")):
+                if path.name.startswith("kickback-init"):
+                    continue
+                tag = path.name.removesuffix(".request.json")
+                processes = set(json.loads(path.read_bytes())["corners"]["process"])
+                corners = [c for c in env["corners"] if c["process"] in processes]
+                part = dict(env, corners=corners, corner_count=len(corners))
+                if "." in tag:
+                    part["measurements"] = [
+                        dict(m, monte_carlo={"by_corner": [
+                            c for c in m["monte_carlo"]["by_corner"]
+                            if c["corner_id"].split("/")[0] in processes]})
+                        for m in env["measurements"]]
+                save_pair(self.full, tag, part)
+
+    def stage_qualified(self, charge=20, limit=45):
+        body = body_for(self.full / "kickback-init.request.json")
+        env = {"provenance": {"input": {"content_hash": "sha256:" + build_mod.sha256_bytes(body.encode())}},
+               "corners": [qualified_corner(key, {"qkick_p_fc": charge, "qkick_fc": charge})
+                           for key in rs.kd.expected_keys()[:limit]]}
+        save_pair(self.full, rs.INIT_TAG, env)
+
+    def test_full_report_keeps_missing_qualified_corners_in_denominator(self):
+        self.stage_full_standard(20)
+        self.stage_qualified(limit=1)
+        result = self.run_report()
+        self.assertEqual(result["outcome"]["incomplete"][0]["qualified_row4a"],
+                         "INCOMPLETE (1/45 qualified)")
+        self.assertFalse(result["outcome"]["meets"])
+        self.assertFalse((self.full / "grading.json").exists())
+        self.assertIn("| `p9` | input pair 9 um | 45-point grade: INCOMPLETE |",
+                      self.md.read_text(encoding="utf-8"))
+
+    def test_qualified_miss_is_a_final_failure_with_standard_rows_passing(self):
+        self.stage_full_standard(20)
+        self.stage_qualified(charge=26)
+        result = self.run_report()
+        self.assertEqual(result["outcome"]["fails"][0]["failing_rows"], ["4a"])
+        self.assertTrue((self.full / "grading.json").is_file())
+        self.assertIn("| `p9` | input pair 9 um | 45-point grade: fails Rows 4a |",
+                      self.md.read_text(encoding="utf-8"))
+
+    def test_resuming_publishes_grade_once_and_conflict_preserves_previous_summary(self):
+        self.stage_full_standard(30)
+        draft = self.run_report()
+        self.assertEqual(draft["outcome"]["incomplete"][0]["qualified_row4a"], "not run")
+        self.assertFalse((self.full / "grading.md").exists())
+        self.stage_qualified()
+        final = self.run_report()
+        self.assertEqual(final["outcome"]["meets"][0]["name"], "p9")
+        grade_path = self.full / "grading.json"
+        saved_grade = json.loads(grade_path.read_bytes())
+        self.assertEqual(saved_grade, final["full"][0]["grading"])
+        self.assertEqual(next(row["target_verdict"] for row in saved_grade["rows"] if row["id"] == "4a"),
+                         grade_mod.FAIL)
+        self.assertIn("| `p9` | input pair 9 um | 45-point grade: meets every gated Target |",
+                      self.md.read_text(encoding="utf-8"))
+        self.assertEqual(self.run_report(), final)
+        before = self.out.read_bytes(), self.md.read_bytes()
+        grade_path.write_text("older conflicting grade", encoding="utf-8")
+        self.run_report(expected_code=1)
+        self.assertEqual((self.out.read_bytes(), self.md.read_bytes()), before)
+        self.assertEqual(grade_path.read_text(encoding="utf-8"), "older conflicting grade")
+
+    def test_report_rejects_wrong_geometry_bias_and_unbound_initialization(self):
+        other = self.stage_fast("p10_ib9")
+        shutil.copytree(other, self.scr)
+        self.full.mkdir()
+        (self.full / "kickback-init.envelope.json").write_text(json.dumps({
+            "corners": [qualified_corner(key) for key in rs.kd.expected_keys()],
+        }), encoding="utf-8")
+        result = self.run_report()
+        screen = next(r for r in result["screen"] if r["name"] == "p9")
+        self.assertFalse(screen["metrics"]["qkick_worst"]["available"])
+        self.assertIn("staged inputs differ from candidate plan", str(screen["benches"]))
+        self.assertNotIn("p9", result["selection"]["inside_fast_gates"])
+        self.assertEqual(result["outcome"]["incomplete"][0]["qualified_row4a"],
+                         "INCOMPLETE (0/45 qualified)")
+        self.assertIn("staged inputs differ from candidate plan",
+                      str(result["full"][0]["qualified_kickback"]["notes"]))
+
+    def test_report_checks_request_envelope_and_invocation_after_matching_the_body(self):
+        self.stage_fast()
+        request = self.scr / "kickback.request.json"
+        path = self.scr / "kickback.invocation.json"
+        env_path = self.scr / "kickback.envelope.json"
+        orig_request, orig_inv = request.read_bytes(), path.read_bytes()
+        with self.subTest("wrong request"):
+            request.write_bytes(orig_request + b" ")
+            self.assertIn("staged inputs differ", str(self.run_report()["screen"][0]["benches"]))
+            request.write_bytes(orig_request)
+        with self.subTest("wrong body digest despite valid invocation hashes"):
+            env = json.loads(env_path.read_bytes())
+            env["provenance"]["input"]["content_hash"] = "sha256:" + "0" * 64
+            save_pair(self.scr, "kickback", env)
+            self.assertIn("simulated netlist differs", str(self.run_report()["screen"][0]["benches"]))
+        with self.subTest("wrong envelope digest"):
+            env["provenance"]["input"]["content_hash"] = (
+                "sha256:" + build_mod.sha256_bytes(body_for(request).encode()))
+            env["status"] = "fail"
+            save_pair(self.scr, "kickback", env)
+            path.write_bytes(orig_inv)
+            self.assertIn("envelope_sha256 mismatch", str(self.run_report()["screen"][0]["benches"]))
+
+    def test_row2_screen_renders_complete_and_partial_coverage_with_optional_pairing(self):
+        plan = rs.plan_noise(self.root, "p9")
+        build_mod.commit_inputs(plan)
+        for tag in rs.NOISE_TAGS:
+            request = self.scr / f"{tag}.request.json"
+            env = _tn_screen_envelope(body_for(request), tag.split(".", 1)[1])
+            save_pair(self.scr, tag, env)
+        result = self.run_report()
+        stat = result["screen"][0]["row2_screen"]
+        self.assertEqual(stat["points_valid"], 18)
+        self.assertIsNone(result["screen"][0]["row2_paired_vs_w10"])
+        self.assertIn("- `p9`:", self.md.read_text(encoding="utf-8"))
+        self.assertIn("18-point mean", self.md.read_text(encoding="utf-8"))
+        self.assertNotIn("no Row 2 screen part ran", self.md.read_text(encoding="utf-8"))
+
+        tag = "transient_noise.mos_tt"
+        request = self.scr / f"{tag}.request.json"
+        env = _tn_screen_envelope(body_for(request), "mos_tt", drop={("tt", 1.08, -40)})
+        save_pair(self.scr, tag, env)
+        reference = result["reference"]
+        reference["row2_per_point"] = [
+            {"point": grade_mod.key_label(key), "sigma": 0.92} for key in sw.EXPECTED_POINTS]
+        with mock.patch.object(rs, "reference", return_value=reference):
+            result = self.run_report()
+        self.assertEqual(result["screen"][0]["row2_screen"]["points_valid"], 17)
+        self.assertIn("| `p9` | 17/18 |", self.md.read_text(encoding="utf-8"))
+        self.assertIn("`p9`: 17 of 18 points valid", self.md.read_text(encoding="utf-8"))
+
+    def test_plan_cost_counts_synchronized_supply_voltage_steps_once(self):
+        plan = dict(rs.plan_fast(self.root, "p9") + rs.plan_noise(self.root, "p9"))
+        build_mod.commit_inputs(list(plan.items()))
+        costs = {path.name: rs.request_units(json.loads(data)) for path, data in plan.items()
+                 if path.name.endswith(".request.json")}
+        self.assertEqual(costs["kickback.request.json"], 18)
+        self.assertEqual(costs["regeneration.request.json"], 18)
+        self.assertEqual(costs["transient_noise.mos_tt.request.json"], 480)
+        self.assertEqual(self.run_report()["units_submitted"], 1476)
+
+    def test_submission_retries_capacity_and_always_supplies_the_batch_wait(self):
+        plan = {path: data for path, data in rs.plan_fast(self.root, "p9")
+                if path.name.startswith("kickback.")}
+        build_mod.commit_inputs(list(plan.items()))
+        request = self.scr / "kickback.request.json"
+        raw = json.dumps(kickback_envelope(body_for(request)))
+        runs = []
+
+        def run(cmd, **_kw):
+            if cmd[1] == "--version":
+                return subprocess.CompletedProcess(cmd, 0, "klt stub\n", "")
+            runs.append(cmd)
+            if len(runs) == 1:
+                return subprocess.CompletedProcess(cmd, 1, "", "batch_no_capacity")
+            return subprocess.CompletedProcess(cmd, 0, raw, "")
+
+        with mock.patch.dict("os.environ"), mock.patch.object(cli.subprocess, "run", side_effect=run), \
+                mock.patch.object(rs.staged_run.time, "sleep"):
+            os.environ.pop("KLT_SIM_BACKEND", None)
+            self.assertEqual(rs.submit(plan, 1), 0)
+            self.assertEqual(rs.submit(plan, 1), 0)
+            (_env, inv) = rs.staged_run.pair(self.scr, "kickback")
+            inv.unlink()
+            self.assertEqual(rs.submit(plan, 1), 1)
+        self.assertEqual(len(runs), 2)
+        for cmd in runs:
+            self.assertEqual(cmd[-4:], ["--backend", "batch", "--wait-for-capacity", "600"])
+
+    def test_overlapping_submissions_launch_only_once(self):
+        plan = {path: data for path, data in rs.plan_fast(self.root, "p9")
+                if path.name.startswith("kickback.")}
+        build_mod.commit_inputs(list(plan.items()))
+        raw = json.dumps(kickback_envelope(body_for(self.scr / "kickback.request.json")))
+        running, finish = Event(), Event()
+        launches = []
+
+        def run(cmd, **_kw):
+            if cmd[1] == "--version":
+                return subprocess.CompletedProcess(cmd, 0, "klt stub\n", "")
+            launches.append(cmd)
+            running.set()
+            if not finish.wait(10):
+                raise TimeoutError("mock fleet was not released")
+            return subprocess.CompletedProcess(cmd, 0, raw, "")
+
+        with mock.patch.object(cli.subprocess, "run", side_effect=run), ThreadPoolExecutor(1) as pool:
+            first = pool.submit(rs.submit, plan, 1)
+            try:
+                self.assertTrue(running.wait(10))
+                self.assertEqual(rs.submit(plan, 1), 1)
+            finally:
+                finish.set()
+            self.assertEqual(first.result(timeout=10), 0)
+            self.assertEqual(rs.submit(plan, 1), 0)
+        self.assertEqual(len(launches), 1)
 
 
 if __name__ == "__main__":

@@ -595,13 +595,14 @@ def _load(path: Path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def summarise(corners: list[dict], row: str) -> dict:
+def summarise(corners: list[dict], row: str, *, points_expected: int | None = None) -> dict:
     spec = ROWS[row]
     qualified = [c for c in corners if c["rows"][row]["qualified"]]
     graded = [(c["rows"][row]["value"], c["point"]) for c in qualified]
     invalid = [{"point": c["point"], "failed": c["rows"][row]["failed"]}
                for c in corners if not c["rows"][row]["qualified"]]
-    n, total = len(qualified), len(corners)
+    n = len(qualified)
+    total = len(corners) if points_expected is None else points_expected
     if n != total:
         verdict = f"INCOMPLETE ({n}/{total} qualified)"
     elif not graded:
