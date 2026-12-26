@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import fcntl
 import io
 import json
 import os
@@ -123,6 +124,13 @@ def body_for(request: Path) -> str:
     return (request.parent / body_name).read_text(encoding="utf-8")
 
 
+def fast_envelope(request: Path, fixture) -> dict:
+    env = fixture(body_for(request))
+    env["corners"] = [c for c in env["corners"] if grade_mod._corner_key(c) in sw.EXPECTED_POINTS]
+    env["corner_count"] = len(env["corners"])
+    return env
+
+
 class StagedTests(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
@@ -161,11 +169,7 @@ class StagedTests(unittest.TestCase):
         sub = plan[0][0].parent
         for tag, fixture in (("kickback", kickback_envelope), ("regeneration", regeneration_envelope)):
             request = sub / f"{tag}.request.json"
-            env = fixture(body_for(request))
-            env["corners"] = [c for c in env["corners"]
-                              if grade_mod._corner_key(c) in sw.EXPECTED_POINTS]
-            env["corner_count"] = len(env["corners"])
-            save_pair(sub, tag, env)
+            save_pair(sub, tag, fast_envelope(request, fixture))
         return sub
 
     def stage_full_standard(self, standard_charge):
@@ -238,26 +242,45 @@ class StagedTests(unittest.TestCase):
         self.assertEqual(self.run_report()["outcome"]["meets"][0]["name"], "p9")
 
     def test_report_destination_errors_precede_publication(self):
+        self.stage_fast()
         self.stage_full_standard(20)
         self.run_report()
         previous = self.out.read_bytes(), self.md.read_bytes()
         self.stage_qualified()
+        bench_files = [
+            self.scr / "kickback.request.json", self.scr / "kickback.body.spice",
+            self.full / "kickback-init.envelope.json", self.full / "kickback-init.invocation.json",
+            self.scr / "attempts.jsonl", self.full / "artifacts" / "regeneration" / "ngspice.log",
+        ]
+        bench_files[-2].write_bytes(b"attempt\n")
+        bench_files[-1].parent.mkdir(parents=True)
+        bench_files[-1].write_bytes(b"log\n")
+        alias = self.root / "alias"
+        alias.symlink_to(self.scr, target_is_directory=True)
+        bench_files.append(alias / "regeneration.request.json")
+        linked = self.root / "linked.json"
+        os.link(bench_files[0], linked)
+        bench_files.append(linked)
+        original = {p: p.read_bytes() for p in bench_files}
+        destinations = [(p, self.md) for p in bench_files] + [(self.out, p) for p in bench_files]
         for out, md in ((self.out, self.root / "missing" / "summary.md"),
                         (self.out, self.root / "." / "report.json"),
                         (self.full / "grading.json", self.md),
-                        (self.out, self.full / "grading.md")):
+                        (self.out, self.full / "grading.md"), *destinations):
             with self.subTest(out=out, md=md), contextlib.redirect_stderr(io.StringIO()):
                 self.assertEqual(rs.main(["report", "--root", str(self.root),
                                           "--out", str(out), "--out-md", str(md)]), 1)
                 self.assertEqual((self.out.read_bytes(), self.md.read_bytes()), previous)
+                self.assertEqual({p: p.read_bytes() for p in bench_files}, original)
                 self.assertFalse((self.full / "grading.json").exists())
                 self.assertFalse((self.full / "grading.md").exists())
         self.assertEqual(self.run_report()["outcome"]["meets"][0]["name"], "p9")
 
     def test_second_replace_failure_restores_previous_report(self):
+        self.stage_full_standard(20)
         self.run_report()
         previous = self.out.read_bytes(), self.md.read_bytes()
-        self.stage_fast()
+        self.stage_qualified()
         replace = os.replace
 
         def replace_except_summary(src, dst):
@@ -268,6 +291,78 @@ class StagedTests(unittest.TestCase):
         with mock.patch.object(os, "replace", side_effect=replace_except_summary):
             self.run_report(expected_code=1)
         self.assertEqual((self.out.read_bytes(), self.md.read_bytes()), previous)
+        self.assertFalse((self.full / "grading.json").exists())
+        self.assertFalse((self.full / "grading.md").exists())
+        self.assertEqual(self.run_report()["outcome"]["meets"][0]["name"], "p9")
+
+    def test_grade_failure_rolls_back_only_new_files(self):
+        self.stage_full_standard(20)
+        self.run_report()
+        previous = self.out.read_bytes(), self.md.read_bytes()
+        self.stage_qualified()
+        grade = self.full / "grading.json"
+        summary = self.full / "grading.md"
+        link = os.link
+
+        def fail_second_grade(src, dst):
+            if dst == summary:
+                raise OSError("cannot publish grade")
+            link(src, dst)
+
+        with mock.patch.object(os, "link", side_effect=fail_second_grade):
+            self.run_report(expected_code=1)
+            self.assertFalse(grade.exists())
+            self.assertFalse(summary.exists())
+            self.assertEqual((self.out.read_bytes(), self.md.read_bytes()), previous)
+            grading = rs.report(self.root)["full"][0]["grading"]
+            grade.write_text(grade_mod.dumps_strict(grading, indent=2) + "\n")
+            existing = grade.read_bytes()
+            self.run_report(expected_code=1)
+            self.assertEqual(grade.read_bytes(), existing)
+            self.assertEqual((self.out.read_bytes(), self.md.read_bytes()), previous)
+        self.assertEqual(self.run_report()["outcome"]["meets"][0]["name"], "p9")
+
+    def test_overlapping_reports_serialize_read_and_publication(self):
+        self.stage_full_standard(20)
+        args = ["report", "--root", str(self.root), "--out", str(self.out), "--out-md", str(self.md)]
+        installed, resume = Event(), Event()
+        read, replace = rs.report, os.replace
+
+        def assert_locked():
+            fd = os.open(self.root, os.O_RDONLY)
+            try:
+                with self.assertRaises(BlockingIOError):
+                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            finally:
+                os.close(fd)
+
+        def checked_read(root):
+            assert_locked()
+            return read(root)
+
+        def pause_after_json(src, dst):
+            replace(src, dst)
+            if dst == self.out and not installed.is_set():
+                installed.set()
+                self.assertTrue(resume.wait(10))
+
+        with mock.patch.object(rs, "report", side_effect=checked_read), \
+                mock.patch.object(os, "replace", side_effect=pause_after_json), \
+                ThreadPoolExecutor(2) as pool:
+            first = pool.submit(rs.main, args)
+            try:
+                self.assertTrue(installed.wait(10))
+                assert_locked()
+                self.stage_qualified()
+                second = pool.submit(rs.main, args)
+            finally:
+                resume.set()
+            self.assertEqual(first.result(timeout=10), 0)
+            self.assertEqual(second.result(timeout=10), 0)
+        final = json.loads(self.out.read_bytes())
+        self.assertEqual(final["outcome"]["meets"][0]["name"], "p9")
+        self.assertEqual(self.md.read_text(), rs.render_markdown(final))
+        self.assertEqual(json.loads((self.full / "grading.json").read_bytes()), final["full"][0]["grading"])
 
     def test_full_report_keeps_missing_qualified_corners_in_denominator(self):
         self.stage_full_standard(20)
@@ -373,6 +468,88 @@ class StagedTests(unittest.TestCase):
         self.assertIn("outside requested grid", str(result["screen"][0]["row2_problems"]))
         self.assertIsNone(result["selection"]["best"])
 
+    def test_offset_part_cannot_supply_missing_sections_or_plain_mos(self):
+        self.stage_full_standard(20)
+        self.stage_qualified()
+        tag = "offset_mc.mos_tt_mismatch"
+        for path in self.full.glob("offset_mc.*.envelope.json"):
+            if path.name == f"{tag}.envelope.json":
+                continue
+            path.unlink()
+            path.with_name(path.name.replace(".envelope.", ".invocation.")).unlink()
+        result = self.run_report()
+        self.assertIn("row 1: 9/45 points valid", result["outcome"]["incomplete"][0]["problems"])
+        self.assertFalse((self.full / "grading.json").exists())
+
+        env = offset_envelope(body_for(self.full / f"{tag}.request.json"))
+        save_pair(self.full, tag, env)
+        result = self.run_report()
+        self.assertIn("outside requested grid", str(result["full"][0]["problems"]))
+        self.assertFalse(result["outcome"]["meets"])
+        self.assertFalse((self.full / "grading.json").exists())
+
+        self.stage_full_standard(20)
+        for path in self.full.glob("offset_mc.*.envelope.json"):
+            part = json.loads(path.read_bytes())
+            for corner in part["corners"]:
+                corner["process"] = corner["process"].removesuffix("_mismatch")
+            save_pair(self.full, path.name.removesuffix(".envelope.json"), part)
+        result = self.run_report()
+        self.assertEqual(len(result["full"][0]["problems"]), 5)
+        self.assertFalse(result["outcome"]["meets"])
+        self.assertFalse((self.full / "grading.md").exists())
+
+    def test_offset_summaries_cannot_move_between_parts(self):
+        self.stage_full_standard(20)
+        self.stage_qualified()
+        tag = "offset_mc.mos_tt_mismatch"
+        env = json.loads((self.full / f"{tag}.envelope.json").read_bytes())
+        summaries = env["measurements"][0]["monte_carlo"]["by_corner"]
+        summaries.append(dict(summaries[0], corner_id="mos_ff_mismatch/1.080V/-40C"))
+        save_pair(self.full, tag, env)
+        result = self.run_report()
+        self.assertIn("summary outside returned grid", str(result["full"][0]["problems"]))
+        self.assertFalse((self.full / "grading.json").exists())
+
+        summaries.pop()
+        for corner in env["corners"]:
+            corner["corner_id"] = corner["corner_id"].replace("mos_tt", "mos_ff")
+        for entry in summaries:
+            entry["corner_id"] = entry["corner_id"].replace("mos_tt", "mos_ff")
+        save_pair(self.full, tag, env)
+        result = self.run_report()
+        self.assertIn("does not identify", str(result["full"][0]["problems"]))
+        self.assertFalse((self.full / "grading.json").exists())
+
+    def test_fast_rails_must_be_present_and_swept_together(self):
+        self.stage_fast()
+        path = self.scr / "regeneration.envelope.json"
+        original = path.read_bytes()
+        for vsupa in (None, 1.32):
+            with self.subTest(vsupa=vsupa):
+                env = json.loads(original)
+                rails = env["corners"][0]["supply_v"]
+                if vsupa is None:
+                    del rails["vsupa"]
+                else:
+                    self.assertEqual(rails["vsup"], 1.08)
+                    rails["vsupa"] = vsupa
+                save_pair(self.scr, "regeneration", env)
+                result = self.run_report()
+                self.assertFalse(result["screen"][0]["metrics"]["td50_worst"]["available"])
+                self.assertNotIn("p9", result["selection"]["inside_fast_gates"])
+
+    def test_initialization_rejects_extra_temperature_even_with_all_expected_points(self):
+        self.stage_full_standard(20)
+        self.stage_qualified()
+        env = json.loads((self.full / "kickback-init.envelope.json").read_bytes())
+        env["corners"].append(qualified_corner(("tt", 1.08, 25)))
+        save_pair(self.full, rs.INIT_TAG, env)
+        result = self.run_report()
+        self.assertIn("outside requested grid", str(result["full"][0]["qualified_kickback"]["notes"]))
+        self.assertFalse(result["outcome"]["meets"])
+        self.assertFalse((self.full / "grading.json").exists())
+
     def test_noise_summaries_must_belong_to_samples_in_the_same_part(self):
         build_mod.commit_inputs(rs.plan_noise(self.root, "p9"))
         tag = "transient_noise.mos_tt"
@@ -440,7 +617,7 @@ class StagedTests(unittest.TestCase):
                 if path.name.startswith("kickback.")}
         build_mod.commit_inputs(list(plan.items()))
         request = self.scr / "kickback.request.json"
-        raw = json.dumps(kickback_envelope(body_for(request)))
+        raw = json.dumps(fast_envelope(request, kickback_envelope))
         runs = []
 
         def run(cmd, **_kw):
@@ -467,7 +644,7 @@ class StagedTests(unittest.TestCase):
         plan = {path: data for path, data in rs.plan_fast(self.root, "p9")
                 if path.name.startswith("kickback.")}
         build_mod.commit_inputs(list(plan.items()))
-        raw = json.dumps(kickback_envelope(body_for(self.scr / "kickback.request.json")))
+        raw = json.dumps(fast_envelope(self.scr / "kickback.request.json", kickback_envelope))
         running, finish = Event(), Event()
         launches = []
 

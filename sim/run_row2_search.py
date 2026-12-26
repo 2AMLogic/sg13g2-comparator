@@ -19,7 +19,8 @@ evidence: everything is staged under the git-ignored ``--root`` and stored with
            ``--out``, the campaign summary ``--out-md``. The summary tabulates
            every screened candidate beside ``w10`` as archived in issue #498,
            grades any 45-point finalist with the standard grader, and states
-           what was searched and what was not.
+           what was searched and what was not. Report destinations must be
+           outside the staged scr_* and full_* directories.
 
 ``fast``, ``noise`` and ``full`` build (append-only) and submit to the batch
 fleet with the capacity wait. Rerunning a command reuses a verified
@@ -131,11 +132,17 @@ def plan_full(root: Path, name: str) -> list[tuple[Path, bytes]]:
     return out
 
 
-def check_noise_grid(tag: str, grid: dict, env: dict) -> None:
-    """Reject foreign samples before pooling. Missing points stay missing in the grader."""
+def check_returned_grid(tag: str, request: dict, env: dict) -> None:
+    """Check each part before the grader normalizes sections and pools samples.
+
+    A partial response is valid input. The grader accounts for missing points
+    against the full grid.
+    """
+    grid = request["corners"]
     rails = grid["supply_v"]
+    monte_carlo = bool(request.get("monte_carlo"))
     settings = list(product(grid["process"], zip(*rails.values(), strict=True), grid["temperature_c"]))
-    bases = set()
+    bases = {}
     for corner in env["corners"]:
         supplies = corner.get("supply_v")
         if not isinstance(supplies, dict) or supplies.keys() != rails.keys():
@@ -144,17 +151,24 @@ def check_noise_grid(tag: str, grid: dict, env: dict) -> None:
                  corner.get("temperature_c"))
         if point not in settings:
             raise ValueError(f"{tag}: corner outside requested grid: {point}")
-        bases.add(populations.base_corner_id(corner))
+        if (corner.get("monte_carlo") is not None) != monte_carlo:
+            raise ValueError(f"{tag}: unexpected Monte Carlo sample type at {point}")
+        if monte_carlo:
+            base = populations.base_corner_id(corner)
+            if base.partition("/")[0] != point[0] or bases.setdefault(base, point) != point:
+                raise ValueError(f"{tag}: population {base!r} does not identify {point}")
     # The grader pools population summaries by base ID as well as samples by
     # PVT. A different part must never supply a missing summary for this one.
-    measurements = env.get("measurements") or []
+    measurements = env.get("measurements", [])
     if not isinstance(measurements, list):
         raise ValueError(f"{tag}: malformed measurement summaries")
     for measurement in measurements:
-        mc = measurement.get("monte_carlo") if isinstance(measurement, dict) else None
-        if not isinstance(mc, dict):
+        if not isinstance(measurement, dict):
+            raise ValueError(f"{tag}: malformed measurement summary")
+        mc = measurement.get("monte_carlo")
+        if mc is None:
             continue
-        summaries = mc.get("by_corner") or []
+        summaries = mc.get("by_corner", []) if isinstance(mc, dict) else None
         if not isinstance(summaries, list):
             raise ValueError(f"{tag}: malformed population summaries")
         for entry in summaries:
@@ -201,8 +215,7 @@ def read_part(request: Path, planned: dict[Path, bytes],
     grade_mod.check_invocation_digests(tag, inv, checked, checked["envelope_sha256"], problems)
     if problems:
         raise ValueError(problems[0])
-    if tag.startswith(f"{TRANSIENT_NOISE.name}."):
-        check_noise_grid(tag, spec["corners"], env)
+    check_returned_grid(tag, spec, env)
     return env, inv, checked
 
 
@@ -913,46 +926,89 @@ def render_markdown(result: dict) -> str:
     return "\n".join(L)
 
 
-def publish_report(root: Path, outputs: list[tuple[Path, bytes]], grades: list[tuple[Path, bytes]]) -> int:
-    """Stage the replaceable reports before publishing any append-only grade."""
-    reserved = {(root / f"full_{name}" / filename).resolve()
-                for name in CANDIDATES for filename in ("grading.json", "grading.md")}
+def check_report_paths(root: Path, paths: list[Path]) -> None:
+    """Reserve whole bench directories, including files a later run may create."""
+    reserved = {(root / f"{stage}_{name}").resolve()
+                for stage in ("scr", "full") for name in CANDIDATES}
+    reserved.add(W10_REF_DIR.resolve())
     destinations = set()
-    for path, _ in outputs:
+    for path in paths:
         if path.is_symlink() or (path.exists() and not path.is_file()):
             raise ValueError(f"{path}: expected a regular report file")
+        if path.exists() and path.stat().st_nlink > 1:
+            raise ValueError(f"{path}: report file has a hard link")
         resolved = path.resolve()
-        if resolved in reserved or resolved in destinations:
-            raise ValueError(f"{path}: overlapping report or grading destination")
+        if reserved.intersection(resolved.parents) or resolved in destinations:
+            raise ValueError(f"{path}: overlapping report or staged evidence destination")
         destinations.add(resolved)
 
+
+def publish_report(outputs: list[tuple[Path, bytes]], grades: list[tuple[Path, bytes]]) -> None:
+    """Stage every file, then install the set with rollback under the campaign lock."""
+    existing, new_grades = [], []
+    for path, data in grades:
+        (existing if os.path.lexists(path) else new_grades).append((path, data))
+    problems = artifacts_mod.check(existing)
+    if problems:
+        raise ValueError(f"grade: {problems[0]} (use a new --root)")
+
     with ExitStack() as stack:
-        staged = []
-        for path, data in outputs:
+        def stage(path: Path, data: bytes) -> Path:
             directory = Path(stack.enter_context(tempfile.TemporaryDirectory(dir=path.parent)))
             fresh = directory / "new"
             fresh.write_bytes(data)
-            previous = directory / "previous"
-            if path.exists():
-                os.link(path, previous)
-            staged.append((path, fresh, previous))
-        if grades:
-            code = artifacts_mod.publish("grade", grades, namespace_hint="use a new --root")
-            if code:
-                return code
-        installed = []
-        try:
-            for path, fresh, previous in staged:
+            return fresh
+
+        reports = [(path, stage(path, data)) for path, data in outputs]
+        additions = [(path, stage(path, data)) for path, data in new_grades]
+        with ExitStack() as rollback:
+            for path, fresh in reports:
+                previous = fresh.with_name("previous")
+                if path.exists():
+                    os.link(path, previous)
                 os.replace(fresh, path)
-                installed.append((path, previous))
-        except OSError:
-            for path, previous in reversed(installed):
                 if previous.exists():
-                    os.replace(previous, path)
+                    rollback.callback(os.replace, previous, path)
                 else:
-                    path.unlink()
-            raise
-    return 0
+                    rollback.callback(path.unlink)
+            # A hard link installs the complete grade only if its name is free.
+            for path, fresh in additions:
+                os.link(fresh, path)
+                rollback.callback(path.unlink)
+            rollback.pop_all()
+
+
+def write_report(root: Path, out: Path | None, out_md: Path | None) -> None:
+    """Serialize the read and all writes on the directory, even through path aliases."""
+    import fcntl
+
+    lock = os.open(root, os.O_RDONLY | os.O_DIRECTORY)
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        check_report_paths(root, [path for path in (out, out_md) if path is not None])
+        result = report(root)
+        text = grade_mod.dumps_strict(result, indent=2) + "\n"
+        outputs = []
+        if out:
+            outputs.append((out, text.encode("utf-8")))
+            if out_md:
+                outputs.append((out_md, render_markdown(result).encode("utf-8")))
+        complete = {e["name"] for status in ("meets", "fails") for e in result["outcome"][status]}
+        grades = []
+        for r in result["full"]:
+            if r["name"] in complete:
+                sub = root / f"full_{r['name']}"
+                grading = r["grading"]
+                grades.extend([
+                    (sub / "grading.json",
+                     (grade_mod.dumps_strict(grading, indent=2) + "\n").encode("utf-8")),
+                    (sub / "grading.md", grade_mod.render_markdown(grading).encode("utf-8")),
+                ])
+        publish_report(outputs, grades)
+        if not out:
+            print(text)
+    finally:
+        os.close(lock)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -968,29 +1024,9 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "report":
         try:
-            result = report(root)
-            text = grade_mod.dumps_strict(result, indent=2) + "\n"
-            outputs = []
-            if args.out:
-                outputs.append((args.out, text.encode("utf-8")))
-                if args.out_md:
-                    outputs.append((args.out_md, render_markdown(result).encode("utf-8")))
-            complete = {e["name"] for status in ("meets", "fails") for e in result["outcome"][status]}
-            grades = []
-            for r in result["full"]:
-                if r["name"] in complete:
-                    sub = root / f"full_{r['name']}"
-                    grading = r["grading"]
-                    grades.extend([
-                        (sub / "grading.json",
-                         (grade_mod.dumps_strict(grading, indent=2) + "\n").encode("utf-8")),
-                        (sub / "grading.md", grade_mod.render_markdown(grading).encode("utf-8")),
-                    ])
-            code = publish_report(root, outputs, grades)
-            if code:
-                return code
-            if not args.out:
-                print(text)
+            if args.out_md and not args.out:
+                raise ValueError("--out-md requires --out")
+            write_report(root, args.out, args.out_md)
         except (OSError, ValueError) as exc:
             print(f"report: {exc}", file=sys.stderr)
             return 1
