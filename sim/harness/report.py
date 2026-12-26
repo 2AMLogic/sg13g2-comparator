@@ -79,7 +79,7 @@ def point_message(result: PointResult, names) -> str:
     return ""
 
 
-def _strict_point(result: PointResult, names) -> dict:
+def _strict_point(result: PointResult) -> dict:
     """``as_dict`` with any non-finite measurement moved out of the numeric
     field (raw value kept as text under ``invalid_measurements``)."""
     record = result.as_dict()
@@ -794,7 +794,7 @@ def write_record(
                 "context": context,
                 "testbench": tb.provenance(),
                 "checks": tb.checks,
-                "points": [_strict_point(r, tb.measure) for r in results],
+                "points": [_strict_point(r) for r in results],
                 "summary": {
                     name: {
                         "min": _json_num(s.minimum),
