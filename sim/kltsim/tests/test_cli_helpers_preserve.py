@@ -46,7 +46,7 @@ class HelperBase(unittest.TestCase):
         err = io.StringIO()
         with mock.patch.object(cli, "CAMPAIGNS_DIR", self.root), \
                 mock.patch.object(cli.subprocess, "run", self.fake_run), \
-                mock.patch.object(fixture, "check_envelope", lambda b, e: {"ok": True}), \
+                mock.patch.object(fixture, "check_envelope", lambda e: {"ok": True}), \
                 mock.patch.object(fixture, "render_markdown", lambda r: "table\n"), \
                 contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(err):
             code = func(argparse.Namespace(**ns))

@@ -89,18 +89,6 @@ def expected_body() -> str:
                                   geometry_overrides=GEOMETRY)
 
 
-def input_pair(body_text: str) -> dict:
-    """The input pair as the body instantiates it (after the override)."""
-    _, _, embedded = build_mod.extract_dut_block(body_text)
-    pair = {}
-    for line in (embedded or "").splitlines():
-        parts = line.split()
-        if len(parts) > 1 and parts[0] in ("XM1", "XM2") and parts[1] in ("np", "nn"):
-            fields = dict(tok.split("=", 1) for tok in parts if "=" in tok)
-            pair[parts[0]] = {k: fields[k] for k in ("w", "l") if k in fields}
-    return pair
-
-
 def metadata() -> dict:
     binding = build_mod.load_dut_binding()
     params = binding.get("params") or {}
@@ -109,7 +97,7 @@ def metadata() -> dict:
         "n_per_point": N,
         "geometry_override": dict(GEOMETRY),
         "base_dut": edge_offset.dut_geometry(),
-        "input_pair_as_simulated": input_pair(expected_body()),
+        "input_pair_as_simulated": build_mod.input_pair(expected_body()),
         "dut_ib_a": params.get("dut_ib"),
         "dut_vcm_v": params.get("dut_vcm"),
         "mechanism": "issue #92 geometry override on the inlined DUT; the DUT block "
@@ -248,15 +236,6 @@ def staged_campaign(root: Path | None, campaign_id: str) -> Path:
     return root / campaign_id
 
 
-def source_rel(out_dir: Path) -> str:
-    """Repo-relative path of the staged campaign, or its absolute path when
-    staged outside the repository."""
-    try:
-        return out_dir.resolve().relative_to(build_mod.REPO_ROOT).as_posix()
-    except ValueError:
-        return out_dir.resolve().as_posix()
-
-
 def run_smoke(out_dir: Path, args) -> int:
     """Submit the staged preflight to the batch fleet (append-only)."""
     from . import cli as kcli
@@ -352,7 +331,7 @@ def prepare_report(out_dir: Path, campaign_id: str, klt_cmd: list[str] | None, *
     generate or check the native yield artifacts and the population report."""
     _check_campaign(out_dir, part_tags())
     _check_campaign(out_dir / "smoke", [SMOKE_TAG])
-    source = source_rel(out_dir)
+    source = edge_offset.source_rel(out_dir)
     if check:
         problems = yield_reports.check(campaign_id, source, offset_n=N)
         if problems:
@@ -456,8 +435,8 @@ def report(out_dir: Path, yield_dir: Path) -> dict:
         "schema": REPORT_SCHEMA,
         "issue": ISSUE,
         "population": metadata(),
-        "source_campaign": source_rel(out_dir),
-        "yield_campaign": source_rel(yield_dir),
+        "source_campaign": edge_offset.source_rel(out_dir),
+        "yield_campaign": edge_offset.source_rel(yield_dir),
         "yield_tool": index.get("tool"),
         "yield_report_sha256": build_mod.sha256_file(yield_dir / "offset.yield.json"),
         "samples_sha256": build_mod.sha256_file(yield_dir / "inputs" / "offset.samples.json"),

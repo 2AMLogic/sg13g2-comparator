@@ -72,6 +72,7 @@ from pathlib import Path
 
 from . import artifacts as artifacts_mod
 from . import build as build_mod
+from . import edge_offset
 from . import grade as grade_mod
 from . import kickback_cmband as kb
 from . import kickback_init_probe as kip
@@ -176,18 +177,6 @@ def expected_body(name: str) -> str:
                                   geometry_overrides=width(name) or None) + init_supplement()
 
 
-def input_pair(body_text: str) -> dict:
-    """The input pair as the body instantiates it (after the override)."""
-    _, _, embedded = build_mod.extract_dut_block(body_text)
-    pair = {}
-    for line in (embedded or "").splitlines():
-        parts = line.split()
-        if len(parts) > 1 and parts[0] in ("XM1", "XM2") and parts[1] in ("np", "nn"):
-            fields = dict(tok.split("=", 1) for tok in parts if "=" in tok)
-            pair[parts[0]] = {k: fields[k] for k in ("w", "l") if k in fields}
-    return pair
-
-
 def metadata(name: str) -> dict:
     binding = build_mod.load_dut_binding()
     params = binding.get("params") or {}
@@ -195,7 +184,7 @@ def metadata(name: str) -> dict:
         "issue": ISSUE,
         "width": name,
         "geometry_override": width(name),
-        "input_pair": input_pair(expected_body(name)),
+        "input_pair": build_mod.input_pair(expected_body(name)),
         "dut_ib_a": params.get("dut_ib"),
         "dut_vcm_v": params.get("dut_vcm"),
         "body_supplement": "init",
@@ -354,8 +343,6 @@ RULES = {
 
 #: Corner diagnostics reported beside the verdict rather than deciding it.
 _REPORTED_CODES = ("nonconvergence", "measurement")
-ENVIRONMENT = kip.ENVIRONMENT
-REMOTE = kip.REMOTE
 
 
 def expected_keys() -> list[tuple[str, float, float]]:
@@ -608,24 +595,6 @@ def _load(path: Path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def _environment(env: dict) -> dict:
-    return {k: (env.get("environment") or {}).get(k) for k in ENVIRONMENT}
-
-
-def _remote(env: dict) -> dict:
-    r = (env.get("environment") or {}).get("remote") or {}
-    out = {k: r.get(k) for k in REMOTE}
-    out["klt_version"] = (env.get("provenance") or {}).get("klt_version")
-    return out
-
-
-def _source_rel(path: Path) -> str:
-    try:
-        return Path(path).resolve().relative_to(build_mod.REPO_ROOT).as_posix()
-    except ValueError:
-        return str(Path(path).resolve())
-
-
 def summarise(corners: list[dict], row: str) -> dict:
     spec = ROWS[row]
     qualified = [c for c in corners if c["rows"][row]["qualified"]]
@@ -665,7 +634,7 @@ def archived_context(name: str) -> dict:
     Q_kick and residue, read as context (its geometry is verified to be this
     arm's). Missing evidence is reported, never substituted."""
     label, directory = ARCHIVED[name]
-    out = {"campaign": label, "source": _source_rel(directory), "points": {}, "problems": []}
+    out = {"campaign": label, "source": edge_offset.source_rel(directory), "points": {}, "problems": []}
     env_path = directory / "kickback.envelope.json"
     body_path = directory / "kickback.body.spice"
     if not env_path.is_file() or not body_path.is_file():
@@ -675,7 +644,7 @@ def archived_context(name: str) -> dict:
     if geometry != width(name):
         out["problems"].append(f"archived body geometry {geometry} is not this arm's {width(name)}")
     env = _load(env_path)
-    out["environment"] = {**_environment(env), **_remote(env)}
+    out["environment"] = {**kip._environment(env), **kip._remote(env)}
     corners, notes = kb.load_points(env)
     out["problems"] += notes
     for key, corner in corners.items():
@@ -693,7 +662,7 @@ def report(campaign_dir: Path, names: tuple[str, ...] = tuple(WIDTHS)) -> dict:
     listed arm without an envelope is a problem; the committed summary is
     this function's Markdown rendering."""
     out: dict = {"schema": "sg13g2-comparator/kickback-decision-report/1", "issue": ISSUE,
-                 "campaign": campaign_dir.name, "source_campaign": _source_rel(campaign_dir),
+                 "campaign": campaign_dir.name, "source_campaign": edge_offset.source_rel(campaign_dir),
                  "rules": RULES, "widths": {}, "problems": []}
     grid = expected_keys()
     for name in sorted(set(names)):
@@ -731,8 +700,8 @@ def report(campaign_dir: Path, names: tuple[str, ...] = tuple(WIDTHS)) -> dict:
             "input_sha256": {"body": _sha(out_dir / BODY_NAME),
                              "request": _sha(out_dir / f"{TAG}.request.json"),
                              "envelope": _sha(env_path)},
-            "remote": _remote(env), "environment": _environment(env),
-            "klt_version": invocation.get("klt_version") or _remote(env)["klt_version"],
+            "remote": kip._remote(env), "environment": kip._environment(env),
+            "klt_version": invocation.get("klt_version") or kip._remote(env)["klt_version"],
             "invocation": {k: invocation.get(k) for k in
                            ("klt_version", "exit_code", "started_utc", "finished_utc")},
             "envelope_status": env.get("status"),

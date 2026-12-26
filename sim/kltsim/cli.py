@@ -258,7 +258,7 @@ def cmd_fixture(args) -> int:
     if code:
         return code
     env = json.loads((out_dir / f"{bench.name}.envelope.json").read_text(encoding="utf-8"))
-    report = fixture_mod.check_envelope(bench, env)
+    report = fixture_mod.check_envelope(env)
     (out_dir / f"{bench.name}.check.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     (out_dir / f"{bench.name}.check.md").write_text(fixture_mod.render_markdown(report), encoding="utf-8")
     print(fixture_mod.render_markdown(report))
