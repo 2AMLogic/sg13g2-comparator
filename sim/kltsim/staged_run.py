@@ -128,25 +128,36 @@ def submit(request: Path, out_dir: Path, tag: str, args, extra: dict) -> int:
 
 
 def submit_part(request: Path, out_dir: Path, tag: str, args, extra: dict, *,
-                retries: int = CAPACITY_RETRIES, wait_s: int = CAPACITY_RETRY_WAIT_S) -> int:
-    """Submit one part and wait for its envelope, retrying ONLY a fleet
-    capacity refusal (up to ``retries`` times, ``wait_s`` apart)."""
+                retries: int = CAPACITY_RETRIES, wait_s: int = CAPACITY_RETRY_WAIT_S,
+                read_existing=None) -> int:
+    """Submit one part, retrying only fleet capacity refusals.
+
+    With a ``read_existing(envelope, invocation)`` validator, an existing
+    pair is checked and reused under the same lock that protects submission.
+    The validator must raise for a missing or invalid member.
+    """
+    live = pair(out_dir, tag)
     for attempt in range(retries + 1):
         with claim_part(request):
+            if read_existing is not None and any(os.path.lexists(p) for p in live):
+                read_existing(*live)
+                print(f"{tag}: verified existing evidence, skipped", flush=True)
+                return 0
             code = submit(request, out_dir, tag, args, extra)
-        if code == 0:
-            return 0
-        if attempt < retries and refused_for_capacity(out_dir, tag):
-            print(f"{tag}: fleet at capacity; retry {attempt + 1}/{retries} in {wait_s}s",
-                  flush=True)
-            time.sleep(wait_s)
-            continue
-        return code
+            if code == 0:
+                if read_existing is not None:
+                    read_existing(*live)
+                return 0
+            if attempt == retries or not refused_for_capacity(out_dir, tag):
+                return code
+        print(f"{tag}: fleet at capacity; retry {attempt + 1}/{retries} in {wait_s}s",
+              flush=True)
+        time.sleep(wait_s)
     return 1
 
 
 def resume_part(request: Path, out_dir: Path, tag: str, args, extra: dict, job_id: str,
-                read_pair) -> int:
+                read_pair, *, check_result=None) -> int:
     """Recover a part whose fleet job was Spot-reclaimed.
 
     ``read_pair(envelope, invocation)`` is the caller's binding of a staged
@@ -156,7 +167,8 @@ def resume_part(request: Path, out_dir: Path, tag: str, args, extra: dict, job_i
     under ``.interrupted-<job>``, then the SAME request is re-run into the
     same ``-o`` with ``--resume`` and its envelope recorded with the resumed
     job id (``resumed_from_job`` in the invocation). Nothing is re-run for
-    any other failure."""
+    any other failure. If provided, ``check_result(envelope, invocation)``
+    validates the new pair under the same lock and leaves it intact on failure."""
     from . import cli as kcli
 
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]*", job_id):
@@ -175,7 +187,7 @@ def resume_part(request: Path, out_dir: Path, tag: str, args, extra: dict, job_i
         if have_live:
             _archive_pair(live, archive)
         try:
-            return kcli._submit(request, out_dir, tag, args, backend="batch",
+            code = kcli._submit(request, out_dir, tag, args, backend="batch",
                                 extra={**extra, "resumed_from_job": job_id}, resume=True)
         except BaseException:
             # Only this submit could have created either live file under the lock.
@@ -183,3 +195,6 @@ def resume_part(request: Path, out_dir: Path, tag: str, args, extra: dict, job_i
             for path in live:
                 path.unlink(missing_ok=True)
             raise
+        if code == 0 and check_result is not None:
+            check_result(*live)
+        return code
