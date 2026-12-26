@@ -6,19 +6,25 @@ not touched, and nothing here ratifies anything. The campaign is stored
 evidence: everything is staged under the git-ignored ``--root`` and stored with
 ``sim/run_store_evidence.py``.
 
-    python3 sim/run_row2_search.py fast  --root DIR [--candidate NAME ...]
-    python3 sim/run_row2_search.py noise --root DIR --candidate NAME ...
-    python3 sim/run_row2_search.py full  --root DIR --candidate NAME
-    python3 sim/run_row2_search.py report --root DIR [--out FILE]
+    python3 sim/run_row2_search.py fast   --root DIR [--candidate NAME ...]
+    python3 sim/run_row2_search.py noise  --root DIR --candidate NAME ...
+    python3 sim/run_row2_search.py full   --root DIR --candidate NAME
+    python3 sim/run_row2_search.py report --root DIR [--out JSON --out-md MD]
 
-``fast``  kickback + regeneration on the 18-point screen grid.
-``noise`` the Row 2 screen (18 points, N = 80 per rung).
-``full``  Rows 1-5 on the 45-point grid, plus the issue #634
-          decision-qualified kickback (initialization phase) on the same grid.
-``report`` re-reads the staged envelopes offline.
+``fast``   kickback + regeneration on the 18-point screen grid.
+``noise``  the Row 2 screen (18 points, N = 80 per rung), three per-process parts.
+``full``   Rows 1-5 on the 45-point grid, plus the issue #634
+           decision-qualified kickback (initialization phase) on the same grid.
+``report`` re-reads the staged envelopes offline: the JSON record and, with
+           ``--out``, the campaign summary ``--out-md``. The summary tabulates
+           every screened candidate beside ``w10`` as archived in issue #498,
+           grades any 45-point finalist with the standard grader, and states
+           what was searched and what was not.
 
-``fast``, ``noise`` and ``full`` build (append-only) and submit; a part whose
-envelope exists is skipped. Run from the repository root.
+``fast``, ``noise`` and ``full`` build (append-only) and submit to the batch
+fleet with the capacity wait; a part whose envelope exists is skipped, so a
+refused submission is retried by re-running the same command. Run from the
+repository root.
 """
 
 from __future__ import annotations
@@ -150,6 +156,12 @@ def submit(requests: list[Path], jobs: int) -> int:
 #: mean is read from the committed study report (the Monte Carlo envelopes
 #: behind it are stored evidence).
 W10_CAMPAIGN = "20261121-issue498"
+#: the archived 18-point screen of ``w10`` with its stored transient-noise
+#: envelopes fetched back (hash-verified against the #498 ``-mc`` manifest)
+#: beside the committed requests and invocations; when present, ``w10``'s
+#: per-point screen sigmas are recomputed here for the paired comparison.
+W10_REF_DIR = build_mod.SIM_DIR / ".work" / "issue665-ref" / "scr_w10"
+W10_MC_MANIFEST = "manifests/artifacts/klt-corner-verification-20261121-issue498-mc.manifest.json"
 
 #: fast-bench screen metric -> (DR-0002 row, label, unit); Row 5b has no Target.
 SCREEN_METRIC_ROWS = (
@@ -173,9 +185,19 @@ def reference() -> dict:
     study = json.loads((camp / "loadwidth-final.json").read_text(encoding="utf-8"))
     w10, = [c for c in study["candidates"] if c["name"] == "w10"]
     grade = json.loads((camp / "full_w10" / "grading.json").read_text(encoding="utf-8"))
-    return {"campaign": W10_CAMPAIGN, "metrics": fast["metrics"],
-            "row2_screen": w10["row2"]["statistic"], "geometry": fast["geometry"],
-            "full": {r["id"]: r for r in grade["rows"]}}
+    out = {"campaign": W10_CAMPAIGN, "metrics": fast["metrics"],
+           "row2_screen": w10["row2"]["statistic"], "geometry": fast["geometry"],
+           "row2_per_point": None, "row2_envelopes": {},
+           "full": {r["id"]: r for r in grade["rows"]}}
+    parts = [W10_REF_DIR / f"{TRANSIENT_NOISE.name}.{sec}.envelope.json"
+             for sec in sw.SCREEN_PROCESSES]
+    if all(part.is_file() for part in parts):
+        noise = lw.screen_row2(W10_REF_DIR)
+        if not noise["evidence_problems"] and not noise["dut_problems"] \
+                and noise["statistic"]["grid_mean"] == w10["row2"]["statistic"]["grid_mean"]:
+            out["row2_per_point"] = noise["monte_carlo_per_point"]
+            out["row2_envelopes"] = {part.name: build_mod.sha256_file(part) for part in parts}
+    return out
 
 
 def screen_rows(root: Path, name: str) -> dict:
@@ -193,9 +215,66 @@ def screen_rows(root: Path, name: str) -> dict:
         out["row2_screen"] = noise["statistic"]
         out["row2_problems"] = noise["evidence_problems"] + noise["dut_problems"]
         out["row2_notes"] = noise.get("notes", [])
+        if not out["row2_problems"]:
+            out["row2_per_point"] = [{"point": d["point"], "sigma": d["sigma"]}
+                                     for d in noise["monte_carlo_per_point"]]
+    out["row2_partial"] = partial_row2(sub)
     out["units_submitted"] = sum(request_units(sub, tag) for tag in sorted(
         p.name.removesuffix(".request.json") for p in sub.glob("*.request.json")))
     return out
+
+
+def partial_row2(sub: Path) -> list[dict]:
+    """Per-point sigmas of every transient-noise screen PART whose envelope
+    exists, when the 18-point screen is incomplete. A part is 6 points of one
+    process; this is not a screen row and is never compared to the Target."""
+    present = [sec for sec in sw.SCREEN_PROCESSES
+               if (sub / f"{TRANSIENT_NOISE.name}.{sec}.envelope.json").is_file()]
+    if not present or len(present) == len(sw.SCREEN_PROCESSES):
+        return []
+    bench = lw.tn_screen_evidence(sub)
+    # only the present parts, each checked against its own 6-point grid
+    present_tags = {f"{TRANSIENT_NOISE.name}.{sec}" for sec in present}
+    problems = [pr for pr in bench.chain_problems
+                if not pr.startswith(("transient_noise.mos_", )) or pr.split(":")[0] in present_tags]
+    envelopes = [e for e in bench.envelopes if e[0] in present_tags]
+    dut = grade_mod.load_dut_reference()
+    dut_problems = grade_mod.check_dut(bench, dut) if envelopes else ["no envelope"]
+    if problems or dut_problems or not bench.body_text:
+        return [{"parts": [f"{sec[len('mos_'):]}" for sec in present], "problems": problems + dut_problems,
+                 "points": []}]
+    evidence = grade_mod.BenchEvidence(name=TRANSIENT_NOISE.name, envelopes=envelopes,
+                                       body_text=bench.body_text, envelope_files=bench.envelope_files,
+                                       chain_problems=[], chain_checked=bench.chain_checked)
+    grid = {"process": [sec[len("mos_"):] for sec in present], "supply_v": list(sw.SCREEN_SUPPLIES_V),
+            "temperature_c": list(sw.SCREEN_TEMPERATURES_C)}
+    details, _notes = grade_mod.mc_probit_noise(evidence, lw._row2_evidence(), grid)
+    return [{"parts": [sec[len("mos_"):] for sec in present], "problems": [],
+             "points": [{"point": d["point"], "sigma": d["sigma"]} for d in details]}]
+
+
+def paired_deltas(points: list[dict], ref: dict) -> dict | None:
+    """Mean and paired standard error of ``points`` minus ``w10`` at the same
+    points (characterization)."""
+    theirs = ref.get("row2_per_point")
+    if not theirs or not points:
+        return None
+    ref_sigma = {d["point"]: d["sigma"] for d in theirs}
+    deltas = [d["sigma"] - ref_sigma[d["point"]] for d in points
+              if d["sigma"] is not None and ref_sigma.get(d["point"]) is not None]
+    n = len(deltas)
+    if n < 2:
+        return None
+    mean = sum(deltas) / n
+    sd = (sum((x - mean) ** 2 for x in deltas) / (n - 1)) ** 0.5
+    return {"points": n, "mean_delta_mv": mean, "paired_se_mv": sd / n ** 0.5,
+            "t": mean / (sd / n ** 0.5) if sd else None}
+
+
+def paired_row2(screen: dict, ref: dict) -> dict | None:
+    """Paired per-point deltas against ``w10``'s archived screen (the complete
+    18-point screen only)."""
+    return paired_deltas(screen.get("row2_per_point"), ref)
 
 
 def request_units(sub: Path, tag: str) -> int:
@@ -282,6 +361,12 @@ def report(root: Path) -> dict:
                                   if (root / f"scr_{name}" / "kickback.envelope.json").is_file()},
            "full": [full_rows(root, name) for name in CANDIDATES
                     if (root / f"full_{name}" / "regeneration.envelope.json").is_file()]}
+    for r in screen:
+        r["row2_paired_vs_w10"] = paired_row2(r, out["reference"])
+    out["fast_missing"] = {
+        name: [b for b in sw.SCREEN_BENCHES
+               if not (root / f"scr_{name}" / f"{b}.envelope.json").is_file()]
+        for name in CANDIDATES}
     out["units_submitted"] = sum(r.get("units_submitted", 0) for r in screen) + sum(
         request_units(root / f"full_{r['name']}", tag)
         for r in out["full"]
@@ -528,23 +613,27 @@ def render_markdown(result: dict) -> str:
             L.append(f"- `{r['name']}`: **{problem}**")
         for problem in r["fast_unavailable"]:
             L.append(f"- `{r['name']}`: {problem}")
-    missing = [n for n in CANDIDATES if n not in {r["name"] for r in screen}]
+    missing = [n for n, parts in result["fast_missing"].items() if parts]
     L += ["", "### Row 2 screen (18 points, N = 80 per rung)", "",
-          "| candidate | valid points | 18-point mean [mV rms] | vs `w10` screen | Target 1.0 | inside Rows 3 and 4 |",
-          "|---|---|---|---|---|---|",
+          "| candidate | valid points | 18-point mean [mV rms] | vs `w10` screen | paired delta vs `w10` [mV rms] | Target 1.0 | inside Rows 3 and 4 |",
+          "|---|---|---|---|---|---|---|",
           f"| `w10` (archived #498) | {ref['row2_screen']['points_valid']}/{ref['row2_screen']['points_expected']} "
-          f"| {_f(ref['row2_screen']['grid_mean'], 6)} | x1.000 | "
+          f"| {_f(ref['row2_screen']['grid_mean'], 6)} | x1.000 | - | "
           f"{_verdict(ref['row2_screen']['grid_mean'], _bound('2'))} | yes |"]
     for r in screen:
         inside = "yes" if r["name"] in sel["inside_fast_gates"] else "no"
         stat = r["row2_screen"]
         if not stat or stat.get("grid_mean") is None:
             why = "; ".join(r["row2_problems"]) or "not run"
-            L.append(f"| `{r['name']}` | - | - | - | - | {inside} ({why}) |")
+            L.append(f"| `{r['name']}` | - | - | - | - | - | {inside} ({why}) |")
             continue
         ratio = stat["grid_mean"] / ref["row2_screen"]["grid_mean"]
+        paired = r.get("row2_paired_vs_w10")
+        paired_text = ("-" if not paired else
+                       f"{paired['mean_delta_mv'] * 1e3:+.1f} +/- {paired['paired_se_mv'] * 1e3:.1f} uV "
+                       f"(t = {paired['t']:.2f}, {paired['points']} points)")
         L.append(f"| `{r['name']}` | {stat['points_valid']}/{stat['points_expected']} | "
-                 f"**{_f(stat['grid_mean'], 6)}** | x{ratio:.3f} | "
+                 f"**{_f(stat['grid_mean'], 6)}** | x{ratio:.3f} | {paired_text} | "
                  f"{_verdict(stat['grid_mean'], _bound('2'))} | {inside} |")
     for r in screen:
         for problem in r["row2_problems"]:
@@ -552,9 +641,50 @@ def render_markdown(result: dict) -> str:
     L += ["", "Reading the Row 2 screen: the #497 analysis puts the standard error of one 18-point "
           "mean near 3 % (about 0.03 mV rms) at N = 80 per rung, and TRNOISE draws are not "
           "reproducible by seed. A difference smaller than that between two candidates is not "
-          "resolved by this screen.", ""]
+          "resolved by this screen. The paired column is the mean of the 18 per-point deltas "
+          "against `w10`'s archived screen with its paired standard error, the issue #497 method; "
+          "it is characterization, not a verdict, and it assumes the two campaigns' noise streams "
+          "are independent.", ""]
+    if ref.get("row2_per_point"):
+        L += [f"`w10`'s per-point screen sigmas were recomputed from its three stored "
+              f"transient-noise envelopes (fetched hash-verified from `{W10_MC_MANIFEST}`: "
+              + ", ".join(f"`{name}` `{sha[:16]}...`" for name, sha in sorted(ref["row2_envelopes"].items()))
+              + ") beside the committed requests and invocations; the recomputed mean equals the "
+              "committed study report's.", ""]
+    partial = [r for r in screen if r["row2_partial"]]
+    if partial:
+        L += ["", "### Partial Row 2 screen parts (not a screen row)", "",
+              "A part is one process x 1.08/1.32 V x -40/27/125 C = 6 points, N = 80 per rung. "
+              "Only the listed parts ran; their points are fewer than the 18 the screen "
+              "needs, so no screen mean exists for these candidates and nothing here is "
+              "compared with the Target. The delta column is the per-point difference from "
+              "`w10`'s archived screen at the same point.", ""]
+        for r in partial:
+            for part in r["row2_partial"]:
+                L.append(f"`{r['name']}`, process {', '.join(part['parts'])}:")
+                L.append("")
+                if part["problems"]:
+                    L += [f"- problems: {'; '.join(part['problems'])}", ""]
+                    continue
+                L += ["| point | sigma [mV rms] | `w10` [mV rms] | delta [uV] |", "|---|---|---|---|"]
+                ref_sigma = {d["point"]: d["sigma"] for d in ref["row2_per_point"]} \
+                    if ref.get("row2_per_point") else {}
+                for d in part["points"]:
+                    w = ref_sigma.get(d["point"])
+                    delta = "-" if w is None or d["sigma"] is None else f"{(d['sigma'] - w) * 1e3:+.1f}"
+                    L.append(f"| {d['point']} | {_f(d['sigma'], 5)} | {_f(w, 5)} | {delta} |")
+                paired = paired_deltas(part["points"], ref)
+                if paired:
+                    L += ["", f"Mean of the {paired['points']} paired deltas: "
+                          f"{paired['mean_delta_mv'] * 1e3:+.1f} uV, paired standard error "
+                          f"{paired['paired_se_mv'] * 1e3:.1f} uV (t = {paired['t']:.2f}). "
+                          "Characterization only: six points, and two batch jobs' noise streams "
+                          "need not be independent.", ""]
+                else:
+                    L.append("")
     if missing:
-        L += [f"Screen incomplete: no fast-bench evidence yet for {', '.join(f'`{n}`' for n in missing)}.", ""]
+        L += ["Fast-bench screen incomplete (fleet capacity): "
+              + "; ".join(f"`{n}` ({', '.join(result['fast_missing'][n])})" for n in missing) + ".", ""]
     # ---- full
     L += ["## Stage 3: 45-point grid", ""]
     if not full:
