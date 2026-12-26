@@ -115,6 +115,47 @@ no sigma): schematic, extracted-device-only, full PEX.
   45 points errored, `batch_runner_version_mismatch` (runner klt 0.5.0). No
   local grid was launched.
 
+## Static switching threshold bench (issue #662) -- DIAGNOSTIC
+
+A fine-step static-offset bench for the whole latch, mismatch off, on the
+schematic, extracted-device-only and full-PEX netlists. **Not compliance
+evidence for Row 1** or any other row, and not a sigma.
+
+- `make_threshold.py [--check]` generates `dut/tb_threshold.{schematic,devonly,pex}.sp`
+  (the three differ in the `.include` line only) and
+  `requests/threshold.<leg>.{nominal,pvt,fine,history}.json`.
+- Method: bisection of `vinp - vinn` inside one transient, one reset-and-evaluate
+  clock cycle per decision, final step 0.05 mV. Three `comparator_dut` instances
+  share the clock: direct, +0.5 mV series at `vinp` (positive control), inputs
+  swapped (negative control).
+- `make_threshold_report.py [--check] <envelope_dir> <out_stem>` reduces the
+  envelopes and writes the per-corner record. It requires the expected bench
+  and included DUT content hashes in every envelope, for grids and probes,
+  batch closure verification against the staged inputs, and the named
+  envelope hashes in the dated artifact manifest (the report
+  stem ends in `.YYYYMMDD`). Each probe also carries klt's
+  `corners[].analysis_args` for the transient it ran. The reducer checks
+  these arguments against the generated request and includes them in the
+  report provenance. Nominal and history use a 100 ps maximum step. Fine
+  uses a 20 ps maximum step. Bracket widths and control verdicts use the
+  unrounded measured voltages. A bracket wider than 0.05 mV is unresolved;
+  each control has the measured direct bracket width as its tolerance. The
+  only numerical slack is for floating-point representation error.
+- Status: **no 45-corner record yet** (issue #662). On 2026-12-26 the schematic and
+  full-PEX grids ran on the Spot batch fleet (`klt-sim-a322a4c119af`, 27 s, and
+  `klt-sim-72aea7737575`, 52 s; 45 simulated corners each). Their
+  envelopes and the nine tt / 27 C / 1.20 V single-corner checks (`nominal`, `fine`,
+  `history`, run locally) are in the artifact store under
+  `manifests/artifacts/comparator-pex-20261226-issue662-threshold.manifest.json`.
+  The device-only grid was refused fleet capacity (`batch_no_capacity`) on every
+  launch attempt from 05:52 to 08:19 UTC that day. The stored envelopes still
+  need re-grading against the strict measured endpoint bound. The original
+  probes predate the transient argument check. Collect nine fresh probes
+  with the current requests and use their verified envelopes alongside the
+  two stored grids and the device-only grid (`devonly.pvt.json`) in the
+  report's dated manifest. Generate the record with
+  `make_threshold_report.py <dir> sim/comparator-pex/reports/threshold.pvt.20261226`.
+
 ## What ran, and what it proved
 
 | Artifact | What it is |

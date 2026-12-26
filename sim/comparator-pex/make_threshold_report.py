@@ -1,0 +1,415 @@
+#!/usr/bin/env python3
+"""Reduce the static-threshold grids of `make_threshold.py` (issue #662). DIAGNOSTIC.
+
+    python3 sim/comparator-pex/make_threshold_report.py [--check] <envelope_dir> <out_stem>
+
+<envelope_dir> holds `klt sim` envelopes named `<leg>.pvt.json` (45 corners,
+required for all three legs) and, optionally, the single-corner numerics checks
+`<leg>.nominal.json`, `<leg>.fine.json`, `<leg>.history.json`. Every envelope
+must match its generated bench, included DUT and entry in the dated artifact
+manifest. A probe must also record the transient arguments used for its
+corner. Writes (or with --check, verifies) `<out_stem>.json` and
+`<out_stem>.md`, where the stem ends in the manifest's YYYYMMDD.
+
+A threshold comes only from recorded (vd, decision) pairs: the highest vd that
+read below the threshold and the lowest that read above it. It is valid only if
+the measured, unrounded bracket is at most 0.05 mV wide and positive;
+anything else is reported as unresolved, never filled in.
+"""
+import hashlib
+import math
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(HERE))  # also under `python3 -I`
+import make_threshold as mt  # noqa: E402
+from make_delta_table import load_hashed  # noqa: E402
+from make_reference import ROOT  # noqa: E402
+from report_writer import write_pair  # noqa: E402
+
+BRACKET_MV = 0.05
+MC_MEAN_MV = -0.91  # paired MC shift, extracted minus schematic (mc-grid.20261206-b)
+MC_RANGE_MV = (-1.30, -0.45)
+NOMINAL_ID = "tt/novdd/27C/params:vdd_val=1.2"
+LEG_NAMES = {"schematic": "schematic", "devonly": "device-only", "pex": "full PEX"}
+SPLITS = (("sch_to_dev", "devonly", "schematic"), ("dev_to_pex", "pex", "devonly"),
+          ("sch_to_pex", "pex", "schematic"))
+PROBES = ("nominal", "fine", "history")
+
+
+def grid_ids() -> list:
+    m = mt.corners(True)
+    return [f"{p['name']}/novdd/{t}C/params:vdd_val={v}" for p in m["process"]
+            for t in m["temperature_c"] for v in m["params"]["vdd_val"]]
+
+
+def finite(value):
+    return type(value) in (int, float) and math.isfinite(value)
+
+
+def within(value, limit, *operands):
+    """Allow only floating-point representation error in the measured bound.
+
+    The scale includes the operands of any subtraction or addition, so a
+    small difference between two larger voltages gets the appropriate ULP.
+    No physical or measurement tolerance is added.
+    """
+    return math.isfinite(value) and value <= limit + 4 * math.ulp(max(abs(v) for v in (limit, *operands)))
+
+
+def decision(core, out):
+    """True/False for a resolved high/low latch decision agreed by core and dout, else None."""
+    if not (finite(core) and finite(out)):
+        return None
+    if core >= 0.9 and out >= 0.9:
+        return True
+    if core <= -0.9 and out <= 0.1:
+        return False
+    return None
+
+
+def bracket(values: dict, inst: str) -> dict:
+    """Threshold of one instance from a corner's measurement values."""
+    below, above, unresolved = [], [], 0
+    for k in range(mt.N_CYCLES):
+        vd = values.get(f"v{inst}{k}")
+        d = decision(values.get(f"c{inst}{k}"), values.get(f"d{inst}{k}"))
+        if not finite(vd) or d is None:
+            unresolved += 1
+            continue
+        vd_mv = vd * 1e3
+        if not math.isfinite(vd_mv):
+            unresolved += 1
+            continue
+        is_above = d if mt.POLARITY[inst] > 0 else not d
+        (above if is_above else below).append(vd_mv)
+    res = {"valid": False, "lo_mv": None, "hi_mv": None, "threshold_mv": None,
+           "unresolved_cycles": unresolved, "reason": None}
+    if below:
+        res["lo_mv"] = max(below)
+    if above:
+        res["hi_mv"] = min(above)
+    if not below or not above:
+        res["reason"] = "no decision of both polarities"
+    elif not (res["lo_mv"] < res["hi_mv"] and
+              within(res["hi_mv"] - res["lo_mv"], BRACKET_MV, res["hi_mv"], res["lo_mv"])):
+        res["reason"] = "bracket not positive or wider than 0.05 mV"
+    else:
+        res["valid"] = True
+        res["threshold_mv"] = (res["lo_mv"] + res["hi_mv"]) / 2
+    return res
+
+
+def controls(b: dict) -> dict:
+    """Positive (0.5 mV series) and negative (swapped inputs) control verdicts."""
+    a, p, s = (b[i]["threshold_mv"] for i in "aps")
+    pos = {"shift_mv": None, "pass": None}
+    neg = {"sum_mv": None, "kind": None, "pass": None}
+    if a is None:
+        return {"positive": pos, "negative": neg}
+    lo, hi = b["a"]["lo_mv"], b["a"]["hi_mv"]
+    width = min(hi - lo, BRACKET_MV)
+    if p is not None:
+        pos["shift_mv"] = p - a
+        pos["pass"] = within(abs(pos["shift_mv"] + mt.INJECT_MV), width, p, a, mt.INJECT_MV, lo, hi)
+    if s is not None:
+        neg["sum_mv"] = a + s
+        if not within(abs(a), width, lo, hi):
+            neg["kind"] = "sign_reversal"
+            neg["pass"] = a * s < 0 and within(abs(a + s), width, a, s, lo, hi)
+        else:
+            neg["kind"] = "within_bracket_of_zero"
+            neg["pass"] = within(abs(s), width, lo, hi)
+    return {"positive": pos, "negative": neg}
+
+
+def corner_values(corner: dict) -> dict:
+    if corner.get("status") != "pass":
+        return {}
+    values = {}
+    for m in corner.get("measurements") or []:
+        name = m["name"]
+        if name in values:
+            raise ValueError(f"duplicate measurement {name}")
+        values[name] = m.get("value") if m.get("status") == "pass" else None
+    return values
+
+
+def reduce_values(values: dict) -> dict:
+    b = {i: bracket(values, i) for i in mt.INSTANCES}
+    return {**b, "controls": controls(b)}
+
+
+def stats(values: list) -> dict:
+    if not values:
+        return {"n": 0, "min": None, "mean": None, "max": None}
+    return {"n": len(values), "min": round(min(values), 3), "max": round(max(values), 3),
+            "mean": round(sum(values) / len(values), 3) + 0.0}
+
+
+def read_envelope(path: Path, leg: str, kind: str) -> tuple:
+    """Read and hash once, then verify the netlist closure and probe analysis."""
+    env, digest = load_hashed(path)
+    envir = env.get("environment") or {}
+    expected = [hashlib.sha256(mt.bench(leg).encode()).hexdigest(),
+                hashlib.sha256((HERE / "dut" / mt.LEGS[leg]).read_bytes()).hexdigest()]
+    if [item["sha256"] for item in envir.get("netlist_closure") or []] != expected:
+        raise ValueError(f"{path.name}: netlist or include does not match {leg}")
+
+    backend = (envir.get("backend") or {}).get("resolved")
+    remote = envir.get("remote") or {}
+    fleet = remote.get("fleet") or ([remote] if remote.get("job_id") else [])
+    jobs = sorted({f["job_id"] for f in fleet if f.get("job_id")})
+    if kind == "pvt" and (backend != "batch" or not jobs):
+        raise ValueError(f"{path.name}: expected batch grid with job IDs")
+    # klt distinguishes the staged closure from a closure read only during
+    # --attach. The latter can describe a different job's collection request.
+    if backend == "batch" and envir.get("netlist_closure_scope") != "staged":
+        raise ValueError(f"{path.name}: batch netlist closure is not verified against staged inputs")
+
+    corners = env.get("corners") or []
+    if any(c.get("monte_carlo") is not None for c in corners):
+        raise ValueError(f"{path.name}: expected deterministic corners")
+    by_id = {c["corner_id"]: c for c in corners}
+    if not by_id or len(by_id) != len(corners):
+        raise ValueError(f"{path.name}: no corners or duplicate corner IDs")
+    if kind == "pvt":
+        if set(by_id) - set(grid_ids()):
+            raise ValueError(f"{path.name}: corner outside the grid")
+    else:
+        suffix = f",vstart_mv={mt.VSTART_HISTORY_MV}" if kind == "history" else ""
+        if set(by_id) != {NOMINAL_ID + suffix}:
+            raise ValueError(f"{path.name}: expected one {kind} corner")
+
+    prov = {"file": path.name, "sha256": digest.removeprefix("sha256:"),
+            "status": env.get("status"), "where": backend,
+            "klt_version": (env.get("provenance") or {}).get("klt_version"), "jobs": jobs,
+            "netlist_closure_sha256": expected, "netlist_closure_scope": envir.get("netlist_closure_scope"),
+            "runner_compatibility": sorted({f["runner_compatibility"] for f in fleet
+                                            if f.get("runner_compatibility")})}
+    if kind in PROBES:
+        args = next(iter(by_id.values())).get("analysis_args")
+        expected_args = mt.tran_args(kind)
+        if args != expected_args:
+            raise ValueError(f"{path.name}: expected executed transient arguments {expected_args!r}, got {args!r}")
+        prov["analysis_args"] = args
+    return by_id, prov
+
+
+def reduce_dir(envdir: Path) -> dict:
+    ids = grid_ids()
+    grid, prov = {}, []
+    for leg in mt.LEGS:
+        path = envdir / f"{leg}.pvt.json"
+        by_id, source = read_envelope(path, leg, "pvt")
+        grid[leg] = {cid: reduce_values(corner_values(by_id.get(cid, {}))) for cid in ids}
+        prov.append(source)
+
+    rows, unresolved = [], []
+    for cid in ids:
+        row = {"corner_id": cid, "legs": {leg: grid[leg][cid] for leg in mt.LEGS}, "split_mv": {}}
+        for leg in mt.LEGS:
+            for i in mt.INSTANCES:
+                if not grid[leg][cid][i]["valid"]:
+                    unresolved.append({"corner_id": cid, "leg": leg, "instance": i,
+                                       "reason": grid[leg][cid][i]["reason"]})
+        for key, hi, lo in SPLITS:
+            a, b = grid[hi][cid]["a"]["threshold_mv"], grid[lo][cid]["a"]["threshold_mv"]
+            row["split_mv"][key] = None if a is None or b is None else a - b
+        rows.append(row)
+
+    summary = {"threshold_mv": {leg: stats([r["legs"][leg]["a"]["threshold_mv"] for r in rows
+                                            if r["legs"][leg]["a"]["valid"]]) for leg in mt.LEGS},
+               "split_mv": {key: stats([r["split_mv"][key] for r in rows
+                                        if r["split_mv"][key] is not None]) for key, _, _ in SPLITS},
+               "controls": {}}
+    for leg in mt.LEGS:
+        cs = [r["legs"][leg]["controls"] for r in rows]
+        shifts = [c["positive"]["shift_mv"] for c in cs if c["positive"]["shift_mv"] is not None]
+        entry = {"positive_pass": sum(c["positive"]["pass"] is True for c in cs),
+                 "positive_fail": sum(c["positive"]["pass"] is False for c in cs),
+                 "positive_unresolved": sum(c["positive"]["pass"] is None for c in cs),
+                 "negative_unresolved": sum(c["negative"]["pass"] is None for c in cs),
+                 "positive_shift_mv": stats(shifts)}
+        for kind in ("sign_reversal", "within_bracket_of_zero"):
+            sel = [c["negative"] for c in cs if c["negative"]["kind"] == kind]
+            entry[kind] = {"pass": sum(n["pass"] for n in sel), "fail": sum(not n["pass"] for n in sel)}
+        summary["controls"][leg] = entry
+
+    checks = []
+    for leg in mt.LEGS:
+        for kind in PROBES:
+            path = envdir / f"{leg}.{kind}.json"
+            if not path.is_file():
+                continue
+            by_id, source = read_envelope(path, leg, kind)
+            res = reduce_values(corner_values(next(iter(by_id.values()))))
+            prov.append(source)
+            ref = grid[leg][NOMINAL_ID]
+            checks.append({"leg": leg, "kind": kind,
+                           "brackets": res,
+                           "grid_threshold_mv": {i: ref[i]["threshold_mv"] for i in mt.INSTANCES}})
+
+    return {"issue": 662, "diagnostic_only": True,
+            "settings": {"tmax_ps": mt.TSTEP_PS, "fine_tmax_ps": mt.TSTEP_FINE_PS, "options": mt.OPTIONS,
+                         "bracket_mv": BRACKET_MV, "steps_mv": list(mt.STEPS_MV),
+                         "inject_mv": mt.INJECT_MV, "corner_count": len(ids)},
+            "inputs": prov, "summary": summary, "checks": checks, "rows": rows,
+            "unresolved": unresolved}
+
+
+def bind_manifest(result: dict, stem: Path):
+    """Require the exact set of named, hash-verified inputs for the report date."""
+    day = stem.name.split(".")[-1]
+    if len(day) != 8 or not day.isdigit():
+        raise ValueError("report stem must end in .YYYYMMDD")
+    run = f"{day}-issue662-threshold"
+    manifest = f"manifests/artifacts/comparator-pex-{run}.manifest.json"
+    doc, _ = load_hashed(ROOT / manifest)
+    entries = doc["entries"]
+    recorded = {e["name"]: e["sha256"] for e in entries}
+    prefix = f"sim/comparator-pex/reports/{run}"
+    expected = {f"{prefix}/{p['file']}": p["sha256"] for p in result["inputs"]}
+    if len(recorded) != len(entries) or recorded != expected:
+        raise ValueError(f"envelopes do not match {manifest}")
+    result["manifest"] = manifest
+    result["store_prefix"] = prefix
+
+
+def num(v, signed=True):
+    return "unresolved" if v is None else (f"{v:+.3f}" if signed else f"{v:.3f}")
+
+
+def rng(s):
+    if not s["n"]:
+        return "no value"
+    return f"{s['min']:+.3f} .. {s['max']:+.3f} (mean {s['mean']:+.3f}, n = {s['n']})"
+
+
+def interval(b):
+    return f"[{b['lo_mv']:+.6f}, {b['hi_mv']:+.6f}]" if b["valid"] else "unresolved"
+
+
+def render(r: dict, name: str) -> str:
+    st, sm = r["settings"], r["summary"]
+    total = sm["split_mv"]["sch_to_pex"]
+    out = [
+        "# Static switching threshold of the whole latch: schematic, device-only, full PEX (issue #662) -- DIAGNOSTIC",
+        "",
+        "**Diagnostic only. This is not compliance evidence for Row 1** or any other row, not a statistic and not a "
+        "sigma: deterministic mismatch-off transients, one value per corner. DR-0002 bounds and the T1 verdicts are "
+        "unchanged.",
+        "",
+        "## Method",
+        "",
+        "Bench `dut/tb_threshold.<leg>.sp` (`make_threshold.py`); the three legs differ in the `.include` line only. "
+        f"Bisection of `vd = vinp - vinn` inside one transient, one reset-and-evaluate clock cycle per decision, "
+        f"final step {st['steps_mv'][-1]} mV. Each threshold is the midpoint of the bracket between the highest tested "
+        "`vd` that read low and the lowest that read high (latch core and `dout` must agree). Same sign as `vos_mv` "
+        f"of the Monte-Carlo offset bench. Measured endpoints must enclose a positive interval no wider than "
+        f"{st['bracket_mv']} mV before rounding. Quantisation: each threshold is at most +-0.025 mV, each difference of two "
+        f"thresholds +-0.05 mV. Solver: maximum time step {st['tmax_ps']} ps, `{st['options']}`.",
+        "",
+        "## Result",
+        "",
+        f"| Threshold (mV), {st['corner_count']} corners | min .. max (mean, valid points) |",
+        "|---|---|",
+        *[f"| {LEG_NAMES[leg]} | {rng(sm['threshold_mv'][leg])} |" for leg in mt.LEGS],
+        "",
+        "| Shift (mV), per corner | min .. max (mean, valid points) |",
+        "|---|---|",
+        f"| schematic -> device-only | {rng(sm['split_mv']['sch_to_dev'])} |",
+        f"| device-only -> full PEX | {rng(sm['split_mv']['dev_to_pex'])} |",
+        f"| schematic -> full PEX (total) | {rng(total)} |",
+        "",
+    ]
+    if total["n"]:
+        out += [f"**Comparison with the paired Monte-Carlo shift** (mean {MC_MEAN_MV} mV, "
+                f"{MC_RANGE_MV[0]} to {MC_RANGE_MV[1]} mV over 45 corners; N = 60, 3 mV staircase): the deterministic "
+                f"total has mean {total['mean']:+.3f} mV, {total['mean'] - MC_MEAN_MV:+.3f} mV from it. The two are "
+                "different quantities (a mismatch-off threshold and a mean over mismatch draws), so this is a "
+                "comparison, not a validation. The two increments are conditional differences in a nonlinear "
+                "circuit, not an additive decomposition; the device-only step changes finger count and junction "
+                "geometry together.", ""]
+    out += [
+        "## Controls",
+        "",
+        f"Positive: +{st['inject_mv']} mV in series with `vinp` must move the threshold by -{st['inject_mv']} mV "
+        "to within the measured direct bracket width. Negative: with the inputs swapped the threshold must reverse sign "
+        "and match the magnitude within that width where the direct magnitude exceeds it; elsewhere the swapped value must "
+        "also lie within that width of "
+        "0, and no sign reversal is claimed.",
+        "",
+        "| Leg | positive pass / fail / unresolved | positive shift (mV) | sign reversal pass / fail | "
+        "within one bracket of 0 (no reversal claimed) pass / fail | negative unresolved |",
+        "|---|---|---|---|---|---|",
+    ]
+    for leg in mt.LEGS:
+        c = sm["controls"][leg]
+        out.append(f"| {LEG_NAMES[leg]} | {c['positive_pass']} / {c['positive_fail']} / {c['positive_unresolved']} | "
+                   f"{rng(c['positive_shift_mv'])} | {c['sign_reversal']['pass']} / {c['sign_reversal']['fail']} | "
+                   f"{c['within_bracket_of_zero']['pass']} / {c['within_bracket_of_zero']['fail']} | "
+                   f"{c['negative_unresolved']} |")
+    out += ["", "## Numerics and history checks (tt / 27 C / 1.20 V)", ""]
+    if r["checks"]:
+        out += [f"`nominal`: the grid settings run alone. `fine`: maximum time step {st['fine_tmax_ps']} ps. "
+                f"`history`: first tested point {mt.VSTART_HISTORY_MV} mV instead of {mt.VSTART_MV} mV.", "",
+                "| Leg | check | a / p / s brackets (mV) | 45-corner grid a / p / s midpoints (mV) |", "|---|---|---|---|"]
+        for c in r["checks"]:
+            out.append(f"| {LEG_NAMES[c['leg']]} | {c['kind']} | "
+                       + " / ".join(interval(c["brackets"][i]) for i in mt.INSTANCES) + " | "
+                       + " / ".join(num(c["grid_threshold_mv"][i]) for i in mt.INSTANCES) + " |")
+    else:
+        out.append("No single-corner check envelopes were supplied.")
+    out += ["", "## Unresolved points", ""]
+    if r["unresolved"]:
+        out += ["| Corner | leg | instance | reason |", "|---|---|---|---|"]
+        out += [f"| `{u['corner_id']}` | {LEG_NAMES[u['leg']]} | {u['instance']} | {u['reason']} |"
+                for u in r["unresolved"]]
+    else:
+        out.append("None: every corner, leg and instance has a valid bracket.")
+    out += ["", "## Per corner (mV)", "",
+            "Brackets are `[lo, hi]` of the direct instance: `lo` read low, `hi` read high.", "",
+            "| Corner | schematic | device-only | full PEX | sch -> dev | dev -> pex | total |",
+            "|---|---|---|---|---|---|---|"]
+    for row in r["rows"]:
+        cells = []
+        for leg in mt.LEGS:
+            a = row["legs"][leg]["a"]
+            cells.append(interval(a))
+        out.append(f"| `{row['corner_id']}` | " + " | ".join(cells) + " | "
+                   + " | ".join(num(row["split_mv"][k]) for k, _, _ in SPLITS) + " |")
+    out += ["", "## Inputs", "",
+            f"Raw envelopes are in the artifact store (`{r['manifest']}`).", "",
+            "| envelope | sha256 | where | jobs | klt | status |", "|---|---|---|---|---|---|"]
+    for p in r["inputs"]:
+        out.append(f"| `{p['file']}` | `{p['sha256'][:16]}...` | {p['where']} | "
+                   f"{', '.join(f'`{j}`' for j in p['jobs']) or '-'} | {p['klt_version']} | {p['status']} |")
+    gets = " && ".join(f'klt artifact get "{r["manifest"]}#{r["store_prefix"]}/{p["file"]}" -o "sim/.work/t662/{p["file"]}"'
+                       for p in r["inputs"])
+    out += ["", "Verify freshness (read-only):", "", "```sh",
+            f"mkdir -p sim/.work/t662 && {gets} && \\",
+            f"python3 sim/comparator-pex/make_threshold_report.py --check sim/.work/t662 sim/comparator-pex/reports/{name}",
+            "```", ""]
+    return "\n".join(out)
+
+
+def main(argv) -> int:
+    check = "--check" in argv
+    args = [a for a in argv if a != "--check"]
+    if len(args) != 2:
+        print("usage: make_threshold_report.py [--check] <envelope_dir> <out_stem>", file=sys.stderr)
+        return 2
+    try:
+        result = reduce_dir(Path(args[0]))
+        bind_manifest(result, Path(args[1]))
+    except (OSError, ValueError, KeyError) as e:
+        print(f"refused: {e}", file=sys.stderr)
+        return 2
+    return write_pair(result, render, Path(args[1]), check)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
