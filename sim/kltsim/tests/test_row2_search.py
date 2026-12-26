@@ -96,6 +96,21 @@ class StagedTests(unittest.TestCase):
         self.scr = self.root / "scr_p9"
         self.full = self.root / "full_p9"
 
+        # CI's sparse checkout omits the historical w10 campaign. These tests
+        # exercise the staged campaign's grading with a synthetic reference.
+        ref = {
+            "campaign": "fixture",
+            "metrics": {metric: {"available": True, "value": 1.0, "point": "tt_27c_1.20v"}
+                        for metric, *_ in rs.SCREEN_METRIC_ROWS},
+            "row2_screen": {"grid_mean": 1.01, "points_valid": 18, "points_expected": 18},
+            "row2_per_point": None, "row2_envelopes": {},
+            "full": {row: {"target_bound": "-", "target_verdict": grade_mod.PASS,
+                           "stretch_verdict": grade_mod.PASS} for row in rs.FULL_ROWS},
+        }
+        archived_reference = mock.patch.object(rs, "reference", return_value=ref)
+        archived_reference.start()
+        self.addCleanup(archived_reference.stop)
+
     def run_report(self, expected_code=0):
         with contextlib.redirect_stderr(io.StringIO()) as stderr:
             code = rs.main(["report", "--root", str(self.root), "--out", str(self.out),
