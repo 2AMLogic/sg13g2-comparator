@@ -130,8 +130,16 @@ evidence for Row 1** or any other row, and not a sigma.
   swapped (negative control).
 - `make_threshold_report.py [--check] <envelope_dir> <out_stem>` reduces the
   envelopes and writes the per-corner record.
-- Status: **no 45-corner record yet** (issue #662; the batch fleet refused
-  capacity on 2026-12-25). Only tt / 27 C / 1.20 V single-corner checks have run.
+- Status: **no 45-corner record yet** (issue #662). On 2026-12-26 the schematic and
+  full-PEX grids ran on the Spot batch fleet (`klt-sim-a322a4c119af`, 27 s, and
+  `klt-sim-72aea7737575`, 52 s; 45 of 45 corners each, every bracket valid). Their
+  envelopes and the nine tt / 27 C / 1.20 V single-corner checks (`nominal`, `fine`,
+  `history`, run locally) are in the artifact store under
+  `manifests/artifacts/comparator-pex-20261226-issue662-threshold.manifest.json`.
+  The device-only grid was refused fleet capacity (`batch_no_capacity`) on every
+  launch attempt from 05:52 to 08:19 UTC that day. The record needs only that
+  envelope, as `devonly.pvt.json` beside the stored ones:
+  `make_threshold_report.py <dir> sim/comparator-pex/reports/threshold.pvt.20261226`.
 
 ## What ran, and what it proved
 

@@ -28,8 +28,8 @@ BRACKET_MV = mt.STEPS_MV[-1]
 TOL_MV = 0.001  # float slack on a bracket or control comparison
 MC_MEAN_MV = -0.91  # paired MC shift, extracted minus schematic (mc-grid.20261206-b)
 MC_RANGE_MV = (-1.30, -0.45)
-MANIFEST = "manifests/artifacts/comparator-pex-20261225-issue662-threshold.manifest.json"
-STORE_PREFIX = "sim/comparator-pex/reports/20261225-issue662-threshold"
+MANIFEST = "manifests/artifacts/comparator-pex-20261226-issue662-threshold.manifest.json"
+STORE_PREFIX = "sim/comparator-pex/reports/20261226-issue662-threshold"
 LEG_NAMES = {"schematic": "schematic", "devonly": "device-only", "pex": "full PEX"}
 SPLITS = (("sch_to_dev", "devonly", "schematic"), ("dev_to_pex", "pex", "devonly"),
           ("sch_to_pex", "pex", "schematic"))
