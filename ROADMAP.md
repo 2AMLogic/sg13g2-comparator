@@ -104,17 +104,18 @@ and waiting").
    also closed, as the consumer.
 2. **Find a sizing or bias that meets Row 2 and Row 4a together** (#665). The
    operator's ruling of 2026-12-25 closed draft DR-0033 (PR #490, unmerged;
-   the 8 µm pair is not adopted) and pointed the search from `w10`. The
-   first campaign is stored and unratified
-   ([`20261226-issue665-row2-search.md`](sim/klt-corner-verification/campaigns/20261226-issue665-row2-search.md)).
-   Of seven declared candidates, three are inside Rows 3 and 4 on the 18-point
-   screen, one (`p10_ib9`) fails Row 3c and three lack a fast bench. The two
-   with a complete Row 2 screen, both the 10 µm pair with a 16 µm switch,
-   screen 10 to 11 % noisier than `w10` (1.108 and 1.116 mV rms against its
-   1.008 on the same 18 points). Nothing is graded on the 45-point grid, and
-   `p9` (9 µm pair, 22.2 fC/side) has no Row 2 screen yet. The rest of the
-   screen waits on fleet capacity. A design change still needs its own
-   decision record, both keys and the operator's approval.
+   the 8 µm pair is not adopted) and pointed the search from `w10`. Three
+   campaigns are stored and unratified
+   ([first](sim/klt-corner-verification/campaigns/20261226-issue665-row2-search.md),
+   [continuation](sim/klt-corner-verification/campaigns/20261227-issue665-row2-search-continuation.md),
+   [closeout](sim/klt-corner-verification/campaigns/20261227-issue665-row2-search-closeout.md)).
+   All seven declared candidates are screened; one (`p10_ib9`) fails Row 3c.
+   The two the screen ranked lowest, `p9` (9 µm pair, 22.2 fC/side) and
+   `p10_sw16_n8`, fail Row 2 on the 45-point grid at 1.052 and 1.057 mV rms
+   against `w10`'s 1.041; the other four screen 1.049 to 1.128 against its
+   1.008 on the same 18 points. No listed setting meets both Targets, and the
+   report does not claim that no DR-0001 sizing exists. A design change still
+   needs its own decision record, both keys and the operator's approval.
    [Search on #665](https://github.com/2AMLogic/sg13g2-comparator/issues/665)
 
 ## Next
@@ -160,7 +161,9 @@ and waiting").
 - **#3 (tracker)** rests until every unmet T1 item's child closes.
 - **Items 5 and 8** still lack a design that meets both the Row 4a kickback
   and Row 2 noise Targets. DR-0034 sets the Row 2 investigation direction,
-  now through #665. Row 4a adoption remains open.
+  now through #665, whose declared search is complete with no listed setting
+  meeting both; the next direction (more in-topology settings, or a topology
+  alternative) is undecided. Row 4a adoption remains open.
 - **PR #554** is labelled `loom:blocked`; its fleet run (#556) has since landed.
 - **#529** carries `loom:operator`: the stored memory-series envelopes can only
   be fetched from a host on the artifact-broker roster.

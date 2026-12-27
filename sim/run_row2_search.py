@@ -61,9 +61,9 @@ NOISE_TAGS = tuple(f"{TRANSIENT_NOISE.name}.{sec}" for sec in sw.SCREEN_PROCESSE
 
 W10 = {**lw.candidate_geometry("10u")}
 #: the run id this campaign is stored and committed under. It continues the
-#: partial first campaign (PR #673), whose summary and manifest are append-only.
-CAMPAIGN_ID = "20261227-issue665-row2-search-continuation"
-PREVIOUS_CAMPAIGN = "20261226-issue665-row2-search"
+#: second campaign (PR #677), whose summary and manifest are append-only.
+CAMPAIGN_ID = "20261227-issue665-row2-search-closeout"
+PREVIOUS_CAMPAIGN = "20261227-issue665-row2-search-continuation"
 PREVIOUS_MANIFEST = f"manifests/artifacts/klt-corner-verification-{PREVIOUS_CAMPAIGN}.manifest.json"
 
 
@@ -489,11 +489,11 @@ def environment(env: dict, invocation: dict) -> dict:
 
 
 def restored_from_previous(root: Path, parts: dict[str, dict]) -> dict | None:
-    """Compare the files of every accepted screen pair (``parts``: candidate ->
-    verified tags) with the first campaign's manifest by sha256. A digest match
-    says the bytes are that stored object; a difference says only that they are
-    not, not where they came from. Rejected pairs are in neither list.
-    ``None`` when that manifest is not committed here."""
+    """Compare the files of every accepted part (``parts``: staged directory
+    name -> verified tags) with the previous campaign's manifest by sha256. A
+    digest match says the bytes are that stored object; a difference says only
+    that they are not, not where they came from. Rejected pairs are in neither
+    list. ``None`` when that manifest is not committed here."""
     path = build_mod.REPO_ROOT / PREVIOUS_MANIFEST
     if not path.is_file():
         return None
@@ -501,11 +501,11 @@ def restored_from_previous(root: Path, parts: dict[str, dict]) -> dict | None:
     archived = {entry["name"].removeprefix(prefix): entry["sha256"]
                 for entry in json.loads(path.read_bytes())["entries"]}
     identical, differing = [], []
-    for name, tags in parts.items():
-        sub = root / f"scr_{name}"
-        for tag in tags:
+    for directory, runtimes in parts.items():
+        sub = root / directory
+        for tag in runtimes:
             for part in staged_run.pair(sub, tag):
-                key = f"{sub.name}/{part.name}"
+                key = f"{directory}/{part.name}"
                 same = archived.get(key) == build_mod.sha256_file(part)
                 (identical if same else differing).append(key)
     return {"campaign": PREVIOUS_CAMPAIGN, "manifest": PREVIOUS_MANIFEST,
@@ -531,7 +531,9 @@ def report(root: Path) -> dict:
            "part_environment": parts,
            "screen_environment": {n: r.get(KICKBACK.name) for n, r in parts.items()
                                   if r.get(KICKBACK.name)},
-           "continues": restored_from_previous(root, parts)}
+           "continues": restored_from_previous(root, {
+               **{f"scr_{n}": r for n, r in parts.items()},
+               **{f"full_{r['name']}": r["part_environment"] for r in full}})}
     out["fast_missing"] = {
         name: [b for b in sw.SCREEN_BENCHES
                if not (root / f"scr_{name}" / f"{b}.envelope.json").is_file()]
@@ -629,7 +631,12 @@ def outcome(result: dict) -> dict:
             target = rows[row].get("target") or {}
             valid = target.get("points_valid", 0)
             if valid != expected_points:
-                problems.append(f"row {row}: {valid}/{expected_points} points valid")
+                missing = target.get("points_missing_or_invalid") or []
+                why = "; ".join(f"{m.get('point')}: {m.get('why')}" for m in missing[:3])
+                if len(missing) > 3:
+                    why += f"; and {len(missing) - 3} more"
+                problems.append(f"row {row}: {valid}/{expected_points} points valid"
+                                + (f" ({why})" if why else ""))
         entry = {"name": r["name"], "failing_rows": failures, "problems": problems,
                  "qualified_row4a": qualified,
                  "row2_grid_mean": (rows["2"].get("target") or {}).get("grid_mean")}
@@ -667,7 +674,13 @@ def _scope(result: dict, ver: dict) -> list[str]:
         L.append("**No candidate graded on the 45-point grid in this campaign meets Row 2 and "
                  "Row 4a together.**")
     elif ver["incomplete"]:
-        L.append("**No finalist has a complete 45-point grade in this campaign.**")
+        if all("2" in e["failing_rows"] for e in ver["incomplete"]):
+            L.append("**No candidate graded on the 45-point grid in this campaign meets Row 2 and "
+                     "Row 4a together: each fails Row 2 with every grid point valid.** No "
+                     "finalist's decision-qualified Row 4a is complete, so no final grade is "
+                     "published; a measured Row 2 failure does not depend on that qualification.")
+        else:
+            L.append("**No finalist has a complete 45-point grade in this campaign.**")
     else:
         L.append("**No candidate was graded on the 45-point grid in this campaign, so none is "
                  "reported as meeting Row 2 and Row 4a together.** The screen evidence below is "
@@ -679,7 +692,9 @@ def _scope(result: dict, ver: dict) -> list[str]:
     for e in ver["incomplete"]:
         reasons = list(e["problems"])
         if e["failing_rows"]:
-            reasons.append(f"fails Rows {', '.join(e['failing_rows'])}")
+            reasons.append(f"fails Rows {', '.join(e['failing_rows'])}"
+                           + (f" (Row 2 grid mean {_f(e['row2_grid_mean'], 6)} mV rms against "
+                              f"<= {_bound('2'):g})" if e["row2_grid_mean"] else ""))
         reasons.append(f"decision-qualified Row 4a {e['qualified_row4a']}")
         L.append(f"- `{e['name']}` is INCOMPLETE on the 45-point grid: {'; '.join(reasons)}.")
     L += ["", "Row 2 screen evidence (18 points unless a part count is given; characterization "
@@ -724,6 +739,9 @@ def _scope(result: dict, ver: dict) -> list[str]:
                 why = f"45-point grade: fails Rows {', '.join(entry['failing_rows'])}"
             else:
                 why = "45-point grade: INCOMPLETE"
+                if entry["failing_rows"]:
+                    why += (f" (fails Rows {', '.join(entry['failing_rows'])}; decision-qualified "
+                            f"Row 4a {entry['qualified_row4a']})")
         elif r is None:
             why = "no staged screen evidence"
         elif r["geometry_problems"] or r["fast_unavailable"]:
@@ -763,7 +781,13 @@ def _scope(result: dict, ver: dict) -> list[str]:
 
 
 def _remaining(result: dict, finalists: dict) -> list[str]:
-    """Listed settings the evidence neither grades on 45 points nor eliminates."""
+    """Listed settings the evidence neither grades on 45 points nor eliminates,
+    each with its screen rank and paired delta beside the graded finalists."""
+    ranked = result["selection"]["ranked"]
+    screen = {r["name"]: r for r in result["screen"]}
+    graded = [(screen[r["name"]]["row2_screen"] or {}).get("grid_mean")
+              for r in result["full"] if r["name"] in screen]
+    lowest = min((m for m in graded if m is not None), default=None)
     L = []
     for r in result["screen"]:
         if r["name"] in finalists or r["fast_breaches"]:
@@ -771,8 +795,18 @@ def _remaining(result: dict, finalists: dict) -> list[str]:
         mean = (r["row2_screen"] or {}).get("grid_mean")
         if mean is None:
             L.append(f"- `{r['name']}`: complete the 18-point screen.")
-        else:
-            L.append(f"- `{r['name']}`: screen mean {_f(mean, 6)} mV rms; no 45-point grade.")
+            continue
+        rank = (f"screen rank {ranked.index(r['name']) + 1} of {len(ranked)}"
+                if r["name"] in ranked else "unranked")
+        text = f"- `{r['name']}`: {rank}, {_f(mean, 6)} mV rms"
+        if lowest is not None:
+            gap = (mean - lowest) * 1e3
+            text += f", {abs(gap):.1f} uV {'above' if gap >= 0 else 'below'} the lowest " \
+                    "graded finalist's screen mean"
+        paired = r.get("row2_paired_vs_w10")
+        if paired:
+            text += f"; paired vs `w10` {_paired_text(paired)}"
+        L.append(text + "; no 45-point grade.")
     if not L:
         return []
     return ["", "Still open among the listed settings (neither graded on the 45-point grid nor "
@@ -802,14 +836,14 @@ def render_markdown(result: dict) -> str:
     previous = result.get("continues")
     if previous:
         total = len(previous["identical"]) + len(previous["differing"])
-        L += [f"This campaign continues `{previous['campaign']}` (PR #673), whose screen was "
-              "partial. Its stored evidence was restored from "
-              f"`{previous['manifest']}` and the screen was extended here. Of the {total} envelope "
-              "and invocation files in the accepted screen pairs, "
+        L += [f"This campaign continues `{previous['campaign']}` (PR #677), whose fast "
+              "screen was complete and which graded one finalist. Its stored evidence was "
+              f"restored from `{previous['manifest']}` and the search was completed here. "
+              f"Of the {total} envelope and invocation files in the accepted pairs, "
               f"{len(previous['identical'])} match that manifest's object of the same name by "
-              f"sha256 and {len(previous['differing'])} do not. The earlier summary and manifest "
-              "are unchanged, and this campaign's manifest re-stores every part under its own "
-              "id.", ""]
+              f"sha256 and {len(previous['differing'])} do not (the parts measured in this "
+              "campaign). The earlier summaries and manifests are unchanged, and this "
+              "campaign's manifest re-stores every part under its own id.", ""]
     # ---- starting point
     L += ["## Starting point: `w10` as measured (issue #498)", "",
           f"Source: `sim/klt-corner-verification/campaigns/{ref['campaign']}/full_w10/grading.md` "

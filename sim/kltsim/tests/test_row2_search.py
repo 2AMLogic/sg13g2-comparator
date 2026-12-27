@@ -228,8 +228,9 @@ class StagedTests(unittest.TestCase):
             "scr_p9/kickback.invocation.json", "scr_p9/regeneration.envelope.json",
             "scr_p9/regeneration.invocation.json"])
         text = self.md.read_text()
-        self.assertIn(f"continues `{rs.PREVIOUS_CAMPAIGN}` (PR #673)", text)
-        self.assertIn("Of the 4 envelope and invocation files in the accepted screen pairs, 1 match", text)
+        self.assertIn(f"continues `{rs.PREVIOUS_CAMPAIGN}` (PR #677)", text)
+        self.assertIn("Of the 4 envelope and invocation files in the accepted pairs, 1 match", text)
+        self.assertIn("do not (the parts measured in this campaign)", text)
         self.assertEqual(split, json.loads(self.out.read_bytes())["continues"])
 
         # A rejected pair has no provenance, whether or not its digest is known.
@@ -261,6 +262,28 @@ class StagedTests(unittest.TestCase):
         self.assertIn("- `p9`: complete the 18-point screen.",
                       self.md.read_text(encoding="utf-8"))
 
+    def test_open_settings_carry_their_screen_rank_beside_the_graded_finalist(self):
+        def stage_screen(candidate):
+            build_mod.commit_inputs(rs.plan_noise(self.root, candidate))
+            sub = self.root / f"scr_{candidate}"
+            for tag in rs.NOISE_TAGS:
+                request = sub / f"{tag}.request.json"
+                save_pair(sub, tag, _tn_screen_envelope(body_for(request), tag.split(".", 1)[1]))
+
+        self.stage_fast()
+        stage_screen("p9")
+        self.stage_full_standard(20)
+        self.stage_qualified(charge=26)
+        self.stage_fast("p10")
+        stage_screen("p10")
+        result = self.run_report()
+        self.assertEqual(result["selection"]["ranked"], ["p9", "p10"])
+        self.assertEqual([e["name"] for e in result["outcome"]["fails"]], ["p9"])
+        text = self.md.read_text(encoding="utf-8")
+        self.assertIn("- `p10`: screen rank 2 of 2, ", text)
+        self.assertIn("0.0 uV above the lowest graded finalist's screen mean; no 45-point grade.",
+                      text)
+
     def test_breach_with_missing_timing_stays_visible_but_cannot_finalize(self):
         self.stage_full_standard(20)
         self.stage_qualified()
@@ -272,7 +295,8 @@ class StagedTests(unittest.TestCase):
         result = self.run_report()
         entry, = result["outcome"]["incomplete"]
         self.assertEqual(entry["failing_rows"], ["3a"])
-        self.assertIn("row 3a: 44/45 points valid", entry["problems"])
+        self.assertTrue(any(p.startswith("row 3a: 44/45 points valid") for p in entry["problems"]),
+                        entry["problems"])
         self.assertIn("fails Rows 3a", self.md.read_text())
         self.assertFalse((self.full / "grading.json").exists())
         save_pair(self.full, "regeneration", regeneration_envelope(body, td50=lambda *_: 2.0))
@@ -288,7 +312,8 @@ class StagedTests(unittest.TestCase):
             corner["measurements"] = [m for m in corner["measurements"] if m["name"] != "p_avg_uw"]
         save_pair(self.full, "regeneration", env)
         entry, = self.run_report()["outcome"]["incomplete"]
-        self.assertIn("row 5b: 0/45 points valid", entry["problems"])
+        problem, = [p for p in entry["problems"] if p.startswith("row 5b: 0/45 points valid")]
+        self.assertIn("measurement p_avg_uw not reported", problem)
         self.assertFalse((self.full / "grading.md").exists())
         save_pair(self.full, "regeneration", regeneration_envelope(body))
         self.assertEqual(self.run_report()["outcome"]["meets"][0]["name"], "p9")
@@ -443,6 +468,24 @@ class StagedTests(unittest.TestCase):
                          "INCOMPLETE (44/45 qualified)")
         self.assertIn("- row4a: 1 of 45 corners are not qualified: ", self.md.read_text())
 
+    def test_measured_row2_failure_is_stated_when_no_grade_is_complete(self):
+        self.stage_full_standard(20, noise_fixture=lambda body: noise_envelope(
+            body, kplus=lambda *_: 50, kminus=lambda *_: 12))
+        self.stage_qualified(limit=1)
+        result = self.run_report()
+        entry, = result["outcome"]["incomplete"]
+        self.assertEqual(entry["failing_rows"], ["2"])
+        self.assertFalse((self.full / "grading.json").exists())
+        text = self.md.read_text(encoding="utf-8")
+        self.assertIn("meets Row 2 and Row 4a together: each fails Row 2 with every grid "
+                      "point valid.** No finalist's decision-qualified Row 4a is complete, "
+                      "so no final grade is published", text)
+        self.assertNotIn("No finalist has a complete 45-point grade", text)
+        self.assertIn("| `p9` | input pair 9 um | 45-point grade: INCOMPLETE (fails Rows 2; "
+                      "decision-qualified Row 4a INCOMPLETE (1/45 qualified)) |", text)
+        self.assertIn(f"fails Rows 2 (Row 2 grid mean {entry['row2_grid_mean']:.6g} mV rms "
+                      "against <= 1)", text)
+
     def test_qualified_miss_is_a_final_failure_with_standard_rows_passing(self):
         self.stage_full_standard(20)
         self.stage_qualified(charge=26)
@@ -585,7 +628,10 @@ class StagedTests(unittest.TestCase):
             path.unlink()
             path.with_name(path.name.replace(".envelope.", ".invocation.")).unlink()
         result = self.run_report()
-        self.assertIn("row 1: 9/45 points valid", result["outcome"]["incomplete"][0]["problems"])
+        problem, = [p for p in result["outcome"]["incomplete"][0]["problems"]
+                    if p.startswith("row 1: 9/45 points valid")]
+        self.assertIn("no Monte-Carlo population for this grid point", problem)
+        self.assertIn("and 33 more", problem)
         self.assertFalse((self.full / "grading.json").exists())
 
         env = offset_envelope(body_for(self.full / f"{tag}.request.json"))
