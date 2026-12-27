@@ -4,7 +4,7 @@
 
 Operator ruling of 2026-12-25 on PR #490 (since closed unmerged): find a sizing or bias that meets Row 2 (decision noise, grid mean <= 1.0 mV rms) and Row 4a (kickback charge <= 25 fC per side) together, starting from `w10`. Every bound applied below is the unchanged DR-0002 Target.
 
-This campaign continues `20261226-issue665-row2-search` (PR #673), whose screen was partial. Its stored evidence was restored hash-verified from `manifests/artifacts/klt-corner-verification-20261226-issue665-row2-search.manifest.json` and completed here: 34 of the 60 screen envelope and invocation files present are byte-identical to that manifest's objects; the other 26 were measured in this campaign. The earlier summary and manifest are unchanged, and this campaign's manifest re-stores every part under its own id.
+This campaign continues `20261226-issue665-row2-search` (PR #673), whose screen was partial. Its stored evidence was restored from `manifests/artifacts/klt-corner-verification-20261226-issue665-row2-search.manifest.json` and the screen was extended here. Of the 60 envelope and invocation files in the accepted screen pairs, 34 match that manifest's object of the same name by sha256 and 26 do not. The earlier summary and manifest are unchanged, and this campaign's manifest re-stores every part under its own id.
 
 ## Starting point: `w10` as measured (issue #498)
 
@@ -158,6 +158,14 @@ Every setting below is the DR-0001 topology with one geometry and bias override;
 | `p10_sw16_n8` | input pair 10 um, XM3/XM4 8 um, switch 16 um | 45-point grade: INCOMPLETE |
 | `p10_sw16_r4` | input pair 10 um, XM7/XM8 4 um, switch 16 um | inside Rows 3 and 4 on the screen; Row 2 screen 6/18 measured |
 
+Still open among the listed settings (neither graded on the 45-point grid nor eliminated by a fast-bench Target, so nothing here says whether they meet both Targets; a screen mean is not a 45-point verdict):
+
+- `p9`: screen mean 1.02139 mV rms; no 45-point grade.
+- `p10`: screen mean 1.04886 mV rms; no 45-point grade.
+- `p10_sw16`: screen mean 1.10779 mV rms; no 45-point grade.
+- `p10_sw16_l8`: screen mean 1.11596 mV rms; no 45-point grade.
+- `p10_sw16_r4`: complete the 18-point screen.
+
 Not searched here:
 
 - input-pair widths other than the ones in the table (the 8 um pair of `w10`, and the committed 12 um pair, are measured elsewhere);
@@ -204,14 +212,27 @@ A finite screen does not prove that no DR-0001 sizing meets both Targets. This r
 | `scr_p10_sw16_r4` | kickback | klt 0.10.13.dev46+gddcbf117d7a3 | 47 | `klt-sim-204b3eeb2736` | pass | 18 |
 | `scr_p10_sw16_r4` | regeneration | klt 0.10.14.dev664+g318850d54f95 | 47 | `klt-sim-baefef9e565b` | pass | 18 |
 | `scr_p10_sw16_r4` | transient_noise.mos_ff | klt 0.10.14.dev664+g318850d54f95 | 47 | `klt-sim-17387b906f25` | pass | 480 |
+| `full_p10_sw16_n8` | kickback | klt 0.10.14.dev664+g318850d54f95 | 47 | `klt-sim-b2b87e5249cd` | pass | 45 |
+| `full_p10_sw16_n8` | regeneration | klt 0.10.14.dev664+g318850d54f95 | 47 | `klt-sim-4de42c4c8e72` | pass | 45 |
+| `full_p10_sw16_n8` | offset_mc.mos_tt_mismatch | klt 0.10.14.dev664+g318850d54f95 | 47 | `klt-sim-db26839abff7` | pass | 540 |
+| `full_p10_sw16_n8` | offset_mc.mos_ff_mismatch | klt 0.10.14.dev664+g318850d54f95 | 47 | `klt-sim-db904dcecc0f` | pass | 540 |
+| `full_p10_sw16_n8` | offset_mc.mos_ss_mismatch | klt 0.10.14.dev664+g318850d54f95 | 47 | `klt-sim-75b871edbbda` | pass | 540 |
+| `full_p10_sw16_n8` | offset_mc.mos_fs_mismatch | klt 0.10.14.dev664+g318850d54f95 | 47 | `klt-sim-d360b2f0bdc7` | pass | 540 |
+| `full_p10_sw16_n8` | offset_mc.mos_sf_mismatch | klt 0.10.14.dev664+g318850d54f95 | 47 | `klt-sim-fd7859494cda` | pass | 540 |
+| `full_p10_sw16_n8` | transient_noise.mos_tt | klt 0.10.14.dev664+g318850d54f95 | 47 | `klt-sim-b956c53d3091` | pass | 720 |
+| `full_p10_sw16_n8` | transient_noise.mos_ff | klt 0.10.14.dev664+g318850d54f95 | 47 | `klt-sim-e1944da5abde` | pass | 720 |
+| `full_p10_sw16_n8` | transient_noise.mos_ss | klt 0.10.14.dev664+g318850d54f95 | 47 | `klt-sim-a3dfb8632c98` | pass | 720 |
+| `full_p10_sw16_n8` | transient_noise.mos_fs | klt 0.10.14.dev664+g318850d54f95 | 47 | `klt-sim-6d7d129259b6` | pass | 720 |
+| `full_p10_sw16_n8` | transient_noise.mos_sf | klt 0.10.14.dev664+g318850d54f95 | 47 | `klt-sim-90824f810cec` | pass | 720 |
+| `full_p10_sw16_n8` | kickback-init | klt 0.10.14.dev664+g318850d54f95 | 47 | `klt-sim-7d0a93f19308` | pass | 45 |
 
-The archived `w10` rows were measured with klt 0.9.3.dev2575 and ngspice 47; this campaign with klt 0.10.13.dev46+gddcbf117d7a3, klt 0.10.14.dev664+g318850d54f95 and ngspice 47. Each part's own client version and fleet job are in its stored invocation.
+The archived `w10` rows were measured with klt 0.9.3.dev2575 and ngspice 47. The verified screen and 45-point parts listed above record client klt 0.10.13.dev46+gddcbf117d7a3, klt 0.10.14.dev664+g318850d54f95 and ngspice 47. Each part's own client version and fleet job are in its stored invocation.
 
 Batch cost of this campaign: 15,327 planned fleet units across the built requests (a unit is one grid point, or one Monte Carlo trial of a grid point; a refused submission was re-submitted with the same units and is not counted again). Every attempt, admitted or refused, is in the stored `attempts.jsonl` of each directory.
 
 ## Stored evidence
 
-The bytes of this run are in the fleet artifact store, not in git (issue #318). Manifest: `manifests/artifacts/klt-corner-verification-20261227-issue665-row2-search-continuation.manifest.json` (177 objects, 90915308 B). Paths above are the manifest `name`s. Fetch one, hash-verified, with:
+The bytes of this run are in the fleet artifact store, not in git (issue #318). Manifest: `manifests/artifacts/klt-corner-verification-20261227-issue665-row2-search-continuation.manifest.json` (177 objects, 90918166 B). Paths above are the manifest `name`s. Fetch one, hash-verified, with:
 
 ```
 klt artifact get manifests/artifacts/klt-corner-verification-20261227-issue665-row2-search-continuation.manifest.json#<name> -o <out>
@@ -266,7 +287,7 @@ python3 scripts/check_artifact_manifests.py verify manifests/artifacts/klt-corne
 | `sim/klt-corner-verification/campaigns/20261227-issue665-row2-search-continuation/full_p10_sw16_n8/transient_noise.mos_tt.envelope.json` | 4329274 | `f9563f70765f62c382586eedbb2ab044e07103a9b7e16dcfafe7a9fb25851511` |
 | `sim/klt-corner-verification/campaigns/20261227-issue665-row2-search-continuation/full_p10_sw16_n8/transient_noise.mos_tt.invocation.json` | 3688 | `9e2ed11e20ad8e9a6f0b1c4ed2955700e2ca41179aaaaabccec4f3b2d8b8aaa9` |
 | `sim/klt-corner-verification/campaigns/20261227-issue665-row2-search-continuation/full_p10_sw16_n8/transient_noise.mos_tt.request.json` | 3252 | `1d0d57709322b2ed00e565c3d23ba7a0c30039897fc4b5433264c13cea12dae6` |
-| `sim/klt-corner-verification/campaigns/20261227-issue665-row2-search-continuation/report.json` | 237054 | `1b243708e28fea9a17a6a8eda7b9eba32e3b76dec5b07a42f5da10763c8626e4` |
+| `sim/klt-corner-verification/campaigns/20261227-issue665-row2-search-continuation/report.json` | 239912 | `853ccfad124c5812657132fdbbb06498541b210e6b1d43602ba8f16f9316de15` |
 | `sim/klt-corner-verification/campaigns/20261227-issue665-row2-search-continuation/scr_p10/artifacts-20261226.tar.gz` | 25406 | `999d0956c41bfe2bf49cf4208d2bfc605b71a851eddfd142c6b17a564f255b65` |
 | `sim/klt-corner-verification/campaigns/20261227-issue665-row2-search-continuation/scr_p10/artifacts.tar.gz` | 839704 | `a903630073b98b69bdf0029d3057fbf005245a8c7cc3bae0c159dddc9cd7cf32` |
 | `sim/klt-corner-verification/campaigns/20261227-issue665-row2-search-continuation/scr_p10/attempts.jsonl` | 46788 | `260e75c449b5549d8af1a21cc6280028c39bff43b288a0463e2caf11a42a5690` |

@@ -253,7 +253,7 @@ class StagedTests(unittest.TestCase):
         text = self.md.read_text(encoding="utf-8")
         for tag in tags:
             self.assertIn(f"| `full_p9` | {tag} |", text)
-        self.assertIn("record klt none recorded and ngspice 99.", text)
+        self.assertIn("record client none recorded and ngspice 99.", text)
 
     def test_unfinished_settings_are_listed_as_still_open(self):
         self.stage_fast()

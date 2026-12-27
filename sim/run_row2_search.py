@@ -1005,7 +1005,7 @@ def render_markdown(result: dict) -> str:
                                       for r in runtimes.values() if r.get(key)}))
                     or "none recorded" for key in ("klt", "ngspice"))
     L += ["", "The archived `w10` rows were measured with klt 0.9.3.dev2575 and ngspice 47. "
-          f"The verified screen and 45-point parts listed above record klt {klt} and ngspice "
+          f"The verified screen and 45-point parts listed above record client {klt} and ngspice "
           f"{ngspice}. Each part's own client version and fleet job are in its stored "
           "invocation.", ""]
     L += [f"Batch cost of this campaign: {result['units_submitted']:,} planned fleet units across "
