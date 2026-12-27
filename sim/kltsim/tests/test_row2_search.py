@@ -224,13 +224,42 @@ class StagedTests(unittest.TestCase):
              "sha256": build_mod.sha256_file(archived)}]}))
         split = self.run_report()["continues"]
         self.assertEqual(split["identical"], ["scr_p9/kickback.envelope.json"])
-        self.assertEqual(sorted(split["measured_here"]), [
+        self.assertEqual(sorted(split["differing"]), [
             "scr_p9/kickback.invocation.json", "scr_p9/regeneration.envelope.json",
             "scr_p9/regeneration.invocation.json"])
         text = self.md.read_text()
         self.assertIn(f"continues `{rs.PREVIOUS_CAMPAIGN}` (PR #673)", text)
-        self.assertIn("1 of the 4 screen envelope and invocation files present", text)
+        self.assertIn("Of the 4 envelope and invocation files in the accepted screen pairs, 1 match", text)
         self.assertEqual(split, json.loads(self.out.read_bytes())["continues"])
+
+        # A rejected pair has no provenance, whether or not its digest is known.
+        archived.write_text("{}")
+        result = self.run_report()
+        self.assertFalse(result["screen"][0]["metrics"]["qkick_worst"]["available"])
+        self.assertEqual(result["continues"]["identical"], [])
+        self.assertEqual(sorted(result["continues"]["differing"]), [
+            "scr_p9/regeneration.envelope.json", "scr_p9/regeneration.invocation.json"])
+
+    def test_full_grid_parts_are_in_the_environment_table(self):
+        self.stage_full_standard(20)
+        self.stage_qualified()
+        path = self.full / "regeneration.envelope.json"
+        env = json.loads(path.read_bytes())
+        env["environment"]["engine_version"] = "99"
+        save_pair(self.full, "regeneration", env)
+        result = self.run_report()
+        tags = {p.name.removesuffix(".envelope.json") for p in self.full.glob("*.envelope.json")}
+        self.assertEqual(set(result["full"][0]["part_environment"]), tags)
+        text = self.md.read_text(encoding="utf-8")
+        for tag in tags:
+            self.assertIn(f"| `full_p9` | {tag} |", text)
+        self.assertIn("record klt none recorded and ngspice 99.", text)
+
+    def test_unfinished_settings_are_listed_as_still_open(self):
+        self.stage_fast()
+        self.run_report()
+        self.assertIn("- `p9`: complete the 18-point screen.",
+                      self.md.read_text(encoding="utf-8"))
 
     def test_breach_with_missing_timing_stays_visible_but_cannot_finalize(self):
         self.stage_full_standard(20)

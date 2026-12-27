@@ -462,16 +462,21 @@ def qualified_kickback(evidence: grade_mod.BenchEvidence) -> dict | None:
 def full_rows(root: Path, name: str, dut: grade_mod.DutReference) -> dict:
     sub = root / f"full_{name}"
     planned = dict(plan_full(root, name))
-    benches = {bench.name: load_bench(sub, bench.name, tuple(build_mod.part_tags(bench)),
-                                     planned)[0] for bench in FULL_BENCHES}
+    loaded = {bench.name: load_bench(sub, bench.name, tuple(build_mod.part_tags(bench)), planned)
+              for bench in FULL_BENCHES}
+    benches = {bench: evidence for bench, (evidence, _) in loaded.items()}
     spec = json.loads((build_mod.EXPERIMENT_DIR / "rows.json").read_text(encoding="utf-8"))
     result = grade_mod.grade(spec, benches, dut)
     result["campaign"] = sub.name
-    init, _ = load_bench(sub, INIT_TAG, (INIT_TAG,), planned)
+    init, init_inv = load_bench(sub, INIT_TAG, (INIT_TAG,), planned)
+    runtimes = {tag: environment(env, invocations[tag])
+                for evidence, invocations in [*loaded.values(), (init, init_inv)]
+                for tag, env in evidence.envelopes}
     problems = [f"{bench}: {problem}" for bench, ev in result["benches"].items()
                 for problem in ev["chain_problems"] + ev["dut_problems"]]
     return {"name": name, "grading": result, "qualified_kickback": qualified_kickback(init),
-            "problems": problems, "units_submitted": planned_units(planned)}
+            "problems": problems, "units_submitted": planned_units(planned),
+            "part_environment": runtimes}
 
 
 def environment(env: dict, invocation: dict) -> dict:
@@ -483,26 +488,28 @@ def environment(env: dict, invocation: dict) -> dict:
             "units": env.get("corner_count")}
 
 
-def restored_from_previous(root: Path) -> dict | None:
-    """Split the staged screen envelopes and invocations into those byte-identical
-    to the first campaign's stored objects and those measured in this campaign.
-    ``None`` when the first campaign's manifest is not committed here."""
+def restored_from_previous(root: Path, parts: dict[str, dict]) -> dict | None:
+    """Compare the files of every accepted screen pair (``parts``: candidate ->
+    verified tags) with the first campaign's manifest by sha256. A digest match
+    says the bytes are that stored object; a difference says only that they are
+    not, not where they came from. Rejected pairs are in neither list.
+    ``None`` when that manifest is not committed here."""
     path = build_mod.REPO_ROOT / PREVIOUS_MANIFEST
     if not path.is_file():
         return None
     prefix = f"sim/klt-corner-verification/campaigns/{PREVIOUS_CAMPAIGN}/"
     archived = {entry["name"].removeprefix(prefix): entry["sha256"]
                 for entry in json.loads(path.read_bytes())["entries"]}
-    identical, measured = [], []
-    for name in CANDIDATES:
+    identical, differing = [], []
+    for name, tags in parts.items():
         sub = root / f"scr_{name}"
-        for part in sorted(sub.glob("*.envelope.json")) + sorted(sub.glob("*.invocation.json")):
-            if part.is_symlink() or not part.is_file():
-                continue
-            same = archived.get(f"{sub.name}/{part.name}") == build_mod.sha256_file(part)
-            (identical if same else measured).append(f"{sub.name}/{part.name}")
+        for tag in tags:
+            for part in staged_run.pair(sub, tag):
+                key = f"{sub.name}/{part.name}"
+                same = archived.get(key) == build_mod.sha256_file(part)
+                (identical if same else differing).append(key)
     return {"campaign": PREVIOUS_CAMPAIGN, "manifest": PREVIOUS_MANIFEST,
-            "identical": identical, "measured_here": measured}
+            "identical": identical, "differing": differing}
 
 
 def report(root: Path) -> dict:
@@ -524,7 +531,7 @@ def report(root: Path) -> dict:
            "part_environment": parts,
            "screen_environment": {n: r.get(KICKBACK.name) for n, r in parts.items()
                                   if r.get(KICKBACK.name)},
-           "continues": restored_from_previous(root)}
+           "continues": restored_from_previous(root, parts)}
     out["fast_missing"] = {
         name: [b for b in sw.SCREEN_BENCHES
                if not (root / f"scr_{name}" / f"{b}.envelope.json").is_file()]
@@ -736,6 +743,7 @@ def _scope(result: dict, ver: dict) -> list[str]:
             if r["row2_problems"]:
                 why += "; Row 2 evidence rejected"
         L.append(f"| `{name}` | {_geometry_label(name)} | {why} |")
+    L += _remaining(result, finalists)
     L += ["", "Not searched here:", "",
           "- input-pair widths other than the ones in the table (the 8 um pair of `w10`, and "
           "the committed 12 um pair, are measured elsewhere);",
@@ -752,6 +760,24 @@ def _scope(result: dict, ver: dict) -> list[str]:
           "claims only what the table above measures: which of the listed settings meet, fail or "
           "were not reached.", ""]
     return L
+
+
+def _remaining(result: dict, finalists: dict) -> list[str]:
+    """Listed settings the evidence neither grades on 45 points nor eliminates."""
+    L = []
+    for r in result["screen"]:
+        if r["name"] in finalists or r["fast_breaches"]:
+            continue
+        mean = (r["row2_screen"] or {}).get("grid_mean")
+        if mean is None:
+            L.append(f"- `{r['name']}`: complete the 18-point screen.")
+        else:
+            L.append(f"- `{r['name']}`: screen mean {_f(mean, 6)} mV rms; no 45-point grade.")
+    if not L:
+        return []
+    return ["", "Still open among the listed settings (neither graded on the 45-point grid nor "
+            "eliminated by a fast-bench Target, so nothing here says whether they meet both "
+            "Targets; a screen mean is not a 45-point verdict):", "", *L]
 
 
 def render_markdown(result: dict) -> str:
@@ -775,14 +801,15 @@ def render_markdown(result: dict) -> str:
          "unchanged DR-0002 Target.", ""]
     previous = result.get("continues")
     if previous:
+        total = len(previous["identical"]) + len(previous["differing"])
         L += [f"This campaign continues `{previous['campaign']}` (PR #673), whose screen was "
-              "partial. Its stored evidence was restored hash-verified from "
-              f"`{previous['manifest']}` and completed here: {len(previous['identical'])} of the "
-              f"{len(previous['identical']) + len(previous['measured_here'])} screen envelope and "
-              "invocation files present are byte-identical to that manifest's objects; the other "
-              f"{len(previous['measured_here'])} were measured in this campaign. The earlier "
-              "summary and manifest are unchanged, and this campaign's manifest re-stores every "
-              "part under its own id.", ""]
+              "partial. Its stored evidence was restored from "
+              f"`{previous['manifest']}` and the screen was extended here. Of the {total} envelope "
+              "and invocation files in the accepted screen pairs, "
+              f"{len(previous['identical'])} match that manifest's object of the same name by "
+              f"sha256 and {len(previous['differing'])} do not. The earlier summary and manifest "
+              "are unchanged, and this campaign's manifest re-stores every part under its own "
+              "id.", ""]
     # ---- starting point
     L += ["## Starting point: `w10` as measured (issue #498)", "",
           f"Source: `sim/klt-corner-verification/campaigns/{ref['campaign']}/full_w10/grading.md` "
@@ -968,15 +995,19 @@ def render_markdown(result: dict) -> str:
     # ---- environments
     L += ["## Environments", "",
           "| directory | part | klt | ngspice | fleet job | envelope status | units |", "|---|---|---|---|---|---|---|"]
-    for name, runtimes in result["part_environment"].items():
+    directories = {f"scr_{name}": runtimes for name, runtimes in result["part_environment"].items()}
+    directories.update({f"full_{name}": r["part_environment"] for name, r in full.items()})
+    for directory, runtimes in directories.items():
         for tag, r in runtimes.items():
-            L.append(f"| `scr_{name}` | {tag} | {r.get('klt')} | {r.get('ngspice')} | "
+            L.append(f"| `{directory}` | {tag} | {r.get('klt')} | {r.get('ngspice')} | "
                      f"`{r.get('job')}` | {r.get('status')} | {r.get('units')} |")
-    versions = sorted({r.get("klt") for r in result["part_environment"].values()
-                       for r in r.values() if r.get("klt")})
-    L += ["", "The archived `w10` rows were measured with klt 0.9.3.dev2575 and ngspice 47; "
-          f"this campaign with {', '.join(versions) or 'no verified part'} and ngspice 47. "
-          "Each part's own client version and fleet job are in its stored invocation.", ""]
+    klt, ngspice = (", ".join(sorted({str(r[key]) for runtimes in directories.values()
+                                      for r in runtimes.values() if r.get(key)}))
+                    or "none recorded" for key in ("klt", "ngspice"))
+    L += ["", "The archived `w10` rows were measured with klt 0.9.3.dev2575 and ngspice 47. "
+          f"The verified screen and 45-point parts listed above record klt {klt} and ngspice "
+          f"{ngspice}. Each part's own client version and fleet job are in its stored "
+          "invocation.", ""]
     L += [f"Batch cost of this campaign: {result['units_submitted']:,} planned fleet units across "
           "the built requests (a unit is one grid point, or one Monte Carlo trial of a grid "
           "point; a refused submission was re-submitted with the same units and is not counted "
