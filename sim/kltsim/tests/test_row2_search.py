@@ -209,6 +209,58 @@ class StagedTests(unittest.TestCase):
                            for key in rs.kd.expected_keys()[:limit]]}
         save_pair(self.full, rs.INIT_TAG, env)
 
+    def test_continuation_splits_restored_parts_from_new_ones(self):
+        self.stage_fast()
+        manifest = self.root / "previous.manifest.json"
+        no_manifest = mock.patch.object(rs, "PREVIOUS_MANIFEST", str(manifest))
+        no_manifest.start()
+        self.addCleanup(no_manifest.stop)
+        self.assertIsNone(self.run_report()["continues"])
+        self.assertNotIn("This campaign continues", self.md.read_text())
+        archived = self.scr / "kickback.envelope.json"
+        prefix = f"sim/klt-corner-verification/campaigns/{rs.PREVIOUS_CAMPAIGN}/"
+        manifest.write_text(json.dumps({"entries": [
+            {"name": prefix + "scr_p9/kickback.envelope.json",
+             "sha256": build_mod.sha256_file(archived)}]}))
+        split = self.run_report()["continues"]
+        self.assertEqual(split["identical"], ["scr_p9/kickback.envelope.json"])
+        self.assertEqual(sorted(split["differing"]), [
+            "scr_p9/kickback.invocation.json", "scr_p9/regeneration.envelope.json",
+            "scr_p9/regeneration.invocation.json"])
+        text = self.md.read_text()
+        self.assertIn(f"continues `{rs.PREVIOUS_CAMPAIGN}` (PR #673)", text)
+        self.assertIn("Of the 4 envelope and invocation files in the accepted screen pairs, 1 match", text)
+        self.assertEqual(split, json.loads(self.out.read_bytes())["continues"])
+
+        # A rejected pair has no provenance, whether or not its digest is known.
+        archived.write_text("{}")
+        result = self.run_report()
+        self.assertFalse(result["screen"][0]["metrics"]["qkick_worst"]["available"])
+        self.assertEqual(result["continues"]["identical"], [])
+        self.assertEqual(sorted(result["continues"]["differing"]), [
+            "scr_p9/regeneration.envelope.json", "scr_p9/regeneration.invocation.json"])
+
+    def test_full_grid_parts_are_in_the_environment_table(self):
+        self.stage_full_standard(20)
+        self.stage_qualified()
+        path = self.full / "regeneration.envelope.json"
+        env = json.loads(path.read_bytes())
+        env["environment"]["engine_version"] = "99"
+        save_pair(self.full, "regeneration", env)
+        result = self.run_report()
+        tags = {p.name.removesuffix(".envelope.json") for p in self.full.glob("*.envelope.json")}
+        self.assertEqual(set(result["full"][0]["part_environment"]), tags)
+        text = self.md.read_text(encoding="utf-8")
+        for tag in tags:
+            self.assertIn(f"| `full_p9` | {tag} |", text)
+        self.assertIn("record client none recorded and ngspice 99.", text)
+
+    def test_unfinished_settings_are_listed_as_still_open(self):
+        self.stage_fast()
+        self.run_report()
+        self.assertIn("- `p9`: complete the 18-point screen.",
+                      self.md.read_text(encoding="utf-8"))
+
     def test_breach_with_missing_timing_stays_visible_but_cannot_finalize(self):
         self.stage_full_standard(20)
         self.stage_qualified()
@@ -374,6 +426,22 @@ class StagedTests(unittest.TestCase):
         self.assertFalse((self.full / "grading.json").exists())
         self.assertIn("| `p9` | input pair 9 um | 45-point grade: INCOMPLETE |",
                       self.md.read_text(encoding="utf-8"))
+
+    def test_unqualified_corners_list_their_reasons(self):
+        self.stage_full_standard(20)
+        keys = rs.kd.expected_keys()
+        body = body_for(self.full / "kickback-init.request.json")
+        env = {"provenance": {"input": {"content_hash": "sha256:" + build_mod.sha256_bytes(body.encode())}},
+               "environment": {"netlist_source": "schematic"},
+               "corners": [qualified_corner(key, {"qkick_p_fc": 20, "qkick_fc": 20})
+                           for key in keys[:-1]]
+                          + [qualified_corner(keys[-1], {"qkick_p_fc": None, "qkick_n_fc": None,
+                                                        "qkick_fc": 20})]}
+        save_pair(self.full, rs.INIT_TAG, env)
+        result = self.run_report()
+        self.assertEqual(result["outcome"]["incomplete"][0]["qualified_row4a"],
+                         "INCOMPLETE (44/45 qualified)")
+        self.assertIn("- row4a: 1 of 45 corners are not qualified: ", self.md.read_text())
 
     def test_qualified_miss_is_a_final_failure_with_standard_rows_passing(self):
         self.stage_full_standard(20)

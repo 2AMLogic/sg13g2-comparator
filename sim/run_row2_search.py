@@ -60,8 +60,11 @@ INIT_TAG = "kickback-init"
 NOISE_TAGS = tuple(f"{TRANSIENT_NOISE.name}.{sec}" for sec in sw.SCREEN_PROCESSES)
 
 W10 = {**lw.candidate_geometry("10u")}
-#: the run id this campaign is stored and committed under
-CAMPAIGN_ID = "20261226-issue665-row2-search"
+#: the run id this campaign is stored and committed under. It continues the
+#: partial first campaign (PR #673), whose summary and manifest are append-only.
+CAMPAIGN_ID = "20261227-issue665-row2-search-continuation"
+PREVIOUS_CAMPAIGN = "20261226-issue665-row2-search"
+PREVIOUS_MANIFEST = f"manifests/artifacts/klt-corner-verification-{PREVIOUS_CAMPAIGN}.manifest.json"
 
 
 def _candidate(pair: str = "8u", ib: float = 1e-05, **widths: str) -> dict:
@@ -341,12 +344,13 @@ def load_bench(sub: Path, bench: str, tags: tuple[str, ...],
 
 
 def screen_rows(root: Path, name: str, dut: grade_mod.DutReference) -> tuple[dict, dict]:
+    """The screen row of one candidate and the runtime of each of its verified parts."""
     sub = root / f"scr_{name}"
     planned = dict(plan_fast(root, name) + plan_noise(root, name))
     kickback, inv = load_bench(sub, KICKBACK.name, (KICKBACK.name,), planned)
-    regen, _ = load_bench(sub, REGENERATION.name, (REGENERATION.name,), planned)
-    runtime = (environment(kickback.envelopes[0][1], inv[KICKBACK.name])
-               if kickback.envelopes else {})
+    regen, regen_inv = load_bench(sub, REGENERATION.name, (REGENERATION.name,), planned)
+    runtimes = {tag: environment(env, invocations[tag]) for evidence, invocations in
+                ((kickback, inv), (regen, regen_inv)) for tag, env in evidence.envelopes}
     candidate = CANDIDATES[name]
     geometry = {**candidate["geometry"], **candidate["params"]}
     fast = sw.screen_candidate(sub, {ev.name: ev for ev in (kickback, regen)}, dut, geometry, [])
@@ -358,14 +362,15 @@ def screen_rows(root: Path, name: str, dut: grade_mod.DutReference) -> tuple[dic
            "fast_breaches": breaches, "fast_unavailable": unavailable,
            "row2_screen": None, "row2_problems": [], "row2_notes": [],
            "row2_partial": [], "units_submitted": planned_units(planned)}
-    noise, _ = load_bench(sub, TRANSIENT_NOISE.name, NOISE_TAGS, planned)
+    noise, noise_inv = load_bench(sub, TRANSIENT_NOISE.name, NOISE_TAGS, planned)
+    runtimes.update({tag: environment(env, noise_inv[tag]) for tag, env in noise.envelopes})
     out["row2_problems"] = noise.chain_problems
     if not noise.envelopes:
-        return out, runtime
+        return out, runtimes
     dut_problems = grade_mod.check_dut(noise, dut)
     if dut_problems:
         out["row2_problems"].extend(dut_problems)
-        return out, runtime
+        return out, runtimes
     # Only bound parts enter reduction. Missing or rejected parts leave holes
     # in the expected 18 points even if other processes have valid results.
     details, notes = grade_mod.mc_probit_noise(noise, lw._row2_evidence(), lw.SCREEN_GRID)
@@ -379,7 +384,7 @@ def screen_rows(root: Path, name: str, dut: grade_mod.DutReference) -> tuple[dic
         parts = [tag.rsplit(".mos_", 1)[1] for tag, _ in noise.envelopes]
         out["row2_partial"] = [{"parts": parts, "problems": [],
                                "points": [d for d in points if d["point"].split("_")[0] in parts]}]
-    return out, runtime
+    return out, runtimes
 
 
 def paired_deltas(points: list[dict], ref: dict) -> dict | None:
@@ -457,16 +462,21 @@ def qualified_kickback(evidence: grade_mod.BenchEvidence) -> dict | None:
 def full_rows(root: Path, name: str, dut: grade_mod.DutReference) -> dict:
     sub = root / f"full_{name}"
     planned = dict(plan_full(root, name))
-    benches = {bench.name: load_bench(sub, bench.name, tuple(build_mod.part_tags(bench)),
-                                     planned)[0] for bench in FULL_BENCHES}
+    loaded = {bench.name: load_bench(sub, bench.name, tuple(build_mod.part_tags(bench)), planned)
+              for bench in FULL_BENCHES}
+    benches = {bench: evidence for bench, (evidence, _) in loaded.items()}
     spec = json.loads((build_mod.EXPERIMENT_DIR / "rows.json").read_text(encoding="utf-8"))
     result = grade_mod.grade(spec, benches, dut)
     result["campaign"] = sub.name
-    init, _ = load_bench(sub, INIT_TAG, (INIT_TAG,), planned)
+    init, init_inv = load_bench(sub, INIT_TAG, (INIT_TAG,), planned)
+    runtimes = {tag: environment(env, invocations[tag])
+                for evidence, invocations in [*loaded.values(), (init, init_inv)]
+                for tag, env in evidence.envelopes}
     problems = [f"{bench}: {problem}" for bench, ev in result["benches"].items()
                 for problem in ev["chain_problems"] + ev["dut_problems"]]
     return {"name": name, "grading": result, "qualified_kickback": qualified_kickback(init),
-            "problems": problems, "units_submitted": planned_units(planned)}
+            "problems": problems, "units_submitted": planned_units(planned),
+            "part_environment": runtimes}
 
 
 def environment(env: dict, invocation: dict) -> dict:
@@ -478,15 +488,38 @@ def environment(env: dict, invocation: dict) -> dict:
             "units": env.get("corner_count")}
 
 
+def restored_from_previous(root: Path, parts: dict[str, dict]) -> dict | None:
+    """Compare the files of every accepted screen pair (``parts``: candidate ->
+    verified tags) with the first campaign's manifest by sha256. A digest match
+    says the bytes are that stored object; a difference says only that they are
+    not, not where they came from. Rejected pairs are in neither list.
+    ``None`` when that manifest is not committed here."""
+    path = build_mod.REPO_ROOT / PREVIOUS_MANIFEST
+    if not path.is_file():
+        return None
+    prefix = f"sim/klt-corner-verification/campaigns/{PREVIOUS_CAMPAIGN}/"
+    archived = {entry["name"].removeprefix(prefix): entry["sha256"]
+                for entry in json.loads(path.read_bytes())["entries"]}
+    identical, differing = [], []
+    for name, tags in parts.items():
+        sub = root / f"scr_{name}"
+        for tag in tags:
+            for part in staged_run.pair(sub, tag):
+                key = f"{sub.name}/{part.name}"
+                same = archived.get(key) == build_mod.sha256_file(part)
+                (identical if same else differing).append(key)
+    return {"campaign": PREVIOUS_CAMPAIGN, "manifest": PREVIOUS_MANIFEST,
+            "identical": identical, "differing": differing}
+
+
 def report(root: Path) -> dict:
     dut = grade_mod.load_dut_reference()
-    screen, runtimes = [], {}
+    screen, parts = [], {}
     for name in CANDIDATES:
         if (root / f"scr_{name}").is_dir():
-            row, runtime = screen_rows(root, name, dut)
+            row, runtimes = screen_rows(root, name, dut)
             screen.append(row)
-            if runtime:
-                runtimes[name] = runtime
+            parts[name] = runtimes
     full = [full_rows(root, name, dut) for name in CANDIDATES
             if (root / f"full_{name}").is_dir()]
     ref = reference()
@@ -494,7 +527,11 @@ def report(root: Path) -> dict:
         row["row2_paired_vs_w10"] = paired_row2(row, ref)
     out = {"schema": "sg13g2-comparator/row2-search-report/1", "issue": 665,
            "campaign": CAMPAIGN_ID, "reference": ref, "screen": screen,
-           "selection": selection(screen), "screen_environment": runtimes, "full": full}
+           "selection": selection(screen), "full": full,
+           "part_environment": parts,
+           "screen_environment": {n: r.get(KICKBACK.name) for n, r in parts.items()
+                                  if r.get(KICKBACK.name)},
+           "continues": restored_from_previous(root, parts)}
     out["fast_missing"] = {
         name: [b for b in sw.SCREEN_BENCHES
                if not (root / f"scr_{name}" / f"{b}.envelope.json").is_file()]
@@ -706,6 +743,7 @@ def _scope(result: dict, ver: dict) -> list[str]:
             if r["row2_problems"]:
                 why += "; Row 2 evidence rejected"
         L.append(f"| `{name}` | {_geometry_label(name)} | {why} |")
+    L += _remaining(result, finalists)
     L += ["", "Not searched here:", "",
           "- input-pair widths other than the ones in the table (the 8 um pair of `w10`, and "
           "the committed 12 um pair, are measured elsewhere);",
@@ -722,6 +760,24 @@ def _scope(result: dict, ver: dict) -> list[str]:
           "claims only what the table above measures: which of the listed settings meet, fail or "
           "were not reached.", ""]
     return L
+
+
+def _remaining(result: dict, finalists: dict) -> list[str]:
+    """Listed settings the evidence neither grades on 45 points nor eliminates."""
+    L = []
+    for r in result["screen"]:
+        if r["name"] in finalists or r["fast_breaches"]:
+            continue
+        mean = (r["row2_screen"] or {}).get("grid_mean")
+        if mean is None:
+            L.append(f"- `{r['name']}`: complete the 18-point screen.")
+        else:
+            L.append(f"- `{r['name']}`: screen mean {_f(mean, 6)} mV rms; no 45-point grade.")
+    if not L:
+        return []
+    return ["", "Still open among the listed settings (neither graded on the 45-point grid nor "
+            "eliminated by a fast-bench Target, so nothing here says whether they meet both "
+            "Targets; a screen mean is not a 45-point verdict):", "", *L]
 
 
 def render_markdown(result: dict) -> str:
@@ -743,6 +799,17 @@ def render_markdown(result: dict) -> str:
          "that meets Row 2 (decision noise, grid mean <= 1.0 mV rms) and Row 4a (kickback charge "
          "<= 25 fC per side) together, starting from `w10`. Every bound applied below is the "
          "unchanged DR-0002 Target.", ""]
+    previous = result.get("continues")
+    if previous:
+        total = len(previous["identical"]) + len(previous["differing"])
+        L += [f"This campaign continues `{previous['campaign']}` (PR #673), whose screen was "
+              "partial. Its stored evidence was restored from "
+              f"`{previous['manifest']}` and the screen was extended here. Of the {total} envelope "
+              "and invocation files in the accepted screen pairs, "
+              f"{len(previous['identical'])} match that manifest's object of the same name by "
+              f"sha256 and {len(previous['differing'])} do not. The earlier summary and manifest "
+              "are unchanged, and this campaign's manifest re-stores every part under its own "
+              "id.", ""]
     # ---- starting point
     L += ["## Starting point: `w10` as measured (issue #498)", "",
           f"Source: `sim/klt-corner-verification/campaigns/{ref['campaign']}/full_w10/grading.md` "
@@ -916,19 +983,31 @@ def render_markdown(result: dict) -> str:
                       f"({qk['summary']['row4a']['qkick_n_fc']['max_at']})."]
             for note in qk["notes"]:
                 L.append(f"- {note}")
+            for row, s in qk["summary"].items():
+                if s["invalid"]:
+                    reasons = sorted({reason for corner in s["invalid"] for reason in corner["failed"]})
+                    L.append(f"- {row}: {len(s['invalid'])} of {s['points_expected']} corners are "
+                             "not qualified: " + "; ".join(reasons) + ".")
         else:
             L += ["", "Decision-qualified kickback: not run."]
         L.append("")
     L += _scope(result, verdicts)
     # ---- environments
     L += ["## Environments", "",
-          "| directory | bench | klt | ngspice | fleet job | envelope status | units |", "|---|---|---|---|---|---|---|"]
-    for r in result["screen_environment"].items():
-        L.append(f"| `scr_{r[0]}` | kickback | {r[1].get('klt')} | {r[1].get('ngspice')} | "
-                 f"`{r[1].get('job')}` | {r[1].get('status')} | {r[1].get('units')} |")
-    L += ["", f"The archived `w10` rows were measured with klt 0.9.3.dev2575 and ngspice 47; "
-          f"this campaign with {next(iter(result['screen_environment'].values()), {}).get('klt')} "
-          "and ngspice 47.", ""]
+          "| directory | part | klt | ngspice | fleet job | envelope status | units |", "|---|---|---|---|---|---|---|"]
+    directories = {f"scr_{name}": runtimes for name, runtimes in result["part_environment"].items()}
+    directories.update({f"full_{name}": r["part_environment"] for name, r in full.items()})
+    for directory, runtimes in directories.items():
+        for tag, r in runtimes.items():
+            L.append(f"| `{directory}` | {tag} | {r.get('klt')} | {r.get('ngspice')} | "
+                     f"`{r.get('job')}` | {r.get('status')} | {r.get('units')} |")
+    klt, ngspice = (", ".join(sorted({str(r[key]) for runtimes in directories.values()
+                                      for r in runtimes.values() if r.get(key)}))
+                    or "none recorded" for key in ("klt", "ngspice"))
+    L += ["", "The archived `w10` rows were measured with klt 0.9.3.dev2575 and ngspice 47. "
+          f"The verified screen and 45-point parts listed above record client {klt} and ngspice "
+          f"{ngspice}. Each part's own client version and fleet job are in its stored "
+          "invocation.", ""]
     L += [f"Batch cost of this campaign: {result['units_submitted']:,} planned fleet units across "
           "the built requests (a unit is one grid point, or one Monte Carlo trial of a grid "
           "point; a refused submission was re-submitted with the same units and is not counted "
