@@ -148,7 +148,8 @@ def load_hashed(path, parse_constant=reject_constant):
     reported measurements. `parse_constant` is json's own hook and defaults to `reject_constant`, so a non-finite
     constant is refused as load() refuses it; the Row 4a and Row 5b generators read their envelope and their
     schematic port reference through here. The device-only attribution renderer passes None to keep the plain
-    json.loads() decoding it always had (issue #672)."""
+    json.loads() decoding it always had (issue #672). The noise record generator passes None for its submitted
+    request the same way (issue #679)."""
     data = Path(path).read_bytes()
     # Match Path.read_text()'s encoding and universal newlines while keeping the original bytes for the digest.
     with io.TextIOWrapper(io.BytesIO(data)) as stream:
