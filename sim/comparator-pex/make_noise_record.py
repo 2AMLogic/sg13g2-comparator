@@ -35,13 +35,16 @@ DR-0002 verdict, and no bound is read or changed here.
 """
 import argparse
 import collections
-import hashlib
 import json
 import math
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(HERE))  # also under `python3 -I`
+from make_delta_table import load_hashed  # noqa: E402
+
 RUNGS = ("d_zero", "d_plus", "d_minus")
 OD_MV = (0.0, 1.0, -1.0)
 OD_X_MV = 1.0
@@ -307,10 +310,6 @@ def job_block(env, side, index):
     }
 
 
-def sha256_file(path):
-    return "sha256:" + hashlib.sha256(Path(path).read_bytes()).hexdigest()
-
-
 def repo_pin_match(prov):
     """The record's client against `manifests/klt-pin.json`, or None when the pin is not at hand."""
     pin_path = HERE.parents[1] / "manifests" / "klt-pin.json"
@@ -338,7 +337,7 @@ def point_counts(own):
 
 
 def build_record(env, proc, temp, vdd, request_path, units_per_job, note, source):
-    request = json.loads(Path(request_path).read_text()) if request_path else None
+    request, request_sha = load_hashed(request_path, parse_constant=None) if request_path else (None, None)
     corners = envelope_corners(env)
     order = list(corners)
     want = f"{proc}/novdd/{temp:g}C/params:vdd_val={vdd:g}"
@@ -405,7 +404,7 @@ def build_record(env, proc, temp, vdd, request_path, units_per_job, note, source
             "pdk": env["extraction"].get("pdk"),
             "deck": prov.get("deck"),
             "request_sha256": tb.get("request_sha256"),
-            "submitted_request_sha256": sha256_file(request_path) if request_path else None,
+            "submitted_request_sha256": request_sha,
             "testbench_netlist_sha256": tb.get("netlist_sha256"),
             "schematic_netlist_sha256": tb.get("schematic_netlist_sha256"),
             "model_mismatch_kind": (env.get("model_mismatch") or {}).get("kind"),
