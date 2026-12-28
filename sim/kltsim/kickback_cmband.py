@@ -253,14 +253,20 @@ def point_problem(corner: dict, vcm_v: float, required: list[str]) -> str | None
     return None
 
 
-def load_points(envelope: dict) -> tuple[dict, list[str]]:
+def load_points(envelope: dict, *, process: str | None = None) -> tuple[dict, list[str]]:
     """key -> corner for the expected grid; plus structural findings
-    (duplicates, unplaceable and off-grid corners)."""
+    (duplicates, unplaceable and off-grid corners). If a process is given,
+    check the raw section before computing the normalized key."""
     seen: dict[tuple, list[dict]] = {}
     notes: list[str] = []
     for corner in envelope.get("corners") or []:
         if corner.get("monte_carlo") is not None:
             notes.append(f"unexpected Monte-Carlo corner {corner.get('corner_id')}")
+            continue
+        actual_process = corner.get("process")
+        if process is not None and actual_process != process:
+            notes.append(f"corner {corner.get('corner_id')} uses process {actual_process!r}; "
+                         f"expected {process}")
             continue
         key = grade_mod._corner_key(corner)
         if key is None:
@@ -876,7 +882,17 @@ def probe_body_supplement(cond: Condition, arm: str) -> str:
 def probe_expected_body(cond: Condition, arm: str) -> str:
     """The exact body this arm is allowed to write: the #165 body, plus the
     arm's declared supplement block if it declares one."""
-    return compose_body(cond) + probe_body_supplement(cond, arm)
+    if arm == "init":
+        # Qualify #552 against the frozen campaign even if the current DUT or
+        # bench template evolves.
+        reference = SERIES_DIR / PROBE_REFERENCE_SERIES / cond.name / BODY_NAME
+        try:
+            base = reference.read_bytes().decode("utf-8")
+        except (OSError, UnicodeError) as exc:
+            raise KickbackCmBandError(f"cannot read frozen #165 body {reference}: {exc}") from exc
+    else:
+        base = compose_body(cond)
+    return base + probe_body_supplement(cond, arm)
 
 
 def probe_input_bytes(cond: Condition, arm: str, *, issue: int = PROBE_ISSUE) -> dict[str, bytes]:
@@ -1210,8 +1226,8 @@ def _coldinit_observations(corner: dict, units: dict, vcm_v: float) -> tuple[dic
 
 def _coldinit_acquisition(cond: Condition, cdir: Path, env: dict, envelope_sha: str,
                           problems: list[str]) -> tuple[dict, list[str]]:
-    """Establish what these envelope bytes measured: the request and body they
-    are bound to, and the definition of every card read by name."""
+    """Bind the envelope to its recorded inputs and check those inputs against
+    the cold-edge experiment's declared body, request and measurement cards."""
     tag = probe_arm_tag("init")
     label = f"{cdir.name}/init"
     failures: list[str] = []
@@ -1230,6 +1246,14 @@ def _coldinit_acquisition(cond: Condition, cdir: Path, env: dict, envelope_sha: 
                                 ("klt_version", "env", "request_sha256", "exit_code",
                                  "started_utc", "finished_utc", "envelope_sha256")}
     if body_sha is not None:
+        try:
+            expected_body = probe_expected_body(cond, "init").encode("utf-8")
+        except KickbackCmBandError as exc:
+            failures.append(f"{label}: {exc}")
+        else:
+            if body_sha != build_mod.sha256_bytes(expected_body):
+                failures.append(f"{label}: {body.name} differs from the frozen #165 body "
+                                "plus the declared init supplement")
         # The simulator's own record of its input, as in kickback_decision.
         try:
             recorded = env["provenance"]["input"]["content_hash"]
@@ -1244,19 +1268,26 @@ def _coldinit_acquisition(cond: Condition, cdir: Path, env: dict, envelope_sha: 
         problems.extend(failures)
         return inputs, failures
 
+    expected_request = probe_request(cond, "init", issue=COLD_ISSUE)
+    for field in ("engine", "netlist", "netlist_source", "models", "corners", "analysis",
+                  "monte_carlo"):
+        expected_value = expected_request.get(field)
+        if request.get(field) != expected_value:
+            failures.append(f"{label}: request {field} differs from the declared experiment "
+                            f"(expected {expected_value!r})")
+
     # Cards are read by name, so each name must still mean the declared node,
     # time and expression (v2, for one, used either-direction crossings).
     measurements = request.get("measurements")
     if not isinstance(measurements, list):
-        why = f"{label}: request measurements must be a list"
-        problems.append(why)
-        return inputs, [why]
-    for expected in probe_request(cond, "init", issue=COLD_ISSUE)["measurements"]:
-        name = expected["name"]
-        if [m for m in measurements
-                if isinstance(m, dict) and m.get("name") == name] != [expected]:
-            failures.append(f"{label}: stored request card {name} is missing, duplicated or "
-                            "differs from the declared definition")
+        failures.append(f"{label}: request measurements must be a list")
+    else:
+        for expected in expected_request["measurements"]:
+            name = expected["name"]
+            if [m for m in measurements
+                    if isinstance(m, dict) and m.get("name") == name] != [expected]:
+                failures.append(f"{label}: stored request card {name} is missing, duplicated or "
+                                "differs from the declared definition")
     problems.extend(failures)
     return inputs, failures
 
@@ -1313,7 +1344,7 @@ def coldinit_compare(series: Path, *, arms: tuple[str, ...] = PROBE_ARMS_552) ->
         inputs, acquisition_failures = _coldinit_acquisition(
             cond, cdir, env, build_mod.sha256_bytes(raw), out["problems"])
         out["jobs"][cond.name] = {**_remote(env), "envelope_status": env.get("status"), **inputs}
-        corners, notes = load_points(env)
+        corners, notes = load_points(env, process=PROBE_PROCESS)
         out["problems"] += [f"{cond.name}/{arm}: {n}" for n in notes]
         ref_env_path = ref_root / cond.name / f"{TAG}.envelope.json"
         ref_corners = (load_points(_load(ref_env_path))[0] if ref_env_path.is_file() else {})
@@ -1332,7 +1363,8 @@ def coldinit_compare(series: Path, *, arms: tuple[str, ...] = PROBE_ARMS_552) ->
             if corner is None:
                 entry["qualification"] = {
                     "qualified": False,
-                    "failed": [f"grid point {key_str(key)} not in the envelope"],
+                    "failed": [f"no deterministic {PROBE_PROCESS} result for grid point "
+                               f"{key_str(key)} in the envelope", *acquisition_failures],
                     "residue_uv": None, "residue_target_uv": RESIDUE_TARGET_UV,
                     "residue_verdict": None}
             else:

@@ -142,12 +142,14 @@ The revised deck uses the native switch's `vt=0.5 vh=0.1` parameters.
 Each output must start low at 29 ns, be at or below half supply at 30 ns,
 rise through half supply during [30, 55] ns and pass its 55 ns gate.
 The grader verifies the request and envelope digests against the recorded
-invocation, the adjacent body against the digest the envelope records for its
-input, and every measurement card against the condition's declared definition.
-A missing or mismatched record withholds the grade for each point from that
-invocation. The grader also
-checks both input differentials, the release control, corner validity and
-agreement with the 29/55 ns residue samples. Series
+invocation. The simulated body must match the frozen #165 body for the condition
+plus the declared `init` block, including the original 1 GΩ / 1 pF network and
+DUT. The request must match the declared simulation and measurement cards,
+including the deterministic `mos_ss` grid. The grader checks the raw process
+section for each envelope corner before assigning it to a row. A missing or
+mismatched input withholds the grades for its invocation. The grader also checks
+both input differentials, the release control, corner validity and agreement
+with the 29/55 ns residue samples. Series
 `20261126-552-coldinit-v3` is the fleet run that associates these rules with
 the revised deck: all four points qualify, 9.552 µV at the 0.55 V edge
 (control 15.54 µV) and 9.820 µV at the 0.65 V edge (control 15.58 µV), each

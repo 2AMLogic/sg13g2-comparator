@@ -1002,9 +1002,10 @@ class ColdInit552(unittest.TestCase):
     def test_init_body_is_165_plus_exactly_the_declared_block(self):
         for name in kb.PROBE_SUPPLIES_V:
             cond = kb.condition(name)
-            body = kb.probe_expected_body(cond, "init")
-            self.assertEqual(body, kb.compose_body(cond)
-                             + kb.probe_body_supplement(cond, "init"))
+            reference = kb.SERIES_DIR / kb.PROBE_REFERENCE_SERIES / name / kb.BODY_NAME
+            self.assertEqual(kb.probe_expected_body(cond, "init").encode("utf-8"),
+                             reference.read_bytes()
+                             + kb.probe_body_supplement(cond, "init").encode("utf-8"))
             sup = kb.probe_body_supplement(cond, "init")
             cards = [ln for ln in sup.splitlines() if ln and not ln.startswith("*")]
             self.assertEqual(len(cards), 9, cards)
@@ -1184,6 +1185,7 @@ class ColdInitCompare(unittest.TestCase):
 
     def write_165_reference(self, base):
         for cond in kb.CONDITIONS:
+            seed_probe_ref_body(base, cond)
             env = env_for(cond)
             corners, _ = kb.load_points(env)
             picked = {k: v for k, v in corners.items()
@@ -1504,6 +1506,71 @@ class ColdInitCompare(unittest.TestCase):
                 with self.subTest(key=key):
                     self.write_recorded_json(path, dict(env, **{key: value}))
                     self.assert_provenance_failure(series, M050.name, reason)
+
+    def test_simulated_body_must_match_the_frozen_experiment(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(kb, "SERIES_DIR", Path(d)):
+            series = self.write_series(Path(d))
+            cdir = series / M050.name
+            body = cdir / kb.probe_body_name("init")
+            original = body.read_bytes()
+            path = cdir / "kickback-init.envelope.json"
+            env = json.loads(path.read_bytes())
+            for old, new in ((b"rfloat=1G", b"rfloat=1k"), (b"cfloat=1p", b"cfloat=50f"),
+                             (b"vt=0.5 vh=0.1", b"vt=0.4 vh=0.1")):
+                with self.subTest(parameter=old):
+                    self.assertIn(old, original)
+                    body.write_bytes(original.replace(old, new))
+                    # Record the changed circuit in both simulator fields and update
+                    # the invocation, as a new run of this circuit would do.
+                    digest = kb.build_mod.sha256_file(body)
+                    env["provenance"]["input"]["content_hash"] = f"sha256:{digest}"
+                    env["environment"]["netlist_sha256"] = digest
+                    self.write_recorded_json(path, env)
+                    self.assert_provenance_failure(series, M050.name, "frozen #165 body")
+
+    def test_missing_frozen_body_withholds_its_condition(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(kb, "SERIES_DIR", Path(d)):
+            series = self.write_series(Path(d))
+            (Path(d) / kb.PROBE_REFERENCE_SERIES / M050.name / kb.BODY_NAME).unlink()
+            self.assert_provenance_failure(series, M050.name, "cannot read frozen #165 body")
+
+    def test_request_must_name_the_declared_body_and_deterministic_experiment(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(kb, "SERIES_DIR", Path(d)):
+            series = self.write_series(Path(d))
+            path = series / M050.name / "kickback-init.request.json"
+            request = json.loads(path.read_bytes())
+            for key, value in (("netlist", "another.body.spice"),
+                               ("corners", dict(request["corners"], process=["mos_ss_mismatch"])),
+                               ("monte_carlo", {"n": 1}),
+                               ("analysis", {"kind": "tran", "args": "5p 60n uic"})):
+                with self.subTest(field=key):
+                    self.write_recorded_json(path, dict(request, **{key: value}))
+                    self.assert_provenance_failure(series, M050.name, f"request {key} ")
+
+    def test_envelope_requires_the_raw_mos_ss_section_per_point(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(kb, "SERIES_DIR", Path(d)):
+            series = self.write_series(Path(d))
+            path = series / NOM.name / "kickback-init.envelope.json"
+            env = json.loads(path.read_bytes())
+            corner = env["corners"][0]
+            supply = corner["supply_v"]["vsup"]
+            for process in ("mos_ss_mismatch", "ss", None):
+                with self.subTest(process=process):
+                    corner["process"] = process
+                    corner["corner_id"] = f"{process}/{supply:.3f}V/-40C"
+                    self.write_recorded_json(path, env)
+                    res = kb.coldinit_compare(series)
+                    self.assertTrue(any(corner["corner_id"] in p and "expected mos_ss" in p
+                                        for p in res["problems"]), res["problems"])
+                    self.assertEqual(len(res["points"]), 4)
+                    for point in res["points"]:
+                        q = point["qualification"]
+                        if (point["condition"], point["supply_v"]) == (NOM.name, supply):
+                            self.assertFalse(q["qualified"])
+                            self.assertIsNone(q["residue_verdict"])
+                            self.assertIn("mos_ss", " ".join(q["failed"]))
+                        else:
+                            self.assertEqual(q["residue_verdict"], "MET")
 
     def test_residue_inconsistent_with_its_own_samples_is_a_problem(self):
         with tempfile.TemporaryDirectory() as d:
