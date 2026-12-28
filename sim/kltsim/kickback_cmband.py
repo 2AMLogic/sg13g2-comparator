@@ -1208,9 +1208,10 @@ def _coldinit_observations(corner: dict, units: dict, vcm_v: float) -> tuple[dic
     return values, failures
 
 
-def _coldinit_acquisition(cdir: Path, envelope_sha: str, expected_rises: dict,
+def _coldinit_acquisition(cond: Condition, cdir: Path, env: dict, envelope_sha: str,
                           problems: list[str]) -> tuple[dict, list[str]]:
-    """Only a request bound to these envelope bytes can establish crossing direction."""
+    """Establish what these envelope bytes measured: the request and body they
+    are bound to, and the definition of every card read by name."""
     tag = probe_arm_tag("init")
     label = f"{cdir.name}/init"
     failures: list[str] = []
@@ -1228,22 +1229,35 @@ def _coldinit_acquisition(cdir: Path, envelope_sha: str, expected_rises: dict,
         inputs["invocation"] = {k: inv.get(k) for k in
                                 ("klt_version", "env", "request_sha256", "exit_code",
                                  "started_utc", "finished_utc", "envelope_sha256")}
+    if body_sha is not None:
+        # The simulator's own record of its input, as in kickback_decision.
+        try:
+            recorded = env["provenance"]["input"]["content_hash"]
+            netlist_sha = env["environment"].get("netlist_sha256", body_sha)
+        except (KeyError, TypeError, AttributeError):
+            failures.append(f"{label}: envelope does not record the simulated body digest")
+        else:
+            if recorded != f"sha256:{body_sha}" or netlist_sha != body_sha:
+                failures.append(f"{label}: simulated body digest in the envelope differs "
+                                f"from {body.name}")
     if failures:
         problems.extend(failures)
         return inputs, failures
 
-    # V2 used the same names for either-direction crossings. Require exactly
-    # one matching card per branch in the request that the invocation identifies.
+    # Cards are read by name, so each name must still mean the declared node,
+    # time and expression (v2, for one, used either-direction crossings).
     measurements = request.get("measurements")
     if not isinstance(measurements, list):
         why = f"{label}: request measurements must be a list"
         problems.append(why)
         return inputs, [why]
-    for name, spice in expected_rises.items():
-        cards = [str(m.get("spice", "")).lower().split() for m in measurements
-                 if isinstance(m, dict) and m.get("name") == name]
-        if cards != [spice.split()]:
-            failures.append(f"{name}: stored request lacks a unique rising half-supply measurement")
+    for expected in probe_request(cond, "init", issue=COLD_ISSUE)["measurements"]:
+        name = expected["name"]
+        if [m for m in measurements
+                if isinstance(m, dict) and m.get("name") == name] != [expected]:
+            failures.append(f"{label}: stored request card {name} is missing, duplicated or "
+                            "differs from the declared definition")
+    problems.extend(failures)
     return inputs, failures
 
 
@@ -1285,7 +1299,6 @@ def coldinit_compare(series: Path, *, arms: tuple[str, ...] = PROBE_ARMS_552) ->
         "jobs": {}, "points": [], "problems": [],
     }
     init_cards = init_observables()
-    expected_rises = {m["name"]: m["spice"] for m in init_cards if m["name"].endswith("_t_half")}
     units = {m.name: m.unit for m in (*KICKBACK.measurements, VCM_PROBE)}
     units.update({m["name"]: m["unit"] for m in probe_observables(with_crossings=False) + init_cards})
     for cond in CONDITIONS:
@@ -1298,7 +1311,7 @@ def coldinit_compare(series: Path, *, arms: tuple[str, ...] = PROBE_ARMS_552) ->
         if env is None:
             continue
         inputs, acquisition_failures = _coldinit_acquisition(
-            cdir, build_mod.sha256_bytes(raw), expected_rises, out["problems"])
+            cond, cdir, env, build_mod.sha256_bytes(raw), out["problems"])
         out["jobs"][cond.name] = {**_remote(env), "envelope_status": env.get("status"), **inputs}
         corners, notes = load_points(env)
         out["problems"] += [f"{cond.name}/{arm}: {n}" for n in notes]

@@ -142,8 +142,10 @@ The revised deck uses the native switch's `vt=0.5 vh=0.1` parameters.
 Each output must start low at 29 ns, be at or below half supply at 30 ns,
 rise through half supply during [30, 55] ns and pass its 55 ns gate.
 The grader verifies the request and envelope digests against the recorded
-invocation before using the crossing cards. A missing or mismatched record
-withholds the grade for each point from that invocation. The grader also
+invocation, the adjacent body against the digest the envelope records for its
+input, and every measurement card against the condition's declared definition.
+A missing or mismatched record withholds the grade for each point from that
+invocation. The grader also
 checks both input differentials, the release control, corner validity and
 agreement with the 29/55 ns residue samples. Series
 `20261126-552-coldinit-v3` is the fleet run that associates these rules with

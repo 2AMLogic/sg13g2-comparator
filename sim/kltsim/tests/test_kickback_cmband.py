@@ -1168,6 +1168,9 @@ class ColdInitCompare(unittest.TestCase):
         cdir.mkdir(parents=True, exist_ok=True)
         for name, data in kb.probe_input_bytes(cond, "init", issue=kb.COLD_ISSUE).items():
             (cdir / name).write_bytes(data)
+        body_sha = kb.build_mod.sha256_file(cdir / kb.probe_body_name("init"))
+        env["environment"]["netlist_sha256"] = body_sha
+        env["provenance"] = {"input": {"content_hash": f"sha256:{body_sha}"}}
         self.write_recorded_json(cdir / "kickback-init.envelope.json", env)
 
     @staticmethod
@@ -1461,6 +1464,46 @@ class ColdInitCompare(unittest.TestCase):
                         self.assert_provenance_failure(series, M050.name, reason)
                     finally:
                         path.write_bytes(original)
+
+    def test_redefined_request_card_withholds_its_condition(self):
+        # Matching digests throughout: only the card's meaning has changed.
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(kb, "SERIES_DIR", Path(d)):
+            series = self.write_series(Path(d))
+            path = series / M050.name / "kickback-init.request.json"
+            original = json.loads(path.read_bytes())
+            for name, old, new in (("cd1", "at=55n", "at=29n"),
+                                   ("bd0", "v(", "v(other_"),
+                                   ("kick_sigdep_uv", "1e6", "1e3"),
+                                   ("vdd_meas", None, None)):
+                with self.subTest(card=name):
+                    request = copy.deepcopy(original)
+                    cards = request["measurements"]
+                    card = next(c for c in cards if c["name"] == name)
+                    if old is None:
+                        cards.append(dict(card))  # duplicated name
+                    else:
+                        self.assertIn(old, card["spice"])
+                        card["spice"] = card["spice"].replace(old, new)
+                    self.write_recorded_json(path, request)
+                    self.assert_provenance_failure(series, M050.name, f"request card {name} ")
+
+    def test_body_other_than_the_simulated_one_withholds_its_condition(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(kb, "SERIES_DIR", Path(d)):
+            series = self.write_series(Path(d))
+            body = series / M050.name / kb.probe_body_name("init")
+            original = body.read_bytes()
+            body.write_bytes((series / NOM.name / body.name).read_bytes())
+            self.assert_provenance_failure(series, M050.name, "simulated body digest")
+            body.write_bytes(original)
+            path = series / M050.name / "kickback-init.envelope.json"
+            env = json.loads(path.read_bytes())
+            for key, value, reason in (
+                    ("environment", dict(env["environment"], netlist_sha256="0" * 64),
+                     "simulated body digest"),
+                    ("provenance", {}, "does not record the simulated body digest")):
+                with self.subTest(key=key):
+                    self.write_recorded_json(path, dict(env, **{key: value}))
+                    self.assert_provenance_failure(series, M050.name, reason)
 
     def test_residue_inconsistent_with_its_own_samples_is_a_problem(self):
         with tempfile.TemporaryDirectory() as d:
