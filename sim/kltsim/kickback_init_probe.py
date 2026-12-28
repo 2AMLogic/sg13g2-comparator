@@ -400,11 +400,17 @@ _RULES = (("stimulus", _rule_stimulus), ("pre_strobe", _rule_pre_strobe),
           ("transitions", _rule_transitions), ("gates", _rule_gates))
 
 
+#: klt 0.10's post-grading record of the DC operating point being recovered
+#: through a stepping method. It narrates the same ngspice log lines as
+#: ``nonconvergence`` and is likewise reported, never a verdict.
+HOMOTOPY_RECOVERY_CODE = "dc_homotopy_recovery"
+_HOMOTOPY_CODES = ("nonconvergence", HOMOTOPY_RECOVERY_CODE)
+
 #: Corner diagnostics that are reported beside the verdict rather than
-#: deciding it: the DC-homotopy narration (``nonconvergence``) and a card
-#: that produced no value (``measurement``; the rule that consumes the card
-#: names the missing observation). Anything else is a validity failure.
-_REPORTED_CODES = ("nonconvergence", "measurement")
+#: deciding it: the DC-homotopy narration and a card that produced no value
+#: (``measurement``; the rule that consumes the card names the missing
+#: observation). Anything else is a validity failure.
+_REPORTED_CODES = ("nonconvergence", "measurement", HOMOTOPY_RECOVERY_CODE)
 
 
 def _validity_failures(corner: dict, index: dict | None, bad: str | None,
@@ -463,7 +469,7 @@ def evaluate_corner(corner: dict, arm: str) -> dict:
         if not ok:
             failed.append(f"{name}: {detail}")
     convergence = [f"{d.get('code')}: {d.get('message')}" for d in diagnostics
-                   if d.get("code") == "nonconvergence"]
+                   if d.get("code") in _HOMOTOPY_CODES]
     meas_errors = [str(d.get("message")) for d in diagnostics if d.get("code") == "measurement"]
     residue = values.get(RESIDUE)
     qualified = not failed

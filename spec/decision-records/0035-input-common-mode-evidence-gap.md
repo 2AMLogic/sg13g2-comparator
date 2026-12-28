@@ -1,5 +1,9 @@
 # DR-0035 — Input common-mode window, interim finding for the operator
 
+> **Superseded by [`0036-input-common-mode-window-finding.md`](0036-input-common-mode-window-finding.md)
+> (2026-12-21).** The fleet campaign this record was waiting for has run. The cell table and
+> spans below describe the evidence on 2026-12-03 and are kept as history.
+
 **Status — characterization in progress, 2026-12-03.** Withhold a
 continuous-window row. The current evidence leaves gaps in Rows 1, 3a and
 4b across the graded PVT grid. Whether the latch can meet the intended

@@ -25,6 +25,7 @@ from .benches import PROCESSES, SUPPLIES_V, TEMPERATURES_C
 
 # Bonferroni includes all predeclared adaptive voltage and temperature vertices.
 FAMILY_SIZE = len(window.LATTICE_UV) * len(PROCESSES) * len(SUPPLIES_V) * 5
+OFFSET_STEP_MV = 3.0
 
 
 @lru_cache(maxsize=1024)
@@ -157,8 +158,8 @@ def _offset(corners, uv, corner_index):
     result = {"attempted": len(corners), "usable": len(good), "excluded": excluded}
     if len(good) < 2 or len(set(good)) == 1:
         return {**result, "problem": "insufficient usable spread"}
-    per_cell = edge_offset.corrected_3sigma_bounds(good, 3.0, 0.05)
-    old_family = edge_offset.corrected_3sigma_bounds(good, 3.0, 0.05 / 45)
+    per_cell = edge_offset.corrected_3sigma_bounds(good, OFFSET_STEP_MV, 0.05)
+    old_family = edge_offset.corrected_3sigma_bounds(good, OFFSET_STEP_MV, 0.05 / 45)
     certain = sum(abs(m) + 1.5 <= 6 for m in good)
     # Compare the grouped CDF at each actual staircase boundary. Missing
     # observations can fall on either side. DKW supplies a simultaneous band
@@ -320,10 +321,30 @@ def _check_worker_models(remote):
         # klt hashes the store's version string or the normalized SOURCES text.
         # A fetched-only client may have no comparable stamp. In that case the
         # worker must still independently identify the executed release.
-        stamp = pdk["stamp_text"]
+        stamp, scheme = pdk["stamp_text"], pdk["stamp_scheme"]
+        comparison = worker["pdk_stamp_comparison"]
+        if stamp is None and scheme is None:
+            # A klt 0.10 runner on a flat-layout install finds neither a
+            # SOURCES file nor a parent store stamp to hash. The executed
+            # tree's own .pdk-store.json is then its release record.
+            if (
+                pdk["stamp_sha256"] is not None
+                or pdk.get("store_layout") != "flat"
+                or comparison["status"] != "not_comparable"
+                or comparison.get("reason") != "worker_stamp_unavailable"
+            ):
+                raise ValueError("conflicting worker PDK evidence for the flat install")
+            install = pdk.get("install")
+            version = install.get("version") if isinstance(install, dict) else None
+            if version not in ("0.3.0", "v0.3.0") or not (
+                isinstance(install.get("sha256"), str)
+                and re.fullmatch(r"[0-9a-fA-F]{64}", install["sha256"])
+            ):
+                raise ValueError("worker PDK install record does not identify SG13G2 0.3.0")
+            continue
+
         if not isinstance(stamp, str):
             raise ValueError("missing executed worker PDK release stamp")
-        scheme = pdk["stamp_scheme"]
         if scheme == "store-version-sha256" and stamp.startswith("store:"):
             version = stamp.removeprefix("store:")
         elif scheme == "sources-sha256":
@@ -333,11 +354,9 @@ def _check_worker_models(remote):
         digest = build.sha256_bytes(version.encode())
         if version not in ("0.3.0", "v0.3.0") or pdk["stamp_sha256"] != digest:
             raise ValueError("worker PDK release stamp does not identify SG13G2 0.3.0")
-        comparison = worker["pdk_stamp_comparison"]
         if comparison["status"] != "match" and not (
             comparison["status"] == "not_comparable"
-            and comparison.get("reason")
-            in ("scheme_differs", "client_stamp_unavailable")
+            and comparison.get("reason") in ("scheme_differs", "client_stamp_unavailable")
         ):
             raise ValueError("conflicting worker PDK stamp comparison")
 
@@ -484,6 +503,12 @@ def point_table(root: Path, uv: int, intermediate=False):
 MARGINS = {"offset": "margin_mv", "decision": "margin_ns", "residue": "margin_uv"}
 
 
+def _rectangle_key(cell):
+    a, b = cell["vcm_uv"]
+    c, d = cell["temperature_c"]
+    return a, b, cell["process"], cell["supply_v"], c, d, cell["row"]
+
+
 def intersect(points, voltages, enclosures):
     """Apply reviewed excursion bounds to adjacent rectangles. Never infer a bound from samples."""
     by_key = {}
@@ -496,9 +521,7 @@ def intersect(points, voltages, enclosures):
         by_key[key] = point
     certs = {}
     for entry in enclosures:
-        a, b = entry["vcm_uv"]
-        c, d = entry["temperature_c"]
-        key = (a, b, entry["process"], entry["supply_v"], c, d, entry["row"])
+        key = _rectangle_key(entry)
         if key in certs:
             raise ValueError(f"duplicate excursion bound for {key}")
         if not isinstance(entry["source"], str) or not entry["source"].strip():
@@ -611,3 +634,123 @@ def report(root, enclosures):
         "and validity bounds cited in enclosures and the latent-offset model.",
         **intersect(points, voltages, enclosures),
     }
+
+
+HYPOTHETICAL_SOURCE = "hypothetical vertex secants; the plan forbids these as enclosures"
+
+
+def _response(row, cell):
+    """The quantity a span enclosure bounds, in the row's units."""
+    if "problem" in cell:
+        return None
+    if row == "residue":
+        return max(cell["card_uv"], cell["from_samples_uv"])
+    return cell["corrected_3sigma_mv" if row == "offset" else "td_od50_ns"]
+
+
+def _chords(values):
+    """Largest absolute vertex-to-vertex change across voltage, then across
+    temperature, for vertices ordered (a,c), (a,d), (b,c), (b,d)."""
+    ac, ad, bc, bd = values
+    return max(abs(bc - ac), abs(bd - ad)), max(abs(ad - ac), abs(bd - bc))
+
+
+def _passing_rectangles(points, voltages):
+    by_key = {}
+    for point in points:
+        key = tuple(point[k] for k in ("vcm_uv", "process", "supply_v", "temperature_c"))
+        if key in by_key:
+            raise ValueError(f"duplicate point {key}")
+        by_key[key] = point
+    for a, b in zip(voltages, voltages[1:]):
+        temps = sorted(set(TEMPERATURES_C) | {k[3] for k in by_key if k[0] in (a, b)})
+        for p, v, (c, d), row in product(
+            PROCESSES, SUPPLIES_V, zip(temps, temps[1:]), MARGINS
+        ):
+            cells = [
+                by_key.get((uv, p, v, t), {}).get(row, {})
+                for uv, t in product((a, b), (c, d))
+            ]
+            cell = {
+                "vcm_uv": [a, b],
+                "process": p,
+                "supply_v": v,
+                "temperature_c": [c, d],
+                "row": row,
+            }
+            if any(not x.get("numeric_gate") or x.get("problem") for x in cells):
+                yield cell, None
+            else:
+                yield cell, cells
+
+
+def feasibility(points, voltages, enclosures=()):
+    """Compare headroom with the sharp lower bound from the four vertices.
+
+    Any observed pair differs by at most Lv*dV + Lt*dT + 2*E, even at
+    opposite corners. Half the full range therefore bounds the plan's cost
+    from below. A constant at midrange with E = range/2 attains that cost
+    for the four observations alone. Interior behavior still needs a proof.
+    For offset these observations are estimates of population 3sigma.
+    """
+    supplied = {_rectangle_key(entry) for entry in enclosures}
+    rectangles = []
+    for cell, cells in _passing_rectangles(points, voltages):
+        if cells is None:
+            rectangles.append(
+                {**cell, "status": "vertex missing, rejected or outside limit"}
+            )
+            continue
+        headroom = min(x[MARGINS[cell["row"]]] for x in cells)
+        values = [_response(cell["row"], x) for x in cells]
+        change_v, change_t = _chords(values)
+        floor = (max(values) - min(values)) / 2
+        if headroom <= floor:
+            status = (
+                "infeasible at the offset point estimate"
+                if cell["row"] == "offset"
+                else "infeasible for any valid enclosure"
+            )
+        elif _rectangle_key(cell) in supplied:
+            status = "enclosure supplied"
+        else:
+            status = "enclosure unavailable"
+        rectangles.append({
+            **cell,
+            "min_headroom": headroom,
+            "change_across_voltage": change_v,
+            "change_across_temperature": change_t,
+            "floor": floor,
+            "headroom_over_floor": None if floor == 0 else headroom / floor,
+            "status": status,
+        })
+    return rectangles
+
+
+def hypothetical_enclosures(points, voltages, scale=1.0, error=0.0):
+    """Enclosure entries equal to each rectangle's observed vertex secants
+    times ``scale``. The plan rejects a largest observed secant as a bound;
+    these evaluate a scenario at the supplied error (zero by default)."""
+    if not math.isfinite(scale) or scale < 1:
+        raise ValueError("a secant-derived bound needs a finite scale of at least 1")
+    entries = []
+    for cell, cells in _passing_rectangles(points, voltages):
+        if cells is None:
+            continue
+        change_v, change_t = _chords([_response(cell["row"], x) for x in cells])
+        (a, b), (c, d) = cell["vcm_uv"], cell["temperature_c"]
+        entries.append(
+            {
+                "vcm_uv": [a, b],
+                "temperature_c": [c, d],
+                "process": cell["process"],
+                "supply_v": cell["supply_v"],
+                "row": cell["row"],
+                "per_volt": change_v * scale * 1e6 / (b - a),
+                "per_degree": change_t * scale / (d - c),
+                "error": error,
+                "source": HYPOTHETICAL_SOURCE,
+                "source_sha256": "0" * 64,
+            }
+        )
+    return entries

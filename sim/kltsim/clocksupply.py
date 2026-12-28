@@ -408,7 +408,7 @@ def _corner_label(corner, i: int) -> str:
     return f"{cid!r}" if isinstance(cid, str) else f"corner #{i}"
 
 
-def _placed(env: dict, require_mc: bool):
+def _placed(env: dict):
     """Yield ``(key, corner, label)`` for placeable corners; collect the rest.
     Returns (list, rejected-reasons)."""
     corners = env.get("corners") if isinstance(env, dict) else None
@@ -462,7 +462,7 @@ def regen_points(env: dict) -> Evidence:
     measurement did not evaluate), plus a ``problem`` string when the corner
     is untrusted (errored, malformed probe/unit, supply/temperature probe
     disagrees, off the ratified grid, or its identity is claimed twice)."""
-    placed, rejected = _placed(env, False)
+    placed, rejected = _placed(env)
     by_key: dict[tuple, list] = {}
     for key, corner, label in placed:
         by_key.setdefault(key, []).append((corner, label))
@@ -521,7 +521,7 @@ def offset_samples(env: dict, n: int = OFFSET_N) -> Evidence:
     A (point, sample_index) identity claimed by more than one corner is
     rejected for every copy. Corners with no usable ``monte_carlo`` identity
     are listed in ``.rejected``."""
-    placed, rejected = _placed(env, True)
+    placed, rejected = _placed(env)
     by_id: dict[tuple, list] = {}
     for key, corner, label in placed:
         mc = corner.get("monte_carlo")

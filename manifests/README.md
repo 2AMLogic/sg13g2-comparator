@@ -126,8 +126,10 @@ row:
   `sim/comparator-pex/reports/pex.grid.pvt.20261206.json`: one `klt pex` run
   of the committed 45-point regeneration and kickback PVT requests against the
   netlist extracted from `layout/comparator/comparator.gds`, made on the batch
-  fleet by the pinned build (klt 0.9.2, fleet runner 0.9.0, `match`), with the
-  requests unmodified, so the envelope names each input as a repo file with its
+  fleet by the build pinned at the time (klt 0.9.2, fleet runner 0.9.0,
+  `match`; the pin moved to 0.10.0 on 2026-12-21, issue #654, and this report
+  was not re-run), with the requests unmodified, so the envelope names each
+  input as a repo file with its
   sha256. `content_hash` is pinned to the layout revision: the envelope's own
   `provenance.input.content_hash`, which equals the GDS's sha256 (item 3's
   value). It renders `unmet` / `check_failed`, deliberately: the envelope is
@@ -220,7 +222,7 @@ both file-backed and pinned by `content_hash`.
 | Part | File | Pinned `content_hash` | Tool-defined value |
 |---|---|---|---|
 | `klt erc` | `layout/comparator/erc_report.json` | `sha256:583e99c6ee32474e0209d3aeaeb406393050e2bce9de4674bf091ee6a9e9d80d` | `provenance.input.content_hash`: the GDS (the same value item 3 pins) |
-| `klt lvs` | `layout/comparator/lvs_report.json` | `sha256:5430eecf551b34671c2000c45411268388e3cc89095b3bafd49ab319c33817f1` | `provenance.input.content_hash`: the extracted netlist (item 4's value; re-minted at the klt 0.9.2 pin bump — the extractor now emits the `.subckt` pins in request order, so the netlist hash moved while the GDS stayed byte-identical) |
+| `klt lvs` | `layout/comparator/lvs_report.json` | `sha256:5430eecf551b34671c2000c45411268388e3cc89095b3bafd49ab319c33817f1` | `provenance.input.content_hash`: the extracted netlist (item 4's value; re-minted at the klt 0.9.2 pin bump — the extractor now emits the `.subckt` pins in request order, so the netlist hash moved while the GDS stayed byte-identical; byte-identical again at the 0.10.0 bump) |
 
 **Declared supply set, reconciled against the schematic.** The ERC request
 (`layout/comparator/erc_supply_spec.json`, derived from the generator's layer
@@ -292,9 +294,11 @@ Item 3 cites `layout/comparator/drc_report.json`, the `klt drc --deck sg13g2
 #59), pinned by `content_hash`
 `sha256:583e99c6ee32474e0209d3aeaeb406393050e2bce9de4674bf091ee6a9e9d80d`
 (the GDS's own hash, recorded as `provenance.input.content_hash`). It reads
-`status: clean`, `violation_count: 0`, `rules_checked` 39, against deck
-`sha256:cf6dfeadf75bd95bf89beb0a64e06ed43b65f6ff782df10ae200ea200a73d8e9`
-(klt `0.9.2`, KLayout 0.30.12). `layout/run_flow.sh` stage 6
+`status: clean`, `violation_count: 0`, `rules_checked` 42, against deck
+`sha256:9ba87a3f12dbc2349064c47b6805ba9166b0cec1d09e807789f754f81222e3d1`
+(klt `0.10.0`, KLayout 0.30.12; at klt 0.9.2 it read 39 rules against deck
+`sha256:cf6dfeadf75bd95bf89beb0a64e06ed43b65f6ff782df10ae200ea200a73d8e9`).
+`layout/run_flow.sh` stage 6
 regenerates it; `--check` requires it fresh (`klt drc --check`). `klt signoff`
 grades item 3 on `status: clean` alone and does not enforce disclosure, so the
 three `coverage` fields of the envelope are quoted verbatim here. This is
@@ -321,35 +325,59 @@ moved out of this list by declaration alone, not by gaining coverage):
 30/2, 30/25
 ```
 
-`coverage.rules_skipped` (24; every one has reason `no_applicable_geometry`
+At klt 0.10.0 (issue #654) the deck moved again (hash above). Three
+upper-landing containment rules now run and pass — `metal1.enclosing.cont.1`,
+`metal2.enclosing.via1.1`, `metal3.enclosing.via2.1` — so `rules_checked` went
+39 → 42; `cont.ongrid.1` is filed under `Offgrid` instead of `x`; and
+`coverage.unchecked_rules` lists four pSD rules the 0.9.2 report did not list
+(below). The GDS is byte-identical across the move and the verdict is
+unchanged: clean, 0 violations.
+
+`coverage.rules_skipped` (26; every one has reason `no_applicable_geometry`
 in `coverage.inapplicable`: this layout draws no Metal4/5, TopMetal, MIM or
-Via3/4/TopVia, and the deck's Metal3 enclosure of Via3 has no Via3 to act on):
+Via3/4/TopVia, so every enclosure of a Via3 or Via4 — Metal3, Metal4 or
+Metal5 — has nothing to act on):
 
 ```
-metal3.enclosing.via3.1, metal4.enclosing.via4.1, metal4.space.1,
-metal4.width.1, metal5.enclosing.mim.1, metal5.enclosing.topvia1.1,
-metal5.space.1, metal5.width.1, mim.enclosing.topvia1.1,
-topmetal1.enclosing.topvia1.1, topmetal1.enclosing.topvia2.1,
-topmetal1.space.1, topmetal1.width.1, topmetal2.enclosing.topvia2.1,
-topmetal2.space.1, topmetal2.width.1, topvia1.space.1, topvia1.width.1,
-topvia2.space.1, topvia2.width.1, via3.space.1, via3.width.1, via4.space.1,
-via4.width.1
+metal3.enclosing.via3.1, metal4.enclosing.via3.1, metal4.enclosing.via4.1,
+metal4.space.1, metal4.width.1, metal5.enclosing.mim.1,
+metal5.enclosing.topvia1.1, metal5.enclosing.via4.1, metal5.space.1,
+metal5.width.1, mim.enclosing.topvia1.1, topmetal1.enclosing.topvia1.1,
+topmetal1.enclosing.topvia2.1, topmetal1.space.1, topmetal1.width.1,
+topmetal2.enclosing.topvia2.1, topmetal2.space.1, topmetal2.width.1,
+topvia1.space.1, topvia1.width.1, topvia2.space.1, topvia2.width.1,
+via3.space.1, via3.width.1, via4.space.1, via4.width.1
 ```
 
 `coverage.deck_scope` (chapters of the foundry DRM the deck transcribes):
 
 ```
-Act, Cnt, Gat, M1, M2, M3, M4, M5, MIM, NW, TM1, TM2, TV1, TV2, V1, V2, V3,
-V4, pSD, x
+Act, Cnt, Cont upper-landing containment (curated), Gat, M1, M2, M3, M4, M5,
+MIM, NW, Offgrid, TM1, TM2, TV1, TV2, V1, V2, V3, V4, Via1 upper-landing
+containment (curated), Via2 upper-landing containment (curated), Via3
+upper-landing containment (curated), Via4 upper-landing containment (curated),
+pSD
 ```
 
 Consequences stated plainly (the deck carries NWell, nSD and pSD rules, so
-those layers are not listed as uncovered; their coverage was not otherwise
-re-audited here; at klt 0.9.2 the deck is no longer the 0.8.0 deck by hash —
-it gained `cont.ongrid.1` (a Cont (6/0) rule, see above) and a wider
-layer/scope table, without changing any rule value): Gat.c endcap,
+those layers are not listed as uncovered; at klt 0.9.2 the deck was no longer
+the 0.8.0 deck by hash — it gained `cont.ongrid.1` (a Cont (6/0) rule, see
+above) and a wider layer/scope table, without changing any rule value; at klt
+0.10.0 the report itself names four pSD rules it does **not** check —
+`pSD.c` and `pSD.c1` (pSD enclosure of P+ Activ, 0.18 um in NWell and
+0.03 um in PWell) and `pSD.d` and `pSD.d1` (pSD space to N+ Activ, 0.18 um in
+PWell and 0.03 um in NWell), which the 0.9.2 report did not list, and a rule
+that is not listed is not thereby checked): Gat.c endcap,
 Cnt.e/Cnt.f, latch-up tap distance, density and seal ring are **not checked**
 by this evidence (see `layout/README.md`, "What this layout is, and is not").
+
+klt 0.10.0 was tested with KLayout 0.30.13. All three committed layout
+reports record `provenance.klayout_version` as `0.30.12`, the repo pin.
+The DRC and LVS reports set `provenance.klayout_version_mismatch` to `true`.
+`klt erc` omits that flag, so the ERC report does not disclose the mismatch.
+klt's warning covers DRC/LVS report counts and, for an extraction, device
+parameters and parasitic R/C, "with the verdict itself unaffected". The
+extracted netlist is byte-identical across the pin change (item 4).
 Also, `layout/comparator/drc_report.json` records its input as the
 repo-relative `layout/comparator/comparator.gds` (run from the repo root); the
 pinned build does not embed a host-absolute path
@@ -370,8 +398,14 @@ not of the GDS or the schematic. The tool does not bind it to either, so
 changed GDS, schematic subcircuit or request; see `layout/README.md`, stage 4.
 
 The envelope reads `status: match` (engine `klayout` 0.30.12, klt
-`0.9.2`), 24/24 devices, 18/18 nets, 8/8 pins including
-`vdd`/`vss` and the independent `vbias`, 0 mismatches, 0 warnings.
+`0.10.0`; at klt 0.9.2 the same verdict), 24/24 devices, 18/18 nets, 8/8 pins
+including `vdd`/`vss` and the independent `vbias`, 0 mismatches, 0 warnings.
+The extracted netlist is byte-identical across the 0.9.2 → 0.10.0 move, so
+the `content_hash` pins above did not move. The 0.10.0 envelope discloses more:
+`device_parameter_coverage` says the compare covers `L` and `W` per device
+class (12 NFET and 12 PFET on each side) and not the `AS`, `AD`, `PS` and
+`PD` junction parameters (`reason: secondary`), so a junction-geometry
+difference against the schematic is not something this `match` excludes.
 `power_connectivity.status` is `unchecked`, which `klt signoff` accepts: with
 `reference.form: subckt-call` the supply pins take part in the ordinary
 compare, so the signal-only power check does not apply. That is **not** a
@@ -409,7 +443,8 @@ and temperature grid (5a) is fully exercised. Row 5's power has no Target
 (DR-0002 ratifies none), and its Stretch fails.
 
 **What is cited, and why these envelopes.** Since #478 the pinned
-`klt signoff` (0.9.2's list form, `docs/cli/signoff.md` "Item 5 with several
+`klt signoff` (the list form 0.9.2 introduced, unchanged at 0.10.0;
+`docs/cli/signoff.md` "Item 5 with several
 citations and declared spec rows") grades item 5 on a **list of citations,
 each naming the spec rows it covers**, against the full row set declared
 under a top-level `spec_rows["5"]`. The campaign's requests encode only
@@ -541,8 +576,11 @@ source campaign are never edited.
 ## Regeneration and freshness
 
 The report is frozen at the pinned `klt` release — `2AMLogic/klayout-tools`
-`v0.9.2` (commit `046ba74652fc096bd97071fc3237f7159dd40183`, PyPI
-`klayout-tools==0.9.2`). A `klt` older than 2026-09-17 does **not** know item
+`v0.10.0` (commit `9152898a2cde84ba0ec2d95b1053ba3274053108`, PyPI
+`klayout-tools==0.10.0`), the release the fleet's batch runner runs (issue
+#654: on 2026-12-21 a 0.9.2 client was refused with
+`batch_runner_version_mismatch` and a 0.10.0 client was `match`; the pin had
+been `v0.9.2` since #438). A `klt` older than 2026-09-17 does **not** know item
 11 and renders a ten-item report; the pinned build renders all eleven. If the
 pinned build moves, the manifest, the freeze, and the pin move in one change.
 
@@ -554,9 +592,13 @@ line (`klayout-tools==<klt_version>`; the git form `@<sha>` is still
 accepted for a dev-build pin) and its `klayout==` pin, `layout/run_flow.sh` `KLT_PIN`/`KLAYOUT_PIN`,
 this report's `build.git_commit`/`build.version`, and the `provenance`
 block of the DRC, LVS and ERC reports under `layout/comparator/`. The cited
-item-7 report is at the pinned build too; `sim/comparator-pex/tests/test_item7_citation.py`
-(run in the `harness-unit-tests` job) holds it to the pin; `check_klt_pin.py`
-does not list it among the reports it checks. The older
+item-7 report is at klt 0.9.2, the pin when it was minted, not at the current
+pin; `sim/comparator-pex/tests/test_item7_citation.py`
+(run in the `harness-unit-tests` job) holds it to that build. The Row 4a and
+Row 5b statements and the offset per-point records are at 0.9.2 in the same
+way (their table tests hold them to it), and none of them was re-run when the
+pin moved. `check_klt_pin.py`
+does not list the item-7 report among the reports it checks. The older
 `layout/comparator/pex_report.json` is deliberately on a different build, is
 no longer cited, and is not checked.
 
@@ -567,7 +609,7 @@ diff /tmp/fresh.json manifests/t1-signoff-report.json   # regeneration = update 
 ```
 
 Exit `0` means every T1 item met (this repo is **not** there: exit `3`,
-`tier: null`, `7/11` item rows met at the time of freezing: items 1, 2, 3, 4, 9, 10 and 11; items 5, 6, 7 and 8 are cited but render `unmet`). Exit codes
+`tier: null`, `8/11` item rows met at the time of freezing: items 1, 2, 3, 4, 6, 9, 10 and 11; items 5, 7 and 8 are cited but render `unmet`). Exit codes
 `0` and `3` are both clean runs; exit `1` is an error and must be fixed,
 not committed around.
 

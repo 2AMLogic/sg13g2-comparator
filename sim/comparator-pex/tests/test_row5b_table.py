@@ -6,8 +6,12 @@ table again with the tool's own rules, (b) tie it to what is committed beside it
 klt-port record, the decision records' text, the cited item-7 envelope) and (c) exercise the rules on synthetic
 envelopes. `make_row5b_table.py --check <fetched envelope> <stem>` is the out-of-band freshness check.
 
+The record was minted by `MINTED`, klt 0.9.2: the repo pin from #438 until #654 moved it to 0.10.0 without
+re-running it. That build is stated here as the dated fact it is rather than read back from `manifests/klt-pin.json`.
+
     python3 -m unittest discover -s sim/comparator-pex/tests -p 'test_*.py'
 """
+import contextlib
 import hashlib
 import json
 import re
@@ -16,6 +20,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 REPO = Path(__file__).resolve().parents[3]
 PEX = REPO / "sim/comparator-pex"
@@ -31,6 +36,7 @@ RUN = "20261206-issue61-pavg"
 STEM = PEX / "reports/row5b-pavg.pvt.20261206"
 MANIFEST = REPO / f"manifests/artifacts/comparator-pex-{RUN}.manifest.json"
 GRID_NAME = f"sim/comparator-pex/reports/{RUN}/pex.pavg.pvt.20261206.json"
+MINTED = {"klt_version": "0.9.2", "klt_commit": "046ba74652fc096bd97071fc3237f7159dd40183"}
 PROBE_NAME = f"sim/comparator-pex/reports/{RUN}/pex.pavg.nominal.20261206.json"
 SS = "ss/novdd/-40C/params:vdd_val=1.08"  # the least power on both legs
 FF = "ff/novdd/125C/params:vdd_val=1.32"  # the worst power on both legs
@@ -135,6 +141,22 @@ def build(env):
         path = Path(tmp) / "envelope.json"
         path.write_text(json.dumps(env))
         return mqt.build(path)
+
+
+@contextlib.contextmanager
+def counted_reads():
+    """Every file read while active is recorded, and a repeat read of a file returns its content with a newline
+    appended: the same JSON document, another digest (issue #651)."""
+    reads, real = [], {"read_bytes": Path.read_bytes, "read_text": Path.read_text}
+
+    def read(self, how):
+        reads.append(self)
+        data = real[how](self)
+        return data if reads.count(self) == 1 else data + ("\n" if how == "read_text" else b"\n")
+
+    with mock.patch.object(Path, "read_bytes", lambda self: read(self, "read_bytes")), \
+            mock.patch.object(Path, "read_text", lambda self: read(self, "read_text")):
+        yield reads
 
 
 def power(rows, **kw):
@@ -343,10 +365,9 @@ class Committed(unittest.TestCase):
         self.assertEqual((self.d["spec_row_prefix"], self.d["envelope_status"]), ("", "error"))
         self.assertEqual(self.d["basis"], "deterministic corner matrix, mismatch off: no Monte Carlo, no seed, no sigma")
 
-    def test_the_extraction_is_the_cited_one_at_the_pinned_client(self):
+    def test_the_extraction_is_the_cited_one_at_the_client_that_minted_it(self):
         cited = json.loads((PEX / "reports/pex.grid.pvt.20261206.json").read_text())
-        pin = json.loads((REPO / "manifests/klt-pin.json").read_text())
-        self.assertEqual((self.d["klt_version"], self.d["klt_git_commit"]), (pin["klt_version"], pin["klt_commit"]))
+        self.assertEqual((self.d["klt_version"], self.d["klt_git_commit"]), (MINTED["klt_version"], MINTED["klt_commit"]))
         self.assertEqual(self.d["layout_content_hash"], sha256(REPO / "layout/comparator/comparator.gds"))
         self.assertEqual(self.d["layout_content_hash"], cited["provenance"]["input"]["content_hash"])
         self.assertEqual(self.d["extracted_netlist_sha256"], cited["extraction"]["netlist_sha256"])
@@ -570,6 +591,35 @@ class Rules(unittest.TestCase):
             build(env)
         with self.assertRaisesRegex(ValueError, "duplicate"):
             power(grid_rows() + grid_rows()[0:1])
+
+    def test_each_source_is_read_once_and_each_digest_is_of_the_buffer_parsed(self):
+        """One read per source, and each digest is of the bytes that were parsed: a file replaced between the parse
+        and a later hash used to publish the replacement's digest (issue #651)."""
+        port = mqt.ROOT / mqt.PORT_RECORD
+        partial = {"tau_ps": (62.0, None), "td_od01_ns": (1.1, None)}
+        for name, rows in (("full grid", grid_rows()), ("one leg without a value", grid_rows(legs=(True, False))),
+                           ("measurements without a value", grid_rows(**partial))):
+            with self.subTest(rows=name), tempfile.TemporaryDirectory() as tmp:
+                path = Path(tmp) / "envelope.json"
+                path.write_text(json.dumps(envelope(rows)))
+                with counted_reads() as reads:
+                    r = mqt.build(path)
+                self.assertEqual(sorted(map(str, reads)), sorted(map(str, (path, port))))
+                self.assertEqual(r["source_envelope_sha256"], sha256(path))
+                self.assertEqual(r["schematic_leg_vs_klt_port_record"]["source_sha256"], sha256(port))
+
+    def test_malformed_and_non_finite_inputs_are_refused_before_any_digest(self):
+        """A document that is not finite JSON is refused on the envelope and on the port record alike."""
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "input.json"
+            for text, msg in (('{"delta": [', "Expecting"), ('{"x": NaN}', "non-finite JSON constant NaN"),
+                              ('{"x": Infinity}', "non-finite JSON constant Infinity")):
+                with self.subTest(text=text):
+                    path.write_text(text)
+                    with self.assertRaisesRegex(ValueError, msg):
+                        mqt.build(path)
+                    with self.assertRaisesRegex(ValueError, msg):
+                        mqt.port_record(path)
 
 
 if __name__ == "__main__":

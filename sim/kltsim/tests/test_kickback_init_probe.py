@@ -397,6 +397,24 @@ class Qualification(unittest.TestCase):
         self.assertFalse(r["qualified"])
         self.assertEqual(len(r["convergence_warnings"]), 1)
 
+    def test_klt_0_10_homotopy_recovery_is_narration(self):
+        # klt 0.10 grades the corner, then adds an info record naming the
+        # stepping method that found the DC operating point; like the
+        # nonconvergence warning it is reported and never decides.
+        c = corner("init")
+        c["diagnostics"].append({
+            "severity": "info", "code": "dc_homotopy_recovery",
+            "recovered_via": "source_stepping",
+            "message": "DC operating point recovered via source stepping after "
+                       "dynamic gmin stepping failed"})
+        r = kip.evaluate_corner(c, "init")
+        self.assertTrue(r["qualified"], r["failed"])
+        self.assertEqual(r["residue_verdict"], "MET")
+        self.assertEqual(r["convergence_warnings"],
+                         ["dc_homotopy_recovery: " + c["diagnostics"][0]["message"]])
+        self.assertEqual(r["measurement_errors"], [])
+        self.assertTrue(r["qualified_with_warnings"])
+
     def test_corner_status_error_alone_does_not_decide(self):
         # klt 0.9 leaves a corner `error` when the gmin-stepping diagnostic is
         # not "recovered" (some other card produced no value); with every

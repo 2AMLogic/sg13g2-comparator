@@ -1,4 +1,5 @@
 """Issue #181: make_delta_table.py keeps raw availability, grades only mapped keys."""
+import hashlib
 import json
 import subprocess
 import sys
@@ -6,6 +7,7 @@ import tempfile
 import unittest
 from decimal import Decimal
 from pathlib import Path
+from unittest import mock
 
 REPO = Path(__file__).resolve().parents[3]
 PEX = REPO / "sim/comparator-pex"
@@ -550,6 +552,40 @@ class Cli(unittest.TestCase):
             self.assertEqual((d / "old.md").read_text(), "evidence\n")
             self.assertEqual(self.run_cli(ENVELOPE, d / "new").returncode, 0)
             self.assertTrue((d / "new.json").exists() and (d / "new.md").exists())
+
+
+class Loader(unittest.TestCase):
+    """Issue #651: load_hashed reads a document once and digests the buffer it parsed; load is unchanged."""
+
+    def test_one_read_and_the_digest_is_of_the_bytes_parsed(self):
+        """The digest follows the buffer read_bytes handed over, not a later look at the disk."""
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "env.json"
+            path.write_bytes(b'{"a": 1}\r\n')
+            real, reads = Path.read_bytes, []
+
+            def read_bytes(self):
+                reads.append(self)
+                return real(self) + b"\n"
+
+            with mock.patch.object(Path, "read_bytes", read_bytes):
+                doc, digest = mdt.load_hashed(path)
+            self.assertEqual(reads, [path])
+            self.assertEqual(doc, {"a": 1})
+            self.assertEqual(digest, "sha256:" + hashlib.sha256(b'{"a": 1}\r\n\n').hexdigest())
+            self.assertEqual(mdt.load(path), doc)
+
+    def test_non_finite_and_malformed_documents_are_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "env.json"
+            for text, msg in (('{"a": NaN}', "non-finite JSON constant NaN"), ('{"a": Infinity}', "non-finite JSON"),
+                              ('{"a": -Infinity}', "non-finite JSON"), ('{"a": ', "Expecting"),
+                              ('{\r"a":\r}', "line 3 column 1")):
+                with self.subTest(text=text):
+                    path.write_text(text)
+                    for load in (mdt.load_hashed, mdt.load):
+                        with self.assertRaisesRegex(ValueError, msg):
+                            load(path)
 
 
 class OutStem(unittest.TestCase):

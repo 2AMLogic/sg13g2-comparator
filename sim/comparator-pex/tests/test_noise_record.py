@@ -7,12 +7,15 @@ no PDK, ngspice or klt).
 
 from __future__ import annotations
 
+import hashlib
 import importlib.util
 import json
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 HERE = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
@@ -44,6 +47,52 @@ def trial(i, schematic, extracted):
     for rung, a, b in zip(mnr.RUNGS, schematic, extracted):
         s[rung] = {"schematic": a, "extracted": b, "schematic_status": "pass", "extracted_status": "pass"}
     return s
+
+
+def noise_envelope():
+    """A single-corner `klt pex` envelope of this bench, 8 trials on both sides and one job per side; the HIGH
+    counts rise with overdrive (schematic 4/6/2, extracted 5/7/3 of 8)."""
+    high = {"schematic": (4, 6, 2), "extracted": (5, 7, 3)}
+    delta = [{"spec_row": rung, "corner_id": f"tt/novdd/27C/params:vdd_val=1.2/mc{i:03d}", "status": "pass",
+              "schematic_value": float(i < high["schematic"][k]), "extracted_value": float(i < high["extracted"][k]),
+              "schematic_status": "pass", "extracted_status": "pass"}
+             for i in range(8) for k, rung in enumerate(mnr.RUNGS)]
+    job = {"job_id": "klt-sim-000000000001", "state": "done", "exit_code": "0", "elapsed_seconds": 20,
+           "instance_type": "m6i.4xlarge", "ami_id": "ami-0", "runner_klt_version": "0.9.0",
+           "runner_compatibility": "match", "runner_request_features": {"status": "supported"}}
+    side = {"environment": {"engine": "ngspice", "engine_version": "47", "engine_host": "worker",
+                            "remote": {"max_concurrent_jobs": 1, "fleet": [job]}}}
+    return {
+        "schema_version": 2, "status": "pass", "passed": len(delta), "failed": 0, "errored": 0, "delta": delta,
+        "reference_netlist_sha256": "sha256:ref",
+        "extraction": {"netlist_sha256": "b313", "pdk": {"name": "ihp-sg13g2"}},
+        "body_bias": {"status": "biased", "unbiased_device_count": 0, "unbiased_nets": [], "unbiased_pmos_body_nets": []},
+        "model_mismatch": {"kind": "count_only"},
+        "testbenches": [{"request_sha256": "sha256:envelope-reported", "netlist_sha256": "sha256:tb",
+                         "schematic_netlist_sha256": "sha256:dut", "sides": {"schematic": side, "extracted": side}}],
+        "provenance": {"klt_version": "0.9.2", "klt_git_commit": "046ba74652fc096bd97071fc3237f7159dd40183",
+                       "klt_reinstall_spec": "klayout-tools==0.9.2", "klayout_version": "0.30.14",
+                       "deck": {"name": "sg13g2"}},
+    }
+
+
+def noise_request(seed, process="tt"):
+    return {"monte_carlo": {"n": 8, "seed": seed, "vary": "mismatch"},
+            "corners": {"process": [{"name": process, "sections": [f"mos_{process}"]}], "temperature_c": [27],
+                        "params": {"vdd_val": [1.2]}}}
+
+
+def digest(data):
+    return "sha256:" + hashlib.sha256(data).hexdigest()
+
+
+def build(request_path):
+    return mnr.build_record(noise_envelope(), "tt", 27, 1.2, request_path, 8, None, "synth")
+
+
+def run_cli(*args):
+    return subprocess.run([sys.executable, "-B", str(PEX / "make_noise_record.py"), *map(str, args)],
+                          capture_output=True, text=True, timeout=120)
 
 
 class ProbitFit(unittest.TestCase):
@@ -261,6 +310,82 @@ class CommittedGrid(unittest.TestCase):
                            capture_output=True, text=True)
         self.assertEqual(r.returncode, 1)
         self.assertIn("point differs", r.stderr + r.stdout)
+
+
+class SubmittedRequest(unittest.TestCase):
+    """Issue #679: the submitted request is read once, so the recorded seed, request axes and submitted digest
+    describe the same bytes even when the file is replaced on disk right after the read."""
+
+    def test_one_read_and_the_record_follows_the_bytes_parsed(self):
+        """The submitted digest is of the bytes behind the seed and the axes, not of a replacement hashed on a
+        second read; the envelope's own `request_sha256` stays a separate field."""
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "request.json"
+            original, later = json.dumps(noise_request(1)).encode(), json.dumps(noise_request(2, "ss")).encode()
+            path.write_bytes(original)
+            real_bytes, real_text, reads, swapped = Path.read_bytes, Path.read_text, [], []
+
+            def read(self, how, *args, **kwargs):
+                data = real_bytes(self) if how == "bytes" else real_text(self, *args, **kwargs)
+                if self == path:
+                    reads.append(self)
+                    if not swapped:
+                        swapped.append(self)
+                        self.write_bytes(later)
+                return data
+
+            with mock.patch.object(Path, "read_bytes", lambda self: read(self, "bytes")), \
+                    mock.patch.object(Path, "read_text", lambda self, *a, **kw: read(self, "text", *a, **kw)):
+                rec = build(str(path))
+            self.assertEqual(swapped, [path])
+            self.assertEqual(path.read_bytes(), later)
+            self.assertEqual(reads, [path])
+            prov = rec["provenance"]
+            self.assertEqual(rec["seed_recorded"], 1)
+            self.assertEqual(prov["monte_carlo_seeding"]["monte_carlo"], {"n": 8, "seed": 1, "vary": "mismatch"})
+            self.assertEqual(prov["monte_carlo_seeding"]["request_axes"], noise_request(1)["corners"])
+            self.assertEqual(prov["submitted_request_sha256"], digest(original))
+            self.assertEqual(prov["request_sha256"], "sha256:envelope-reported")
+            self.assertNotEqual(prov["submitted_request_sha256"], prov["request_sha256"])
+
+    def test_cli_keeps_the_record_keys_and_the_null_digest_without_a_request(self):
+        """With a stable request on disk the CLI writes the record keys of the committed grid records in order and
+        the submitted digest is the file's; without `--request` the digest is null and no request metadata is
+        read."""
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            envelope, request = d / "envelope.json", d / "request.json"
+            envelope.write_text(json.dumps(noise_envelope()))
+            request.write_text(json.dumps(noise_request(1)))
+            args = [envelope, "--proc", "tt", "--temp", "27", "--vdd", "1.2", "--units-per-job", "8", "--source", "synth"]
+            with_req = run_cli(*args, "--out", d / "with.json", "--request", request)
+            without = run_cli(*args, "--out", d / "without.json")
+            self.assertEqual((with_req.returncode, without.returncode), (0, 0), with_req.stderr + without.stderr)
+            committed = json.loads(GRID[0].read_text())
+            for name in ("with.json", "without.json"):
+                rec = json.loads((d / name).read_text())
+                self.assertEqual((list(rec), list(rec["provenance"])), (list(committed), list(committed["provenance"])))
+                self.assertEqual(rec["provenance"]["request_sha256"], "sha256:envelope-reported")
+            rec = json.loads((d / "with.json").read_text())
+            self.assertEqual(rec["seed_recorded"], 1)
+            self.assertEqual(rec["provenance"]["monte_carlo_seeding"]["request_axes"], noise_request(1)["corners"])
+            self.assertEqual(rec["provenance"]["submitted_request_sha256"], digest(request.read_bytes()))
+            rec = json.loads((d / "without.json").read_text())
+            self.assertIsNone(rec["provenance"]["submitted_request_sha256"])
+            seeding = rec["provenance"]["monte_carlo_seeding"]
+            self.assertEqual((rec["seed_recorded"], seeding["monte_carlo"], seeding["request_axes"]), (None, {}, None))
+
+    def test_request_keeps_plain_json_decoding(self):
+        """`--request` is decoded as `json.loads(read_text())` always did, so a non-finite constant that the
+        generator accepted before is accepted still (the envelope loaders refuse it)."""
+        with tempfile.TemporaryDirectory() as d:
+            path = Path(d) / "request.json"
+            req = noise_request(1)
+            req["options"] = {"trnoise": float("nan")}
+            path.write_text(json.dumps(req))
+            rec = build(str(path))
+            self.assertEqual(rec["seed_recorded"], 1)
+            self.assertEqual(rec["provenance"]["submitted_request_sha256"], digest(path.read_bytes()))
 
 
 if __name__ == "__main__":
