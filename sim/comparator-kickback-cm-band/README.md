@@ -141,15 +141,30 @@ column order in the archived comparison, and both controls.
 The revised deck uses the native switch's `vt=0.5 vh=0.1` parameters.
 Each output must start low at 29 ns, be at or below half supply at 30 ns,
 rise through half supply during [30, 55] ns and pass its 55 ns gate.
-The grader also checks both input differentials, the release control,
-corner validity and agreement with the 29/55 ns residue samples. Series
+The grader verifies the request and envelope digests against the recorded
+invocation before using the crossing cards. A missing or mismatched record
+withholds the grade for each point from that invocation. The grader also
+checks both input differentials, the release control, corner validity and
+agreement with the 29/55 ns residue samples. Series
 `20261126-552-coldinit-v3` is the fleet run that associates these rules with
 the revised deck: all four points qualify, 9.552 µV at the 0.55 V edge
 (control 15.54 µV) and 9.820 µV at the 0.65 V edge (control 15.58 µV), each
 MET against the unchanged 100 µV Target.
 [Corrected v3 campaign](campaigns/20261126-552-coldinit-v3.md).
 
+The archived v3 Markdown rounds the four residue samples to four significant
+digits. To reproduce the subtraction from the displayed voltages, restore
+the series and publish a comparison in a new directory. In-place replay
+with `--check` retains the archived precision.
+
+```sh
+python3 sim/run_kickback_cm_band.py probe-compare --series 20261126-552-coldinit-v3 \
+  --root sim/.work/restored --report-dir sim/.work/coldinit-precision
+```
+
 The first attempt used pin current sources whose polarity increased the
-error from the target voltage. The four runs stopped at B/C tail nodes
-during initialization. The failed runs and the original requests remain
-available. [First campaign](campaigns/20261126-552-coldinit.md).
+error from the target voltage. The archive records tail-node timestep
+failures at the 0.55 V edge and both 0.60 V controls. For the 0.65 V edge,
+the manifest contains only the request and bench body. The outcome of that
+first attempt is unknown. The archived v3 deck's comment about a timestep
+failure “at each point” overstates this first-attempt record. [First campaign](campaigns/20261126-552-coldinit.md).

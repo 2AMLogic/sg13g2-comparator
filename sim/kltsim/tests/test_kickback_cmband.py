@@ -1168,8 +1168,16 @@ class ColdInitCompare(unittest.TestCase):
         cdir.mkdir(parents=True, exist_ok=True)
         for name, data in kb.probe_input_bytes(cond, "init", issue=kb.COLD_ISSUE).items():
             (cdir / name).write_bytes(data)
-        (cdir / f"{kb.probe_arm_tag('init')}.envelope.json").write_text(
-            json.dumps(env), encoding="utf-8")
+        self.write_recorded_json(cdir / "kickback-init.envelope.json", env)
+
+    @staticmethod
+    def write_recorded_json(path, data):
+        """Simulate a fresh acquisition with this request and envelope."""
+        path.write_text(json.dumps(data), encoding="utf-8")
+        cdir = path.parent
+        invocation = {f"{kind}_sha256": kb.build_mod.sha256_file(cdir / f"kickback-init.{kind}.json")
+                      for kind in ("request", "envelope")}
+        (cdir / "kickback-init.invocation.json").write_text(json.dumps(invocation), encoding="utf-8")
 
     def write_165_reference(self, base):
         for cond in kb.CONDITIONS:
@@ -1265,7 +1273,7 @@ class ColdInitCompare(unittest.TestCase):
                     corner = env["corners"][0]
                     meas(corner, "vdd_meas").update(value=vdd, unit=supply_unit)
                     meas(corner, name).update(value=sample, unit=unit)
-                    path.write_text(json.dumps(env))
+                    self.write_recorded_json(path, env)
                     points = kb.coldinit_compare(series)["points"]
                     q = next(p["qualification"] for p in points if p["condition"] == M050.name)
                     self.assertEqual(q["qualified"], qualified, q["failed"])
@@ -1306,7 +1314,7 @@ class ColdInitCompare(unittest.TestCase):
                 with self.subTest(name=name, value=value, unit=unit):
                     env = json.loads(original)
                     meas(env["corners"][0], name).update(value=value, unit=unit)
-                    path.write_text(json.dumps(env))
+                    self.write_recorded_json(path, env)
                     res = kb.coldinit_compare(series)
                     edge = next(p for p in res["points"] if p["condition"] == M050.name)
                     self.assertEqual(edge["values"][name], canonical)
@@ -1326,7 +1334,7 @@ class ColdInitCompare(unittest.TestCase):
                 with self.subTest(name=name, unit=unit):
                     env = json.loads(original)
                     meas(env["corners"][0], name)["unit"] = unit
-                    path.write_text(json.dumps(env))
+                    self.write_recorded_json(path, env)
                     for point in kb.coldinit_compare(series)["points"]:
                         q = point["qualification"]
                         if point["condition"] == M050.name:
@@ -1349,7 +1357,7 @@ class ColdInitCompare(unittest.TestCase):
                 with self.subTest(cd1=cd1, card=card):
                     meas(corner, "cd1")["value"] = cd1
                     meas(corner, kb.RESIDUE)["value"] = card
-                    path.write_text(json.dumps(env))
+                    self.write_recorded_json(path, env)
                     edge = next(p for p in kb.coldinit_compare(series)["points"]
                                 if p["condition"] == M050.name)
                     self.assertEqual(edge["residue_recomputed_uv"], recomputed)
@@ -1381,7 +1389,7 @@ class ColdInitCompare(unittest.TestCase):
             req = json.loads(path.read_text())
             card = next(m for m in req["measurements"] if m["name"] == "a_t_half")
             card["spice"] = card["spice"].replace("rise=1", "cross=1")
-            path.write_text(json.dumps(req))
+            self.write_recorded_json(path, req)
             with mock.patch.object(kb, "SERIES_DIR", Path(d)):
                 res = kb.coldinit_compare(series)
             for p in res["points"]:
@@ -1393,6 +1401,67 @@ class ColdInitCompare(unittest.TestCase):
                 else:
                     self.assertTrue(q["qualified"])
 
+    def assert_provenance_failure(self, series, condition, reason):
+        res = kb.coldinit_compare(series)
+        self.assertEqual(len(res["points"]), 4)
+        self.assertTrue(any(condition in p and reason in p for p in res["problems"]), res["problems"])
+        for point in res["points"]:
+            q = point["qualification"]
+            if point["condition"] == condition:
+                self.assertFalse(q["qualified"])
+                self.assertIsNone(q["residue_verdict"])
+                self.assertTrue(any(reason in why for why in q["failed"]), q["failed"])
+            else:
+                self.assertEqual(q["residue_verdict"], "MET")
+        self.assertIn(reason, kb.coldinit_render_markdown(res))
+
+    def test_replacing_an_undirected_request_cannot_upgrade_its_envelope(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(kb, "SERIES_DIR", Path(d)):
+            series = self.write_series(Path(d))
+            path = series / M050.name / "kickback-init.request.json"
+            rising = path.read_bytes()
+            undirected = json.loads(rising)
+            for card in undirected["measurements"]:
+                if card["name"].endswith("_t_half"):
+                    card["spice"] = card["spice"].replace("rise=1", "cross=1")
+            self.write_recorded_json(path, undirected)
+            path.write_bytes(rising)  # leave the undirected acquisition's invocation and envelope
+            self.assert_provenance_failure(series, M050.name, "request_sha256 mismatch")
+
+    def test_changed_envelope_withholds_both_supply_matched_controls(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(kb, "SERIES_DIR", Path(d)):
+            series = self.write_series(Path(d))
+            path = series / NOM.name / "kickback-init.envelope.json"
+            path.write_bytes(path.read_bytes() + b"\n")  # same observations, different file bytes
+            self.assert_provenance_failure(series, NOM.name, "envelope_sha256 mismatch")
+
+    def test_missing_or_malformed_provenance_withholds_only_its_condition(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(kb, "SERIES_DIR", Path(d)):
+            series = self.write_series(Path(d))
+            cdir = series / M050.name
+            invocation = json.loads((cdir / "kickback-init.invocation.json").read_bytes())
+            for kind, contents, reason in (
+                    ("invocation", None, "invocation.json is missing"),
+                    ("invocation", b"[", "invocation.json is not valid JSON"),
+                    ("invocation", b"null", "invocation.json is not a JSON object"),
+                    ("invocation", json.dumps({"request_sha256": invocation["request_sha256"]}).encode(),
+                     "invocation envelope_sha256 is missing"),
+                    ("invocation", json.dumps(dict(invocation, request_sha256="bad")).encode(),
+                     "invocation request_sha256 is missing or not a 64-char"),
+                    ("request", None, "request.json is missing"),
+                    ("request", b"[", "request.json is not valid JSON")):
+                with self.subTest(kind=kind, reason=reason):
+                    path = cdir / f"kickback-init.{kind}.json"
+                    original = path.read_bytes()
+                    if contents is None:
+                        path.unlink()
+                    else:
+                        path.write_bytes(contents)
+                    try:
+                        self.assert_provenance_failure(series, M050.name, reason)
+                    finally:
+                        path.write_bytes(original)
+
     def test_residue_inconsistent_with_its_own_samples_is_a_problem(self):
         with tempfile.TemporaryDirectory() as d:
             series = self.write_series(Path(d))
@@ -1400,7 +1469,7 @@ class ColdInitCompare(unittest.TestCase):
             env = json.loads((cdir / "kickback-init.envelope.json").read_text())
             for c in env["corners"]:
                 meas(c, "kick_sigdep_uv")["value"] = 5000.0
-            (cdir / "kickback-init.envelope.json").write_text(json.dumps(env))
+            self.write_recorded_json(cdir / "kickback-init.envelope.json", env)
             with mock.patch.object(kb, "SERIES_DIR", Path(d)):
                 res = kb.coldinit_compare(series)
             self.assertTrue(any("inconsistent with its own 29/55 ns samples" in p
@@ -1413,6 +1482,27 @@ class ColdInitCompare(unittest.TestCase):
                     self.assertTrue(any("inconsistent" in why for why in q["failed"]))
                 else:
                     self.assertEqual(q["residue_verdict"], "MET")
+
+    def test_v3_replay_and_full_precision_report(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(kb, "SERIES_DIR", Path(d)):
+            root = Path(d)
+            series = root / "20261126-552-coldinit-v3"
+            samples = {"bd0": 0.000999998, "bd1": 0.001000003,
+                       "cd0": 0.1000002, "cd1": 0.0999846, kb.RESIDUE: 15.605}
+            self.write_series(root, lambda cond, sup: samples).rename(series)
+            args = ["probe-compare", "--series", series.name, "--root", d]
+            report = root / "full-precision"
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(rkb.main(args), 0)
+                archived = (series / "comparison.md").read_text()
+                self.assertIn("bd0 0.001, bd1 0.001, cd0 0.1, cd1 0.09998 V", archived)
+                self.assertEqual(rkb.main([*args, "--check"]), 0)
+                self.assertEqual(rkb.main([*args, "--report-dir", str(report)]), 0)
+                self.assertEqual(rkb.main([*args, "--report-dir", str(report), "--check"]), 0)
+            self.assertIn("bd0 0.000999998, bd1 0.001000003, cd0 0.1000002, cd1 0.0999846 V"
+                          "; residue recomputed from the samples 15.605 uV",
+                          (report / "comparison.md").read_text())
+            self.assertEqual((series / "comparison.md").read_text(), archived)
 
     def test_missing_envelope_is_a_problem(self):
         with tempfile.TemporaryDirectory() as d:
@@ -1522,7 +1612,7 @@ class ColdInitRunner(unittest.TestCase):
                     mock.patch.object(kcli, "publish_report_pair", return_value=0) as pub:
                 self.assertEqual(rkb.cmd_probe_compare(args), 0)
             cmp.assert_called_once_with(base / "series", arms=kb.PROBE_ARMS_552)
-            render.assert_called_once_with({"problems": [], "points": []})
+            render.assert_called_once_with({"problems": [], "points": []}, archived_precision=False)
             pub.assert_called_once()
 
     def test_probe_compare_refuses_non_init_arm_set_on_a_552_series(self):

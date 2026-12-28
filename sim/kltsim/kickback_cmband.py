@@ -634,8 +634,8 @@ PROBE_ARMS_415 = ("repro", "obs", "optdc", "icdc")
 # rail), the state the rejects already hold on their failing branch. Every
 # drive is a voltage-controlled switch. The first fleet attempt's behavioural
 # sources sank current from pins below their targets, increasing the error.
-# ngspice reported a small timestep at a driven branch's tail node at every
-# ss/-40 point. The diagnostic alone does not establish the cause.
+# The first-attempt archive documents tail-node timestep failures at the
+# 0.55 V edge and both nominal controls. It has only inputs for the 0.65 V edge.
 # Release happens before the 29 ns baseline
 # (bd0/cd0) and stays released through evaluation (30 ns strobe, 55 ns end);
 # the realized control voltage is re-read from the run itself (init_ctl_1n /
@@ -1208,6 +1208,45 @@ def _coldinit_observations(corner: dict, units: dict, vcm_v: float) -> tuple[dic
     return values, failures
 
 
+def _coldinit_acquisition(cdir: Path, envelope_sha: str, expected_rises: dict,
+                          problems: list[str]) -> tuple[dict, list[str]]:
+    """Only a request bound to these envelope bytes can establish crossing direction."""
+    tag = probe_arm_tag("init")
+    label = f"{cdir.name}/init"
+    failures: list[str] = []
+    raw, request = grade_mod._load_json_file(cdir / f"{tag}.request.json", "request", label, failures)
+    _, inv = grade_mod._load_json_file(cdir / f"{tag}.invocation.json", "invocation", label, failures)
+    body = cdir / probe_body_name("init")
+    body_sha = _sha(body) if body.is_file() else None
+    if body_sha is None:
+        failures.append(f"{label}: body {body.name} is missing")
+    request_sha = build_mod.sha256_bytes(raw) if raw is not None else None
+    inputs = {"body_sha256": body_sha, "request_sha256": request_sha, "envelope_sha256": envelope_sha}
+    if inv is not None:
+        grade_mod.check_invocation_digests(label, inv, {"request_sha256": request_sha},
+                                          envelope_sha, failures)
+        inputs["invocation"] = {k: inv.get(k) for k in
+                                ("klt_version", "env", "request_sha256", "exit_code",
+                                 "started_utc", "finished_utc", "envelope_sha256")}
+    if failures:
+        problems.extend(failures)
+        return inputs, failures
+
+    # V2 used the same names for either-direction crossings. Require exactly
+    # one matching card per branch in the request that the invocation identifies.
+    measurements = request.get("measurements")
+    if not isinstance(measurements, list):
+        why = f"{label}: request measurements must be a list"
+        problems.append(why)
+        return inputs, [why]
+    for name, spice in expected_rises.items():
+        cards = [str(m.get("spice", "")).lower().split() for m in measurements
+                 if isinstance(m, dict) and m.get("name") == name]
+        if cards != [spice.split()]:
+            failures.append(f"{name}: stored request lacks a unique rising half-supply measurement")
+    return inputs, failures
+
+
 def coldinit_compare(series: Path, *, arms: tuple[str, ...] = PROBE_ARMS_552) -> dict:
     """Offline four-point comparison of the #552 cold-edge initialized series:
     every point's observations, its qualification under ``coldinit_qualify``,
@@ -1255,28 +1294,12 @@ def coldinit_compare(series: Path, *, arms: tuple[str, ...] = PROBE_ARMS_552) ->
         if not env_path.is_file():
             out["problems"].append(f"missing envelope {cond.name}/{arm}")
             continue
-        env = _load(env_path)
-        request_path = cdir / f"{probe_arm_tag(arm)}.request.json"
-        # V2 used the same measurement names for either-direction crossings.
-        # Read the stored cards so replay cannot upgrade old measurements.
-        cards = {m["name"]: m.get("spice", "").lower().split()
-                 for m in _load(request_path)["measurements"] if m.get("name") in expected_rises}
-        acquisition_failures = [f"{name}: stored request lacks the rising half-supply measurement"
-                                for name, spice in expected_rises.items()
-                                if cards.get(name) != spice.split()]
-        body_path = cdir / probe_body_name(arm)
-        out["jobs"][cond.name] = {
-            **_remote(env), "envelope_status": env.get("status"),
-            "body_sha256": _sha(body_path),
-            "request_sha256": _sha(request_path),
-            "envelope_sha256": _sha(env_path)}
-        inv = cdir / f"{probe_arm_tag(arm)}.invocation.json"
-        if inv.is_file():
-            invocation = _load(inv)
-            out["jobs"][cond.name]["invocation"] = {
-                k: invocation.get(k) for k in ("klt_version", "env", "request_sha256",
-                                               "exit_code", "started_utc", "finished_utc",
-                                               "envelope_sha256")}
+        raw, env = grade_mod._load_json_file(env_path, "envelope", f"{cond.name}/{arm}", out["problems"])
+        if env is None:
+            continue
+        inputs, acquisition_failures = _coldinit_acquisition(
+            cdir, build_mod.sha256_bytes(raw), expected_rises, out["problems"])
+        out["jobs"][cond.name] = {**_remote(env), "envelope_status": env.get("status"), **inputs}
         corners, notes = load_points(env)
         out["problems"] += [f"{cond.name}/{arm}: {n}" for n in notes]
         ref_env_path = ref_root / cond.name / f"{TAG}.envelope.json"
@@ -1348,8 +1371,13 @@ def _ns(x):
     return "-" if x is None else f"{x * 1e9:.4g}"
 
 
-def coldinit_render_markdown(res: dict) -> str:
-    """The #552 four-point summary markdown (the series' comparison.md)."""
+def coldinit_render_markdown(res: dict, *, archived_precision: bool = False) -> str:
+    """Render the #552 summary, preserving the original sample display for v3 replay."""
+    def sample(value):
+        if value is None:
+            return "-"
+        return _g4(value) if archived_precision else str(value)
+
     rules = res["rules"]
     stim = rules["stimulus"]
     o = [f"# Strobe-qualified kickback residue at the cold edge corners (issue #{res['issue']})", "",
@@ -1400,7 +1428,7 @@ def coldinit_render_markdown(res: dict) -> str:
     for name, j in res["jobs"].items():
         o.append(f"| `{name}` | {j.get('job_id')} | {j.get('state')} | "
                   f"{PROBE_PROCESS}/{PROBE_TEMPERATURE_C:g}C | {j.get('envelope_status')} | "
-                  f"`{j['request_sha256'][:12]}` | `{j['body_sha256'][:12]}` |")
+                  f"`{(j['request_sha256'] or '-')[:12]}` | `{(j['body_sha256'] or '-')[:12]}` |")
     o += ["", "## Four-point summary", "",
           "| pair | point | role | vcm (V) | b vd @30n (uV) | c vd @30n (mV) | "
           "a/b/c pre-strobe @29n | a/b/c t_half (ns) | gates @55n | qualified | "
@@ -1447,10 +1475,10 @@ def coldinit_render_markdown(res: dict) -> str:
               f"{_ns(v.get('a_t_pair'))}, b {_ns(v.get('b_t_half'))} / pair "
               f"{_ns(v.get('b_t_pair'))}, c {_ns(v.get('c_t_half'))} / pair "
               f"{_ns(v.get('c_t_pair'))} ns.",
-              f"- 29/55 ns samples: bd0 {_g4(v.get('bd0'))}, bd1 {_g4(v.get('bd1'))}, "
-              f"cd0 {_g4(v.get('cd0'))}, cd1 {_g4(v.get('cd1'))} V"
+              f"- 29/55 ns samples: bd0 {sample(v.get('bd0'))}, bd1 {sample(v.get('bd1'))}, "
+              f"cd0 {sample(v.get('cd0'))}, cd1 {sample(v.get('cd1'))} V"
               + (f"; residue recomputed from the samples "
-                 f"{_g4(p.get('residue_recomputed_uv'))} uV"
+                 f"{sample(p.get('residue_recomputed_uv'))} uV"
                  if "residue_recomputed_uv" in p else "") + ".",
               f"- qualification: {'qualified' if q['qualified'] else 'UNQUALIFIED'}; "
               + ("; ".join(q["failed"]) if q["failed"] else "every rule passed") + ".",

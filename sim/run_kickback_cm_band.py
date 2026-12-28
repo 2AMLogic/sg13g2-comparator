@@ -280,7 +280,10 @@ def cmd_probe_compare(args) -> int:
                   "refusing to publish that into its namespace", file=sys.stderr)
             return 1
         res = kb.coldinit_compare(series, arms=arms)
-        md = kb.coldinit_render_markdown(res)
+        # Replay the archived v3 report byte-for-byte in its own directory.
+        # A new report directory shows the values used in the residue arithmetic.
+        replay_v3 = args.series == "20261126-552-coldinit-v3" and Path(report_dir or series) == series
+        md = kb.coldinit_render_markdown(res, archived_precision=replay_v3)
     else:
         if args.series == FROZEN_PROBE_SERIES and set(arms) != set(kb.PROBE_ARMS) and (
                 not report_dir or Path(report_dir) == series):
