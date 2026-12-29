@@ -376,8 +376,6 @@ def regeneration_with_bias_probes(bench: Bench | None = None) -> Bench:
 #: ngspice-46's TRNOISE generator ignores (see the circuit's header, item 4).
 TRANSIENT_NOISE_N = 80
 TRANSIENT_NOISE_SEED = 20260916
-#: Probe overdrive (V), copied from sim/comparator-transient-noise/testbench/tb.json.
-TRANSIENT_NOISE_OD_X_V = 1e-3
 #: Input-referred density the bench circuit injects (nV/sqrt(Hz)):
 #: vn_na * sqrt(2 * vn_ts) over the committed `.param` lines of
 #: sim/klt-corner-verification/benches/transient_noise.circuit.spice.

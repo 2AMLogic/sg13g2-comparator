@@ -17,7 +17,7 @@ import re
 from pathlib import Path
 
 from . import build as build_mod
-from .benches import FIXTURE_CASES, FIXTURE_TOL_FC, Bench
+from .benches import FIXTURE_CASES, FIXTURE_TOL_FC
 
 REF_NS = 29.0
 WIN_LO_NS = 30.0
@@ -95,7 +95,7 @@ def end_window_estimator_fc(net_fc: float) -> float:
     return abs(net_fc)
 
 
-def check_envelope(bench: Bench, envelope: dict) -> dict:
+def check_envelope(envelope: dict) -> dict:
     corners = envelope.get("corners") or []
     if len(corners) != 1:
         return {"ok": False, "problem": f"expected one fixture unit, got {len(corners)}", "cases": []}

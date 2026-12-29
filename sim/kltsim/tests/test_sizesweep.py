@@ -1286,10 +1286,6 @@ class CapControlTests(unittest.TestCase):
         self.assertEqual(control["cap_fF"], 0.0)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class CapFullTests(unittest.TestCase):
     """The issue #497 finalist table: candidate expectation threading and the
     archived 8 um baseline's Target verdicts carried beside each row."""
@@ -1524,3 +1520,7 @@ class GradeCliCandidateTests(unittest.TestCase):
                 contextlib.redirect_stderr(io.StringIO()) as err:
             self.assertEqual(cli.cmd_grade(args), 2)
         self.assertIn("--offset-n", err.getvalue())
+
+
+if __name__ == "__main__":
+    unittest.main()

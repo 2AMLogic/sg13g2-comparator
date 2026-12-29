@@ -258,7 +258,7 @@ def cmd_fixture(args) -> int:
     if code:
         return code
     env = json.loads((out_dir / f"{bench.name}.envelope.json").read_text(encoding="utf-8"))
-    report = fixture_mod.check_envelope(bench, env)
+    report = fixture_mod.check_envelope(env)
     (out_dir / f"{bench.name}.check.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     (out_dir / f"{bench.name}.check.md").write_text(fixture_mod.render_markdown(report), encoding="utf-8")
     print(fixture_mod.render_markdown(report))
@@ -642,6 +642,25 @@ def _submit_with_retry(request: Path, out_dir: Path, tag: str, args,
                   f"in {args.retry_wait}s", file=sys.stderr)
             time.sleep(args.retry_wait)
     return code
+
+
+def add_submit_args(parser, retry_refused: int = 0, *, force_flag: bool = False) -> None:
+    """The shared ``--retry-refused`` / ``--retry-wait`` flags of a subcommand
+    that submits through ``_submit_with_retry`` (issue #625), plus the
+    ``force`` attribute ``_submit`` reads: ``retry_refused`` is the
+    ``--retry-refused`` default (the memory campaign runs ``--parallel 3`` and
+    retries by default). ``force`` is pinned off unless ``force_flag`` is True,
+    which adds the hidden ``--force`` scratch override (``argparse.SUPPRESS``:
+    never in ``--help``). A driver whose own preflight already refuses an
+    existing envelope leaves it pinned: there ``--force`` could only bypass
+    ``_submit``'s append-only guard, which the memory workers rely on for an
+    envelope that appears after planning (issue #601)."""
+    parser.add_argument("--retry-refused", type=int, default=retry_refused)
+    parser.add_argument("--retry-wait", type=int, default=120)
+    if force_flag:
+        parser.add_argument("--force", action="store_true", help=argparse.SUPPRESS)
+    else:
+        parser.set_defaults(force=False)
 
 
 def run_local_smoke(req: dict, work: Path, klt: str) -> int:

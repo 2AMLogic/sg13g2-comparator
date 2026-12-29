@@ -123,7 +123,7 @@ jobs:
       - name: Install klt (pinned, see manifests/README.md)
         run: |
           python3 -m pip install --disable-pip-version-check \
-            "klayout-tools==0.9.2"
+            "klayout-tools==0.10.0"
           klt --version
 
       # Issue #64: the T1 item 8 characterization report. Stdlib only, no
@@ -191,7 +191,7 @@ jobs:
       - name: Install klt (pinned) + KLayout
         run: |
           python3 -m pip install --disable-pip-version-check \
-            "klayout-tools==0.9.2" \
+            "klayout-tools==0.10.0" \
             "klayout==0.30.12"
           klt --version
 
@@ -253,7 +253,7 @@ jobs:
       - name: Install klt (pinned, see manifests/README.md)
         run: |
           python3 -m pip install --disable-pip-version-check \
-            "klayout-tools==0.9.2"
+            "klayout-tools==0.10.0"
           klt --version
 
       # Tool provisioning (not a repo input; skipped by the sparse-cone test).
@@ -328,6 +328,8 @@ jobs:
             /sim/klt-corner-verification/campaigns/20261115-issue92-bias/full_ib10_sw20lat6/grading.json
             /sim/klt-corner-verification/campaigns/20261009-issue78/fixture/
             /sim/klt-corner-verification/campaigns/20261009-issue92/full_w8_l034/grading.json
+            /sim/klt-corner-verification/campaigns/20261009-issue92/full_w8_l034/kickback.envelope.json
+            /sim/klt-corner-verification/campaigns/20261009-issue92/full_w8_l034/kickback.body.spice
             /sim/klt-corner-verification/campaigns/20261115-issue92-bias/scr_ib10_sw20lat6/*.json
             /sim/klt-corner-verification/campaigns/20261115-issue92-bias/scr_ib10_sw20lat6/*.jsonl
             /sim/klt-corner-verification/campaigns/20261115-issue92-bias/scr_ib10_sw20lat6/*.spice
@@ -387,9 +389,14 @@ jobs:
             /sim/characterization/
             /sim/comparator-transient-noise/records/20260921-154729-41cbc7f.md
             /spec/decision-records/0002-target-spec-ratification.md
+            /spec/decision-records/0003-evidence-state-update-rows-1-4-5.md
             /manifests/sg13g2-comparator.json
             /manifests/t1-signoff-report.json
             /manifests/klt-pin.json
+            /manifests/artifacts/comparator-pex-20261206-issue61-qkick.manifest.json
+            /manifests/artifacts/comparator-pex-20261206-issue61-pavg.manifest.json
+            /manifests/artifacts/comparator-pex-20261206-issue61-offsetmc.manifest.json
+            /manifests/artifacts/comparator-pex-20261213-issue61-devonly.manifest.json
             /design/
             /scripts/
             /layout/tests/

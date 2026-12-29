@@ -28,10 +28,14 @@ layout/run_flow.sh --check    # leave the committed file alone; prove it reprodu
 ```
 
 **Prerequisites.** You need [uv](https://docs.astral.sh/uv/) (`uvx`) and
-network access to fetch the pinned tools into uv's isolated cache. The pins
-are `klayout-tools==0.9.2` (PyPI; `2AMLogic/klayout-tools` tag `v0.9.2`)
-(the same pin `manifests/README.md` and CI use) and `klayout==0.30.12` (the
-KLayout that klt build was tested against). Nothing is installed host-wide.
+network access to fetch the pinned tools into uv's isolated cache. CI and
+the layout flow use `klayout-tools==0.10.0` (PyPI release, tag `v0.10.0` in
+`2AMLogic/klayout-tools`). The flow keeps `klayout==0.30.12`, the engine
+used for both the previous and current layout reports. klt 0.10.0 was tested
+with KLayout 0.30.13. The DRC and LVS reports set
+`provenance.klayout_version_mismatch` to `true`. The ERC report records
+KLayout 0.30.12 but omits the flag, so it does not disclose the mismatch.
+See [the manifest contract](../manifests/README.md). Nothing is installed host-wide.
 No PDK install is read: every layer number and rule value is a constant in
 `common_sg13g2.py`, so the result does not depend on where, or whether, a
 PDK is installed. If the pinned `klt` and `klayout` are already on `PATH`
@@ -305,10 +309,13 @@ implant gaps between default 0.40 um island gaps. The generator now encloses
 PMOS islands by `PSD_G = 0.30` um (taps keep `PSD_C`), so neighbouring island
 implants overlap and merge. Result on GDS `583e99c6...`: 0 markers, same pinned
 deck, both controls detected. Device inventory, LVS netlist and sizing are
-unchanged (`lvs_*` files byte-identical). Extracted parasitics may differ:
-`pex_report.json` and everything under `sim/comparator-pex/` still describe the
-previous GDS (`67e44380...`) and are not rewritten; re-extraction belongs to
-the PEX campaign (#61/#191). `layout/tests/klayout_test_implant_geometry.py` checks the committed GDS and
+unchanged (`lvs_*` files byte-identical). Extracted parasitics differ:
+`layout/comparator/pex_report.json` and `comparator.pex.spice` still describe
+the previous GDS (`67e44380...`) and are not rewritten. Re-extraction on the
+current GDS is recorded under `sim/comparator-pex/reports/`: every batch
+record there since 2026-10-30 extracts the netlist sha256 `b313a02d...b51d47`
+from `583e99c6...`, and since 2026-12-06 the T1 item-7 citation is that
+grid's `klt pex` report, `pex.grid.pvt.20261206.json` (#61). `layout/tests/klayout_test_implant_geometry.py` checks the committed GDS and
 that the old geometry is detected. It needs the klayout module, so it is kept
 out of the stdlib-only CI discovery (`test_*.py`); it runs in the
 KLayout-equipped `layout-reproducibility` CI job (issue #257), where an empty

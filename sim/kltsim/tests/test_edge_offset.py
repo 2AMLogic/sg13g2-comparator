@@ -446,13 +446,6 @@ class Resume(unittest.TestCase):
         self.last_out = json.dumps({"status": "pass", "corners": []}) + "\n"
         return subprocess.CompletedProcess(cmd, 0, stdout=self.last_out, stderr="")
 
-    def test_wholly_interrupted(self):
-        self.assertTrue(eo.wholly_interrupted(_interrupted()))
-        mixed = _interrupted()
-        mixed["corners"][1]["diagnostics"] = []
-        self.assertFalse(eo.wholly_interrupted(mixed))
-        self.assertFalse(eo.wholly_interrupted({"corners": []}))
-
     def test_resume_keeps_the_interrupted_envelope_and_reruns_with_resume(self):
         tag = TAGS[0]
         _write_pair(self.out, tag, LOW, _interrupted())

@@ -266,3 +266,131 @@ indicative. The 0.55 V populations do not supersede #89 at its two corners
 (they reproduce the parent's aborts at the default stepping), so #89's 20 ps
 reruns remain the only complete populations there. Closing either edge needs a
 whole-population rerun under a tighter maximum step at N = 200.
+
+### Continuous-window campaign (#609)
+
+The [pre-run plan](20261203-609-plan.md) defines the voltage lattice, mismatch
+population, stimulus gates and minimum span margin. All three rows use
+`sim/run_cm_window.py`. Use a fresh scratch root on a worker with the
+SG13G2 PDK, the batch provisioner and artifact-broker access. The following
+commands stage all seven initial voltages and submit one voltage's parts.
+
+```bash
+root=sim/.work/609-series
+python3 sim/run_cm_window.py build --root "$root"
+for part in regeneration kickback offset-control offset_mc.mos_{tt,ff,ss,fs,sf}_mismatch
+do
+    python3 sim/run_cm_window.py run --root "$root" --uv 575000 --part "$part" || break
+done
+python3 sim/run_cm_window.py report --root "$root" > "$root/points-and-spans.json"
+```
+
+Repeat at the remaining voltages under the plan's stopping rule. Build a
+bisection with `build --uv 568750`, for example, using the same root.
+`--intermediate-temps` on build and run places the two temperature midpoints
+in a separate directory to preserve the original draws. Each part retains
+its invocation, envelope and attempts. Inspect the cause of an interrupted
+job before submitting again. Preserve reruns as separate series.
+
+The report checks the committed input recipe, request and envelope hashes,
+fleet job and model identity before grading. Each worker must report the
+pinned `cornerMOSlv.lib` digest and an executed SG13G2 release stamp for
+0.3.0. Replay accepts a klt store or SOURCES stamp containing the release
+version (`0.3.0` or `v0.3.0`) and checks its digest. A klt 0.10 runner on a
+flat-layout install has no such stamp (2AMLogic/klayout-tools#10102). Replay
+requires `store_layout: flat`, null stamp text, scheme and digest, and an
+explicit `not_comparable` status with reason `worker_stamp_unavailable`.
+It takes the executed tree's own `.pdk-store.json` record, reported as
+`pdk.install`, when its `version` is the release and its `sha256` is a
+64-digit digest. The model digest check is unchanged and still
+binds the bytes that ran. A worker with neither record, a conflicting
+comparison or any other release leaves the part unqualified. For each
+offset draw and control, replay checks the process seed, mismatch seed and
+ngspice seed against klt 0.9.2's expansion of that request's ordered PVT
+grid and sample index; the klt 0.10.0 fleet runner reproduced it. A corner
+may carry klt 0.10's post-grading `dc_homotopy_recovery` record of how the
+DC operating point was found. Like the `nonconvergence` warning it is
+reported with the graded cell and never decides it: the measured release,
+stimulus, pre-strobe state, crossings and gates do. The report emits JSON on
+stdout, including incomplete cells. Its exit status reports execution.
+Inspect the cell gates and `useful_component_uv` for the measurement
+outcome. The offset table includes the 3 mV bin counts. As a model
+diagnostic, compare the fitted normal CDF at every rung boundary to the
+interval of observed fractions allowed by the excluded draws. Withhold the
+central-bin bound if the largest distance exceeds
+sqrt(log(2/0.05)/(2 × 256)), the 95% DKW threshold. The normal population
+model remains an assumption for review.
+
+By default every unmeasured span is unresolved. The optional
+`report --enclosures "$root/enclosures.json"` reads a JSON array. Each
+entry identifies one rectangle by `vcm_uv: [lo, hi]`,
+`temperature_c: [lo, hi]`, `process`, `supply_v` and `row`
+(`offset`, `decision` or `residue`). Supply `per_volt`, `per_degree` and
+`error` in the row's units (mV, ns or µV), plus `source` and
+`source_sha256` for a derivation file inside the series root. Cite the
+range over which the derivation bounds the response and establishes the
+validity gates. The program checks that file's digest and applies the
+inequality in the plan. The EE reviewer must assess the derivation,
+including the latent-offset model, before using the conditional endpoints.
+
+`assess --report <points-and-spans.json>` compares the smallest headroom H
+to half the range of the four passing vertex responses. Even opposite
+vertices differ by at most Lv·ΔV + Lt·ΔT + 2E. A constant response at the
+midrange with E equal to half the range attains the floor for the vertex
+data alone. When the floor reaches H, this rectangle cannot satisfy the
+strict acceptance inequality. When it is below H, qualification still
+requires a reviewed interior bound and a validated error allowance.
+In that case, the assessment reports `enclosure supplied` when the input
+report contains a bound for that rectangle and `enclosure unavailable`
+otherwise. The input report's `spans` and `components_uv` give the result
+of applying the supplied bounds.
+
+For Row 1 the range uses estimates of population 3σ from grouped staircase
+midpoints. The floor and its infeasibility status are point estimates.
+The plan's family-wise upper bound from central-bin counts supplies the
+headroom at each vertex. `--hypothetical SCALE` evaluates observed axis
+secants times SCALE at zero numerical error. At scale 1, half the sum of
+the two axis changes can exceed the four-vertex floor.
+
+Voltage bisection can reduce a voltage-driven floor. For the nine measured
+1.08 V Row 1 rectangles in the 27–125 °C slab, the temperature chord at
+each original voltage already exhausts that edge's headroom at the point
+estimate. A subrectangle retaining that full edge inherits the obstruction.
+The early stop rests on the lack of a reviewed enclosure at any spacing.
+
+Store the staged series and a dated summary using
+`python3 sim/run_store_evidence.py comparator-offset-cm-band <run-id> "$root" --summary <summary.md>`.
+Verify its manifest, restore its entries under a fresh root and regenerate
+the report with the same enclosures. Compare both JSON files byte for byte.
+The [stored-evidence procedure](../README.md#stored-evidence) describes
+object verification and retrieval.
+
+The 2026-12-21 series is stored as
+[`campaigns/20261221-609-window.md`](campaigns/20261221-609-window.md): each
+voltage directory's per-unit `artifacts/` tree is one `artifacts.tar.gz`
+object, and the report is stored beside the voltages as
+`points-and-spans.json`. Restore it by hash into a clean root and replay:
+
+```bash
+m=manifests/artifacts/comparator-offset-cm-band-20261221-609-window.manifest.json
+python3 scripts/check_artifact_manifests.py verify "$m"
+rm -rf sim/.work/609-window && mkdir -p sim/.work/609-window
+klt artifact get "$m" --all -o sim/.work/609-window
+root=sim/.work/609-window/sim/comparator-offset-cm-band/campaigns/20261221-609-window
+python3 sim/run_cm_window.py report --root "$root" | cmp - "$root/points-and-spans.json"
+```
+
+A 2304-unit offset part runs about 40 min on c7i.4xlarge and 58 min on
+m6i.4xlarge, under the fleet's 3600 s whole-job ceiling. Ten parts at once
+fit the shared 224 vCPU budget; a part submitted beyond that waits
+`--wait-for-capacity` and is refused with `batch_no_capacity` if the budget
+stays exhausted. Such a refusal launches nothing and grades nothing, so the
+part can be submitted again under a new attempt.
+
+The [enclosure assessment](campaigns/20261221-609-enclosures-r2.md) of that
+series found no source for a plan-compliant bound on any row, so the plan's
+stopping rule ends the campaign with every span unresolved
+([DR-0037](../../spec/decision-records/0037-input-common-mode-window-early-stop.md)).
+Restore the assessment manifest into the same scratch directory as the
+campaign before comparing the regenerated assessment. The [clean replay
+recipe](campaigns/20261221-609-enclosures-r2.md#reproduce--verify) checks both files.

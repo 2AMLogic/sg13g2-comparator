@@ -116,7 +116,7 @@ class EnvelopeTest(unittest.TestCase):
         if not found:
             self.skipTest("no committed fixture envelope")
         for path in found:
-            report = fixture.check_envelope(KICKBACK_FIXTURE, json.loads(path.read_text("utf-8")))
+            report = fixture.check_envelope(json.loads(path.read_text("utf-8")))
             self.assertTrue(report["ok"], path)
             self.assertTrue(report["end_window_estimator_fails_bipolar"], path)
 
@@ -128,11 +128,11 @@ class EnvelopeTest(unittest.TestCase):
         for m in env["corners"][0]["measurements"]:
             if m["name"] == "qkick_c_fc":
                 m["value"] = 0.0  # what an end-of-window instrument would read
-        self.assertFalse(fixture.check_envelope(KICKBACK_FIXTURE, env)["ok"])
+        self.assertFalse(fixture.check_envelope(env)["ok"])
 
     def test_missing_measurement_is_a_failure_not_a_pass(self):
         env = {"corners": [{"measurements": []}]}
-        self.assertFalse(fixture.check_envelope(KICKBACK_FIXTURE, env)["ok"])
+        self.assertFalse(fixture.check_envelope(env)["ok"])
 
 
 class AbHelperTest(unittest.TestCase):

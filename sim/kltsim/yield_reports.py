@@ -266,7 +266,7 @@ def _sorted_points(pops: dict[str, Population]) -> list[Population]:
     return list(pops.values())  # grid order (insertion order of grid_keys)
 
 
-def offset_limits(spec_bench=None) -> dict:
+def offset_limits() -> dict:
     meas = next(m for m in BENCHES[OFFSET["bench"]].measurements if m.name == OFFSET["measurement"])
     limits = dict(meas.limits or {})
     if set(limits) != {"min", "max"}:
@@ -518,7 +518,7 @@ def derive_inputs(source_dir: Path, offset_n: int | None = None,
     }
 
 
-def _pop_record(pop: Population, bench: grade.BenchEvidence, name_in_report: str) -> dict:
+def _pop_record(pop: Population, name_in_report: str) -> dict:
     return {
         "point": pop.point, "source_corner": pop.corner_id, "report_measurement": name_in_report,
         "attempted": pop.attempted, "usable": len(pop.values),
@@ -640,7 +640,7 @@ def build_index(campaign_id: str, source_rel: str, derived: dict, reports: dict,
     grader_pts = {d["point"]: d for d in g_rows["1"]["monte_carlo_per_point"]}
     for label, pop in derived["offset_pops"].items():
         name = f"{OFFSET['prefix']}@{label}"
-        rec = _pop_record(pop, derived["benches"]["offset_mc"], name)
+        rec = _pop_record(pop, name)
         mine = ratified_offset_3sigma(pop, derived["step_mv"])
         theirs = grader_pts[label]["three_sigma_dr_basis"]
         rec["yield"] = off_sum[name]
@@ -665,8 +665,7 @@ def build_index(campaign_id: str, source_rel: str, derived: dict, reports: dict,
         noise_points.append({
             "point": label, "source_corner": plus.corner_id,
             "rungs": {
-                n: dict(_pop_record(derived["noise_pops"][n][label],
-                                    derived["benches"]["transient_noise"], f"{n}@{label}"),
+                n: dict(_pop_record(derived["noise_pops"][n][label], f"{n}@{label}"),
                         yield_=noise_sum[f"{n}@{label}"])
                 for n, _ in NOISE_MEASUREMENTS},
             "zero_rung_guard": {

@@ -127,3 +127,48 @@ qualifies under rules stated before grading (`sim/kltsim/kickback_init_probe.py`
 100 uV Target. The #165 value at this point (6.60563 uV) is not a valid Row 4b
 measurement. Reproduce with `python3 sim/run_kickback_cm_band.py sf-build` / `sf-run` /
 `sf-compare` (see the series summary).
+
+## Cold-edge initialized measurement (issue #552)
+
+The `init` arm bridges four floating pins to their ideal sources and holds
+all three latch outputs low until the release pulse at 25 ns. The original
+v2 fleet run reported 15.47 µV at the 0.55 V edge and 9.809 µV at the
+0.65 V edge. It used undirected crossing measurements and switch parameters
+ignored by ngspice 47. Its summary identifies the original deck, the trace
+column order in the archived comparison, and both controls.
+[Original v2 campaign](campaigns/20261126-552-coldinit-v2.md).
+
+The revised deck uses the native switch's `vt=0.5 vh=0.1` parameters.
+Each output must start low at 29 ns, be at or below half supply at 30 ns,
+rise through half supply during [30, 55] ns and pass its 55 ns gate.
+The grader verifies the request and envelope digests against the recorded
+invocation. The simulated body must match the frozen #165 body for the condition
+plus the declared `init` block, including the original 1 GΩ / 1 pF network and
+DUT. The request must match the declared simulation and measurement cards,
+including the deterministic `mos_ss` grid. The grader checks the raw process
+section for each envelope corner before assigning it to a row. A missing or
+mismatched input withholds the grades for its invocation. The grader also checks
+both input differentials, the release control, corner validity and agreement
+with the 29/55 ns residue samples. Series
+`20261126-552-coldinit-v3` is the fleet run that associates these rules with
+the revised deck: all four points qualify, 9.552 µV at the 0.55 V edge
+(control 15.54 µV) and 9.820 µV at the 0.65 V edge (control 15.58 µV), each
+MET against the unchanged 100 µV Target.
+[Corrected v3 campaign](campaigns/20261126-552-coldinit-v3.md).
+
+The archived v3 Markdown rounds the four residue samples to four significant
+digits. To reproduce the subtraction from the displayed voltages, restore
+the series and publish a comparison in a new directory. In-place replay
+with `--check` retains the archived precision.
+
+```sh
+python3 sim/run_kickback_cm_band.py probe-compare --series 20261126-552-coldinit-v3 \
+  --root sim/.work/restored --report-dir sim/.work/coldinit-precision
+```
+
+The first attempt used pin current sources whose polarity increased the
+error from the target voltage. The archive records tail-node timestep
+failures at the 0.55 V edge and both 0.60 V controls. For the 0.65 V edge,
+the manifest contains only the request and bench body. The outcome of that
+first attempt is unknown. The archived v3 deck's comment about a timestep
+failure “at each point” overstates this first-attempt record. [First campaign](campaigns/20261126-552-coldinit.md).

@@ -421,47 +421,54 @@ def screen(campaign_dir: Path, *, subdirs: list[Path] | None = None) -> list[dic
     valid; otherwise it is unavailable (None) with the reasons retained.
     """
     dut = grade_mod.load_dut_reference()
-    expected_set = set(EXPECTED_POINTS)
-    rows = []
     if subdirs is None:
         subdirs = sorted(p for p in campaign_dir.iterdir() if p.is_dir() and p.name.startswith("scr_"))
+    rows = []
     for sub in subdirs:
-        geometry, geom_problems = _geometry_report(sub, SCREEN_BENCHES)
-        loaded = {}
-        for name in SCREEN_BENCHES:
-            bench = grade_mod._bench_spec(name)
-            ev = grade_mod.load_campaign(sub, corners=screen_corners(bench),
-                                         bench_names=(name,))[name]
-            points, notes = _bench_points(ev, expected_set)
-            reasons = _bench_reasons(ev, dut) + geom_problems
-            ppb = {k: _point_problem(c, name) for k, c in points.items() if c is not None}
-            loaded[name] = {"points": points, "notes": notes, "reasons": reasons, "ppb": ppb}
-        row = {"name": sub.name[len("scr_"):], "dir": sub.name, "geometry": geometry,
-               "geometry_problems": geom_problems, "metrics": {}, "benches": {}}
-        for name, d in loaded.items():
-            row["benches"][name] = {
-                "expected": len(EXPECTED_POINTS), "present": len(d["points"]),
-                "missing_points": [_fmt_pt(k) for k in EXPECTED_POINTS if k not in d["points"]],
-                "evidence_rejections": d["reasons"], "notes": d["notes"],
-            }
-        for mname, (bname, meas, scale, gates) in SCREEN_METRICS.items():
-            d = loaded[bname]
-            vals, rej = _reduce_metric(d["points"], bname, meas, scale, gates, d["ppb"])
-            row["metrics"][mname] = _metric_cell(vals, rej, len(d["points"]), gates, d["reasons"])
-            if mname == "qkick_worst":
-                # binding-point charge: same validity rules, that one point only
-                bind_ok = not d["reasons"] and _BINDING in vals
-                bind_why = [r for r in rej if r.startswith(_fmt_pt(_BINDING) + ":")]
-                if not bind_ok and not bind_why:
-                    bind_why = [f"{_fmt_pt(_BINDING)}: " + (
-                        "bench evidence rejected" if d["reasons"] else "binding point not present")]
-                row["metrics"]["qkick_binding"] = {
-                    "available": bind_ok, "value": vals[_BINDING] if bind_ok else None,
-                    "point": _fmt_pt(_BINDING), "expected": 1,
-                    "present": int(_BINDING in d["points"]), "valid": int(bind_ok),
-                    "required_gates": list(gates), "rejections": bind_why}
-        rows.append(row)
+        benches = grade_mod.load_campaign(
+            sub, corners=lambda bench, _tag: screen_corners(bench), bench_names=SCREEN_BENCHES)
+        geometry, problems = _geometry_report(sub, SCREEN_BENCHES)
+        rows.append(screen_candidate(sub, benches, dut, geometry, problems))
     return rows
+
+
+def screen_candidate(sub: Path, benches: dict[str, grade_mod.BenchEvidence],
+                     dut: grade_mod.DutReference, geometry: dict,
+                     geom_problems: list[str]) -> dict:
+    """Reduce a candidate's loaded fast benches over the fixed screen grid."""
+    expected_set = set(EXPECTED_POINTS)
+    loaded = {}
+    for name in SCREEN_BENCHES:
+        ev = benches[name]
+        points, notes = _bench_points(ev, expected_set)
+        reasons = _bench_reasons(ev, dut) + geom_problems
+        ppb = {k: _point_problem(c, name) for k, c in points.items() if c is not None}
+        loaded[name] = {"points": points, "notes": notes, "reasons": reasons, "ppb": ppb}
+    row = {"name": sub.name[len("scr_"):], "dir": sub.name, "geometry": geometry,
+           "geometry_problems": geom_problems, "metrics": {}, "benches": {}}
+    for name, d in loaded.items():
+        row["benches"][name] = {
+            "expected": len(EXPECTED_POINTS), "present": len(d["points"]),
+            "missing_points": [_fmt_pt(k) for k in EXPECTED_POINTS if k not in d["points"]],
+            "evidence_rejections": d["reasons"], "notes": d["notes"],
+        }
+    for mname, (bname, meas, scale, gates) in SCREEN_METRICS.items():
+        d = loaded[bname]
+        vals, rej = _reduce_metric(d["points"], bname, meas, scale, gates, d["ppb"])
+        row["metrics"][mname] = _metric_cell(vals, rej, len(d["points"]), gates, d["reasons"])
+        if mname == "qkick_worst":
+            # binding-point charge: same validity rules, that one point only
+            bind_ok = not d["reasons"] and _BINDING in vals
+            bind_why = [r for r in rej if r.startswith(_fmt_pt(_BINDING) + ":")]
+            if not bind_ok and not bind_why:
+                bind_why = [f"{_fmt_pt(_BINDING)}: " + (
+                    "bench evidence rejected" if d["reasons"] else "binding point not present")]
+            row["metrics"]["qkick_binding"] = {
+                "available": bind_ok, "value": vals[_BINDING] if bind_ok else None,
+                "point": _fmt_pt(_BINDING), "expected": 1,
+                "present": int(_BINDING in d["points"]), "valid": int(bind_ok),
+                "required_gates": list(gates), "rejections": bind_why}
+    return row
 
 
 def full(campaign_dir: Path) -> list[dict]:

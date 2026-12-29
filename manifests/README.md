@@ -122,55 +122,93 @@ row:
   whose Target fails. The campaign's committed size needed an exact budget
   exception (DR-0005). See `sim/klt-yield/README.md`.
 - **Item 7 (Post-layout verification)** — an analog block's item 7 accepts
-  a `klt pex` report and nothing else. It is **cited** (since #61) at
-  `layout/comparator/pex_report.json`, `content_hash` pinned to the layout
-  revision, and it renders `unmet` / `check_failed`, deliberately: the
-  envelope is `status: error` (29 of 30 `delta[]` rows pass, 0 fail, 1
-  errored, `nothing_checked: false`). The one errored row is
-  `regeneration.nominal.td_c`, the 0.1 mV-overdrive decision delay: on the
-  extracted netlist that case never produces the post-flip rise the
-  `.meas` waits for (its output is already high before the flip, i.e. it
-  decided the other way at -0.1 mV), so the measurement has no value. That
-  is a recorded post-layout finding, not a tooling failure, and the request
-  was not edited to hide it. The cited run is **one corner only** (tt,
-  1.20 V, 27 C, deterministic transient, no Monte Carlo, no sigma); host
-  rules forbid a local grid, and the wider post-layout coverage lives in
-  separate, uncited batch records. As of 2026-11-14 those records are: the
-  extracted 45-corner kickback grid
-  (`sim/comparator-pex/reports/batch-extracted-grid.kickback.20261031.md`:
-  envelope `status: pass`, all 45 corners measured on both sides, 810 rows
-  passed / 0 failed / 0 errored); the extracted regeneration grid
-  (`sim/comparator-pex/reports/batch-extracted-grid.regeneration.20261031.md`:
-  envelope `status: error`, 42 of 45 corners compared on both sides, 462
-  rows passed / 0 failed / 78 errored); the follow-up that measured the
-  three corners that grid missed
+  a `klt pex` report and nothing else. Since 2026-12-06 it is **cited** at
+  `sim/comparator-pex/reports/pex.grid.pvt.20261206.json`: one `klt pex` run
+  of the committed 45-point regeneration and kickback PVT requests against the
+  netlist extracted from `layout/comparator/comparator.gds`, made on the batch
+  fleet by the build pinned at the time (klt 0.9.2, fleet runner 0.9.0,
+  `match`; the pin moved to 0.10.0 on 2026-12-21, issue #654, and this report
+  was not re-run), with the requests unmodified, so the envelope names each
+  input as a repo file with its
+  sha256. `content_hash` is pinned to the layout revision: the envelope's own
+  `provenance.input.content_hash`, which equals the GDS's sha256 (item 3's
+  value). It renders `unmet` / `check_failed`, deliberately: the envelope is
+  `status: error` — 45 corners compared on both sides for both benches, 1350
+  `delta[]` rows, 1305 passed, 0 failed, 45 errored, and `coverage_state:
+  partial` (45 `unavailable_comparison`). Every errored row is
+  `regeneration.pvt.td_c`, the 0.1 mV-overdrive decision delay: on the
+  extracted netlist `v(dcn)` is already high before the input flips at all 45
+  corners, so the measurement has no value. That is a recorded post-layout
+  finding, not a tooling failure, and the request was not edited to hide it.
+  The same report is the first full-grid DR-0002 Row 3 statement on the
+  extracted netlist
+  (`sim/comparator-pex/reports/batch-extracted-grid.pvt.20261206.md`, graded
+  by `sim/comparator-pex/make_delta_table.py`, no bound changed): at 50 mV
+  overdrive the extracted decision time is 1.34 to 2.99 ns against the 1.5 ns
+  Target, **NOT MET at 43 of 45 corners** (within at ff / 125 C, 1.08 and
+  1.20 V) with the decision states valid everywhere; at 0.1 mV it is **not
+  established**. Item 7 can read `met` only through a passing `klt pex`
+  report, which this layout does not produce. Extraction half:
+  `body_bias.status: "biased"` (0 unbiased devices); `extraction.model` is the
+  quasi-static lumped-RC model (single series R per net, net-to-ground C plus
+  vertical-overlap coupling; no lateral coupling without `--critical-net`, no
+  fringe shielding, no distributed RC) quoted in full in the envelope. The
+  whole-latch offset and transient-noise Monte Carlo grids are not part of the
+  cited report: they are per-point batch records
+  (`sim/comparator-pex/reports/mc-rollup.20261206-b.md`: 45 offset and 45
+  noise points have data of 45; grids
+  `sim/comparator-pex/reports/batch-extracted-grid.offset-mc.20261205.md`,
+  `sim/comparator-pex/reports/batch-extracted-grid.noise-mc.20261206.md` and
+  `sim/comparator-pex/reports/20261206-issue61-offsetmc.md`, all made with
+  the released client `klt 0.9.2`; the offset grid reads one client at every
+  point since the 11 that kept development-client records were re-measured,
+  each its earlier record value for value). Read as grid results
+  (`sim/comparator-pex/reports/mc-grid.20261206-b.md`): the Row 1 offset 3
+  sigma is within the 15 mV Target at 45 of 45 points (8.38 to 10.94 mV;
+  Stretch not met at 45 of 45), and Row 2 noise is **not established**, the
+  designated statistic having no value at 15 points. Beside the cited report,
+  `sim/comparator-pex/reports/row45-grid.pvt.20261206.md` states Rows 4 and 5
+  from its node rows: the kickback residue is within its Target and its
+  Stretch at 45 of 45 points, the charge clause is not certified on either
+  leg from that envelope, and the average power is not established. The
+  charge is stated directly since the same day
+  (`sim/comparator-pex/reports/row4a-qkick.pvt.20261206.md`: the klt sim
+  port bench with the validated Q_kick instrument, run through `klt pex` on
+  the batch fleet by the pinned build; its envelopes are in the artifact
+  store under
+  `manifests/artifacts/comparator-pex-20261206-issue61-qkick.manifest.json`,
+  not in git): **NOT MET at 41 of 45 corners on the extracted netlist**,
+  23.86 to 31.56 fC/side against 25, the schematic leg of the same envelope
+  reproducing DR-0003's 39 of 45. So is the average power
+  (`sim/comparator-pex/reports/row5b-pavg.pvt.20261206.md`: the klt sim port
+  regeneration bench with the full-cycle `p_avg` instrument, run through
+  `klt pex` on the batch fleet by the pinned build; its envelopes are in the
+  artifact store under
+  `manifests/artifacts/comparator-pex-20261206-issue61-pavg.manifest.json`,
+  not in git): **over the 20 µW Stretch at 45 of 45 corners on the extracted
+  netlist**, 29.56 to 42.47 µW, where the schematic leg reproduces DR-0003's
+  27.90 to 38.78 µW; the row has no ratified Target. None of this moves the
+  item's grade, which only a passing `klt pex` report can. Nothing ran
+  locally. `sim/comparator-pex/tests/test_item7_citation.py`
+  holds the citation to this contract without `klt`: the pin equals the
+  envelope's hash and re-hashes the layout, every schematic-side input
+  re-hashes to its recorded digest, and the envelope is at the pinned build.
+  Dated history, kept as written. Until 2026-12-06 the citation was the
+  single-corner run `layout/comparator/pex_report.json` (tt, 1.20 V, 27 C,
+  deterministic transient, klt 0.7.0 with a local engine, `status: error`,
+  29 of 30 rows passed and 1 errored); it is unchanged and no longer cited,
+  and its 30 rows equal the grid's nominal corner value for value. Before one
+  grid record existed the post-layout coverage was split across batch records
+  made with development `klt` clients: the 45-corner kickback grid
+  (`sim/comparator-pex/reports/batch-extracted-grid.kickback.20261031.md`), the
+  42-corner regeneration grid
+  (`sim/comparator-pex/reports/batch-extracted-grid.regeneration.20261031.md`)
+  and the three-corner ss / 125 C fill-in
   (`sim/comparator-pex/reports/batch-extracted-ss125.regeneration.20261114.md`,
-  #417: all three `ss` / 125 C corners on both sides, 36 rows, 33 passed /
-  0 failed / 3 errored, the errored rows all `td_c`); and the latest
-  per-point Monte Carlo roll-up
-  (`sim/comparator-pex/reports/mc-rollup.20261103-g.md`: "20 offset and 11
-  noise points have data, out of 45 grid points" — 25 offset and 34 noise
-  points missing). The three batch records state development `klt` clients
-  (`0.8.1.dev897+ga42d9de8d98d` kickback, `0.8.1.dev887+g2e9ee1aa66cf`
-  regeneration, `0.9.2.dev1024+g8da9718f0cb6` ss/125 C; all out of pin,
-  tracked in #416) and that nothing ran locally. What remains before a
-  full-grid `klt pex` report can be cited: the missing Monte Carlo points
-  (tracked in #61), a single 45-corner grid record — "three corners are
-  not a grid result", so the split evidence above does not provide one —
-  and the updated item-7 citation, `content_hash` and regenerated signoff
-  report. Dated history, 2026-10-10, since superseded: the batch fleet
-  first refused the submit (`batch_no_capacity`, 30 pools); when capacity
-  was granted (job `klt-sim-f07e181de148`, record
-  `sim/comparator-pex/reports/batch-probe.pvt.20261010-c.md`), every
-  corner failed with `batch_runner_version_mismatch` (fleet runner klt
-  0.5.0, client 0.7.0) — then the open blocker; the 2026-11-14 run records
-  `runner_klt_version: 0.9.0`, `runner_compatibility: match`. Extraction
-  half: `body_bias.status: "biased"` (0 unbiased devices); `extraction.model` is
-  the quasi-static lumped-RC model (single series R per net, net-to-ground
-  C plus vertical-overlap coupling; no lateral coupling without
-  `--critical-net`, no fringe shielding, no distributed RC) quoted in full
-  in the envelope. Per-row deltas: `sim/comparator-pex/reports/delta-nominal-20261009.{md,json}`;
-  discussion and what closes the gap: `sim/comparator-pex/README.md`. The
+  #417). The cited grid reproduces all three value for value and adds the
+  corners they lacked. Per-row deltas of the single-corner run:
+  `sim/comparator-pex/reports/delta-nominal-20261009.{md,json}`; discussion
+  and what closes the gap: `sim/comparator-pex/README.md`. The
   earlier errored attempt
   (`sim/comparator-pex/reports/pex.attempt-20261009.json`) is kept as history.
 - **Item 8 (Characterization report)** — cited since #64; see "Item 8" below.
@@ -184,7 +222,7 @@ both file-backed and pinned by `content_hash`.
 | Part | File | Pinned `content_hash` | Tool-defined value |
 |---|---|---|---|
 | `klt erc` | `layout/comparator/erc_report.json` | `sha256:583e99c6ee32474e0209d3aeaeb406393050e2bce9de4674bf091ee6a9e9d80d` | `provenance.input.content_hash`: the GDS (the same value item 3 pins) |
-| `klt lvs` | `layout/comparator/lvs_report.json` | `sha256:5430eecf551b34671c2000c45411268388e3cc89095b3bafd49ab319c33817f1` | `provenance.input.content_hash`: the extracted netlist (item 4's value; re-minted at the klt 0.9.2 pin bump — the extractor now emits the `.subckt` pins in request order, so the netlist hash moved while the GDS stayed byte-identical) |
+| `klt lvs` | `layout/comparator/lvs_report.json` | `sha256:5430eecf551b34671c2000c45411268388e3cc89095b3bafd49ab319c33817f1` | `provenance.input.content_hash`: the extracted netlist (item 4's value; re-minted at the klt 0.9.2 pin bump — the extractor now emits the `.subckt` pins in request order, so the netlist hash moved while the GDS stayed byte-identical; byte-identical again at the 0.10.0 bump) |
 
 **Declared supply set, reconciled against the schematic.** The ERC request
 (`layout/comparator/erc_supply_spec.json`, derived from the generator's layer
@@ -256,9 +294,11 @@ Item 3 cites `layout/comparator/drc_report.json`, the `klt drc --deck sg13g2
 #59), pinned by `content_hash`
 `sha256:583e99c6ee32474e0209d3aeaeb406393050e2bce9de4674bf091ee6a9e9d80d`
 (the GDS's own hash, recorded as `provenance.input.content_hash`). It reads
-`status: clean`, `violation_count: 0`, `rules_checked` 39, against deck
-`sha256:cf6dfeadf75bd95bf89beb0a64e06ed43b65f6ff782df10ae200ea200a73d8e9`
-(klt `0.9.2`, KLayout 0.30.12). `layout/run_flow.sh` stage 6
+`status: clean`, `violation_count: 0`, `rules_checked` 42, against deck
+`sha256:9ba87a3f12dbc2349064c47b6805ba9166b0cec1d09e807789f754f81222e3d1`
+(klt `0.10.0`, KLayout 0.30.12; at klt 0.9.2 it read 39 rules against deck
+`sha256:cf6dfeadf75bd95bf89beb0a64e06ed43b65f6ff782df10ae200ea200a73d8e9`).
+`layout/run_flow.sh` stage 6
 regenerates it; `--check` requires it fresh (`klt drc --check`). `klt signoff`
 grades item 3 on `status: clean` alone and does not enforce disclosure, so the
 three `coverage` fields of the envelope are quoted verbatim here. This is
@@ -285,35 +325,59 @@ moved out of this list by declaration alone, not by gaining coverage):
 30/2, 30/25
 ```
 
-`coverage.rules_skipped` (24; every one has reason `no_applicable_geometry`
+At klt 0.10.0 (issue #654) the deck moved again (hash above). Three
+upper-landing containment rules now run and pass — `metal1.enclosing.cont.1`,
+`metal2.enclosing.via1.1`, `metal3.enclosing.via2.1` — so `rules_checked` went
+39 → 42; `cont.ongrid.1` is filed under `Offgrid` instead of `x`; and
+`coverage.unchecked_rules` lists four pSD rules the 0.9.2 report did not list
+(below). The GDS is byte-identical across the move and the verdict is
+unchanged: clean, 0 violations.
+
+`coverage.rules_skipped` (26; every one has reason `no_applicable_geometry`
 in `coverage.inapplicable`: this layout draws no Metal4/5, TopMetal, MIM or
-Via3/4/TopVia, and the deck's Metal3 enclosure of Via3 has no Via3 to act on):
+Via3/4/TopVia, so every enclosure of a Via3 or Via4 — Metal3, Metal4 or
+Metal5 — has nothing to act on):
 
 ```
-metal3.enclosing.via3.1, metal4.enclosing.via4.1, metal4.space.1,
-metal4.width.1, metal5.enclosing.mim.1, metal5.enclosing.topvia1.1,
-metal5.space.1, metal5.width.1, mim.enclosing.topvia1.1,
-topmetal1.enclosing.topvia1.1, topmetal1.enclosing.topvia2.1,
-topmetal1.space.1, topmetal1.width.1, topmetal2.enclosing.topvia2.1,
-topmetal2.space.1, topmetal2.width.1, topvia1.space.1, topvia1.width.1,
-topvia2.space.1, topvia2.width.1, via3.space.1, via3.width.1, via4.space.1,
-via4.width.1
+metal3.enclosing.via3.1, metal4.enclosing.via3.1, metal4.enclosing.via4.1,
+metal4.space.1, metal4.width.1, metal5.enclosing.mim.1,
+metal5.enclosing.topvia1.1, metal5.enclosing.via4.1, metal5.space.1,
+metal5.width.1, mim.enclosing.topvia1.1, topmetal1.enclosing.topvia1.1,
+topmetal1.enclosing.topvia2.1, topmetal1.space.1, topmetal1.width.1,
+topmetal2.enclosing.topvia2.1, topmetal2.space.1, topmetal2.width.1,
+topvia1.space.1, topvia1.width.1, topvia2.space.1, topvia2.width.1,
+via3.space.1, via3.width.1, via4.space.1, via4.width.1
 ```
 
 `coverage.deck_scope` (chapters of the foundry DRM the deck transcribes):
 
 ```
-Act, Cnt, Gat, M1, M2, M3, M4, M5, MIM, NW, TM1, TM2, TV1, TV2, V1, V2, V3,
-V4, pSD, x
+Act, Cnt, Cont upper-landing containment (curated), Gat, M1, M2, M3, M4, M5,
+MIM, NW, Offgrid, TM1, TM2, TV1, TV2, V1, V2, V3, V4, Via1 upper-landing
+containment (curated), Via2 upper-landing containment (curated), Via3
+upper-landing containment (curated), Via4 upper-landing containment (curated),
+pSD
 ```
 
 Consequences stated plainly (the deck carries NWell, nSD and pSD rules, so
-those layers are not listed as uncovered; their coverage was not otherwise
-re-audited here; at klt 0.9.2 the deck is no longer the 0.8.0 deck by hash —
-it gained `cont.ongrid.1` (a Cont (6/0) rule, see above) and a wider
-layer/scope table, without changing any rule value): Gat.c endcap,
+those layers are not listed as uncovered; at klt 0.9.2 the deck was no longer
+the 0.8.0 deck by hash — it gained `cont.ongrid.1` (a Cont (6/0) rule, see
+above) and a wider layer/scope table, without changing any rule value; at klt
+0.10.0 the report itself names four pSD rules it does **not** check —
+`pSD.c` and `pSD.c1` (pSD enclosure of P+ Activ, 0.18 um in NWell and
+0.03 um in PWell) and `pSD.d` and `pSD.d1` (pSD space to N+ Activ, 0.18 um in
+PWell and 0.03 um in NWell), which the 0.9.2 report did not list, and a rule
+that is not listed is not thereby checked): Gat.c endcap,
 Cnt.e/Cnt.f, latch-up tap distance, density and seal ring are **not checked**
 by this evidence (see `layout/README.md`, "What this layout is, and is not").
+
+klt 0.10.0 was tested with KLayout 0.30.13. All three committed layout
+reports record `provenance.klayout_version` as `0.30.12`, the repo pin.
+The DRC and LVS reports set `provenance.klayout_version_mismatch` to `true`.
+`klt erc` omits that flag, so the ERC report does not disclose the mismatch.
+klt's warning covers DRC/LVS report counts and, for an extraction, device
+parameters and parasitic R/C, "with the verdict itself unaffected". The
+extracted netlist is byte-identical across the pin change (item 4).
 Also, `layout/comparator/drc_report.json` records its input as the
 repo-relative `layout/comparator/comparator.gds` (run from the repo root); the
 pinned build does not embed a host-absolute path
@@ -334,8 +398,14 @@ not of the GDS or the schematic. The tool does not bind it to either, so
 changed GDS, schematic subcircuit or request; see `layout/README.md`, stage 4.
 
 The envelope reads `status: match` (engine `klayout` 0.30.12, klt
-`0.9.2`), 24/24 devices, 18/18 nets, 8/8 pins including
-`vdd`/`vss` and the independent `vbias`, 0 mismatches, 0 warnings.
+`0.10.0`; at klt 0.9.2 the same verdict), 24/24 devices, 18/18 nets, 8/8 pins
+including `vdd`/`vss` and the independent `vbias`, 0 mismatches, 0 warnings.
+The extracted netlist is byte-identical across the 0.9.2 → 0.10.0 move, so
+the `content_hash` pins above did not move. The 0.10.0 envelope discloses more:
+`device_parameter_coverage` says the compare covers `L` and `W` per device
+class (12 NFET and 12 PFET on each side) and not the `AS`, `AD`, `PS` and
+`PD` junction parameters (`reason: secondary`), so a junction-geometry
+difference against the schematic is not something this `match` excludes.
 `power_connectivity.status` is `unchecked`, which `klt signoff` accepts: with
 `reference.form: subckt-call` the supply pins take part in the ordinary
 compare, so the signal-only power check does not apply. That is **not** a
@@ -373,7 +443,8 @@ and temperature grid (5a) is fully exercised. Row 5's power has no Target
 (DR-0002 ratifies none), and its Stretch fails.
 
 **What is cited, and why these envelopes.** Since #478 the pinned
-`klt signoff` (0.9.2's list form, `docs/cli/signoff.md` "Item 5 with several
+`klt signoff` (the list form 0.9.2 introduced, unchanged at 0.10.0;
+`docs/cli/signoff.md` "Item 5 with several
 citations and declared spec rows") grades item 5 on a **list of citations,
 each naming the spec rows it covers**, against the full row set declared
 under a top-level `spec_rows["5"]`. The campaign's requests encode only
@@ -505,8 +576,11 @@ source campaign are never edited.
 ## Regeneration and freshness
 
 The report is frozen at the pinned `klt` release — `2AMLogic/klayout-tools`
-`v0.9.2` (commit `046ba74652fc096bd97071fc3237f7159dd40183`, PyPI
-`klayout-tools==0.9.2`). A `klt` older than 2026-09-17 does **not** know item
+`v0.10.0` (commit `9152898a2cde84ba0ec2d95b1053ba3274053108`, PyPI
+`klayout-tools==0.10.0`), the release the fleet's batch runner runs (issue
+#654: on 2026-12-21 a 0.9.2 client was refused with
+`batch_runner_version_mismatch` and a 0.10.0 client was `match`; the pin had
+been `v0.9.2` since #438). A `klt` older than 2026-09-17 does **not** know item
 11 and renders a ten-item report; the pinned build renders all eleven. If the
 pinned build moves, the manifest, the freeze, and the pin move in one change.
 
@@ -517,8 +591,16 @@ fails if any machine-read copy disagrees with it: every `ci.yml` install
 line (`klayout-tools==<klt_version>`; the git form `@<sha>` is still
 accepted for a dev-build pin) and its `klayout==` pin, `layout/run_flow.sh` `KLT_PIN`/`KLAYOUT_PIN`,
 this report's `build.git_commit`/`build.version`, and the `provenance`
-block of the DRC, LVS and ERC reports under `layout/comparator/`.
-`pex_report.json` is deliberately on a different build and is not checked.
+block of the DRC, LVS and ERC reports under `layout/comparator/`. The cited
+item-7 report is at klt 0.9.2, the pin when it was minted, not at the current
+pin; `sim/comparator-pex/tests/test_item7_citation.py`
+(run in the `harness-unit-tests` job) holds it to that build. The Row 4a and
+Row 5b statements and the offset per-point records are at 0.9.2 in the same
+way (their table tests hold them to it), and none of them was re-run when the
+pin moved. `check_klt_pin.py`
+does not list the item-7 report among the reports it checks. The older
+`layout/comparator/pex_report.json` is deliberately on a different build, is
+no longer cited, and is not checked.
 
 ```bash
 klt signoff --manifest manifests/sg13g2-comparator.json --format json > /tmp/fresh.json
@@ -527,7 +609,7 @@ diff /tmp/fresh.json manifests/t1-signoff-report.json   # regeneration = update 
 ```
 
 Exit `0` means every T1 item met (this repo is **not** there: exit `3`,
-`tier: null`, `7/11` item rows met at the time of freezing: items 1, 2, 3, 4, 9, 10 and 11; items 5, 6, 7 and 8 are cited but render `unmet`). Exit codes
+`tier: null`, `8/11` item rows met at the time of freezing: items 1, 2, 3, 4, 6, 9, 10 and 11; items 5, 7 and 8 are cited but render `unmet`). Exit codes
 `0` and `3` are both clean runs; exit `1` is an error and must be fixed,
 not committed around.
 
@@ -560,6 +642,7 @@ not committed around.
 | `../layout/comparator/erc_report.json`, `../layout/comparator/erc_supply_spec.json` | the cited item 11 `klt erc` evidence and its derived request, regenerated by `layout/run_flow.sh` (item 11 also cites `lvs_report.json`) |
 | `../sim/klt-yield/campaigns/20261010-n200/` | the cited item 6 evidence (`offset.yield.json`, N = 200 per point, pinned by the sha256 of `inputs/offset.samples.json`) and the index; regenerated by `sim/run_klt_yield.py generate --offset-n 200 --rows offset` (the superseded N = 60 campaign `20261010-d73a9ac`, with its uncited noise report, stays committed and checkable) |
 | `../sim/characterization/20261009-d73a9ac-schematic-r5/` | the cited item 8 evidence (`envelope.json`, generic) with `report.md`/`report.json` and the hashed `input-index.json`, regenerated by `sim/characterize.sh report` |
+| `../sim/comparator-pex/reports/pex.grid.pvt.20261206.json` | the cited item 7 evidence (`klt pex` envelope: 45 corners, the regeneration and kickback PVT requests, both sides), with its graded table and record beside it (`batch-extracted-grid.pvt.20261206.{json,md}`); re-run with `klt pex` as `sim/comparator-pex/README.md` records, never regenerated in place (`sim/` is append-only) |
 | `evidence/` | the four generic envelopes for items 1, 2, 9, 10 plus the testbench inventory and hygiene checklist they bind |
 | `t1-signoff-report.json` | `klt signoff --manifest sg13g2-comparator.json --format json` output, frozen at the pinned `klt`; CI diff-checks a fresh render against it |
 | `README.md` | this claim document — kind basis, citation rationale and the disclosure of the uncited rows, the regeneration contract |
