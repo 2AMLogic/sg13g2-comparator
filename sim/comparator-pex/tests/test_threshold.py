@@ -2,14 +2,15 @@
 import hashlib
 import io
 import json
-import os
 import subprocess
 import sys
 import tempfile
 import unittest
 from contextlib import redirect_stderr
+from copy import deepcopy
 from decimal import Decimal
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 PEX = Path(__file__).resolve().parents[1]
@@ -92,43 +93,6 @@ class Bench(unittest.TestCase):
                 self.assertEqual(list(zip(params["vdd_val"], params["mode"])),
                                  [(v, mode) for v in supplies for mode in (0, 1, 2)])
                 self.assertEqual(len(mtr.run_ids(kind)), 135 if kind == "pvt" else 3)
-
-    @unittest.skipUnless(os.environ.get("SG13G2_THRESHOLD_INTEGRATION") == "1", "requires klt and SG13G2")
-    def test_pex_direct_matches_standalone_at_review_input(self):
-        """Run the reviewer’s sensitive input through the mode sweep and a standalone latch."""
-        with tempfile.TemporaryDirectory() as tmp:
-            tmp = Path(tmp)
-            req = mt.request("pex", "nominal")
-            params = req["corners"]["params"]
-            params["vstart_mv"] = [-0.478125] * len(mt.MODES)
-
-            def run(name):
-                path = tmp / f"{name}.json"
-                path.write_text(json.dumps(req))
-                result = subprocess.run(["klt", "sim", str(path), "--backend", "local", "--format", "json"],
-                                        check=True, stdout=subprocess.PIPE)
-                corners = json.loads(result.stdout)["corners"]
-                return [mtr.corner_values(c) for c in corners]
-
-            req["netlist"] = str(PEX / "dut" / "tb_threshold.pex.sp")
-            direct, injected, swapped = run("modes")
-            # Standalone direct wiring with neither the series source nor the mode selector.
-            body = mt.bench("pex").replace(mt.LEGS["pex"], str((PEX / "dut" / mt.LEGS["pex"]).resolve()))
-            body = body.replace(".param mode=0\n.param polarity={1-2*(mode==2)}", ".param polarity=1")
-            (tmp / "standalone.sp").write_text(body.split(".if")[0] + body.split(".else")[1].replace(".endif\n", ""))
-            req["netlist"] = "standalone.sp"
-            del params["mode"]
-            params["vstart_mv"] = [-0.478125]
-            params["vdd_val"] = [1.2]
-            standalone, = run("standalone")
-            for values in (direct, standalone):
-                self.assertEqual(values["precision"], mt.PRECISION_CHECK)
-                self.assertAlmostEqual(values["v0"] * 1e3, -0.478125)
-                self.assertIs(mtr.decision(values["c0"], values["d0"]), False,
-                              [(v["c0"], v["d0"]) for v in (direct, standalone, injected, swapped)])
-            self.assertEqual(mtr.decision(direct["c0"], direct["d0"]), mtr.decision(standalone["c0"], standalone["d0"]))
-            self.assertIs(mtr.decision(injected["c0"], injected["d0"]), True)
-            self.assertIs(mtr.decision(swapped["c0"], swapped["d0"]), True)
 
     def test_pvt_requests_wait_for_fleet_capacity(self):
         for leg in mt.LEGS:
@@ -238,16 +202,24 @@ class Reduce(unittest.TestCase):
 
 
 class Report(unittest.TestCase):
+    MODEL = "03d505847c880d233b341be115a1e5460edf4d8e9b3e8a7df791a52fa4455d67"
+    STAGED = "07f15f24b990ab9eff8e1000457ad180a5199b48fc17217ac3572bdcdfbf5f72"
+
     def envelope(self, leg, th, kind="pvt"):
         values = simulate({"a": th, "p": th - 0.5, "s": -th})
         files = (PEX / "dut" / f"tb_threshold.{leg}.sp", PEX / "dut" / mt.LEGS[leg])
         environment = {"backend": {"resolved": "batch" if kind == "pvt" else "local"},
+                       "models_lib_sha256": self.MODEL,
+                       "models_lib_sha256_scope": "client" if kind == "pvt" else "local",
                        "netlist_closure": [{"sha256": hashlib.sha256(p.read_bytes()).hexdigest()} for p in files]}
         lines = ["set measureprec=15"]
         worker = environment
         if kind == "pvt":
             lines.insert(0, "set num_threads=1")
-            worker = {"threads_per_worker": 1}
+            library = {"name": "cornerMOSlv.lib", "sha256": self.STAGED}
+            environment["staged_model_inputs"] = [{**library, "field": "models.lib", "kind": "library",
+                                                   "source_sha256": self.MODEL, "rewritten": True}]
+            worker = {"threads_per_worker": 1, "model_inputs": [library]}
             environment["remote"] = {"job_id": f"test-{leg}", "worker_environment": worker}
             environment["netlist_closure_scope"] = "staged"
         worker["ngspice_init"] = {"source": "request", "lines": lines,
@@ -275,6 +247,118 @@ class Report(unittest.TestCase):
         return [{"name": f"sim/comparator-pex/reports/{run}/{p.name}",
                  "sha256": hashlib.sha256(p.read_bytes()).hexdigest()}
                 for path in paths for p in (path, path.with_suffix(".invocation.json"))]
+
+    def test_overlapping_collector_refused_before_klt(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            result = SimpleNamespace(returncode=0, stdout=json.dumps(self.envelope("pex", -0.5, "nominal")).encode())
+
+            def competing_run(*args, **kwargs):
+                with self.assertRaisesRegex(run_threshold.StagedRunError, "another submission"):
+                    run_threshold.collect("pex", "nominal", directory)
+                return result
+
+            with patch.object(subprocess, "run", side_effect=competing_run) as run:
+                self.assertEqual(run_threshold.collect("pex", "nominal", directory), 0)
+                with self.assertRaises(FileExistsError):
+                    run_threshold.collect("pex", "nominal", directory)
+                run.assert_called_once()
+            self.assertEqual((directory / "pex.nominal.json").read_bytes(), result.stdout)
+
+    def test_retry_completes_interrupted_pair_without_rerunning(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            envelope = directory / "pex.nominal.json"
+            invocation = envelope.with_suffix(".invocation.json")
+            result = SimpleNamespace(returncode=3, stdout=json.dumps(self.envelope("pex", -0.5, "nominal")).encode())
+            link = Path.hardlink_to
+
+            def interrupt(path, source):
+                if path == invocation:
+                    raise InterruptedError("between writes")
+                link(path, source)
+
+            with patch.object(subprocess, "run", return_value=result) as run:
+                with patch.object(Path, "hardlink_to", interrupt), self.assertRaises(InterruptedError):
+                    run_threshold.collect("pex", "nominal", directory)
+                self.assertEqual(envelope.read_bytes(), result.stdout)
+                self.assertFalse(invocation.exists())
+                self.assertEqual(run_threshold.collect("pex", "nominal", directory), 3)
+                run.assert_called_once()
+            _, prov = mtr.read_envelope(envelope, "pex", "nominal")
+            self.assertEqual(prov["models_lib_sha256"], self.MODEL)
+            self.assertFalse(list(directory.glob("*.pending")))
+
+    def test_mixed_mos_libraries_withhold_only_affected_comparisons(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            for leg in mt.LEGS:
+                self.write_envelope(directory, leg, 0.)
+            probe = self.envelope("pex", 0.35, "nominal")
+            probe["environment"]["models_lib_sha256"] = "a" * 64
+            self.write_envelope(directory, "pex", 0.35, "nominal", env=probe)
+            self.write_envelope(directory, "pex", -0.5, "fine")
+            grid = self.envelope("devonly", -0.1)
+            env = grid["environment"]
+            env["models_lib_sha256"] = "b" * 64
+            env["staged_model_inputs"][0]["source_sha256"] = "b" * 64
+            env["staged_model_inputs"][0]["sha256"] = "c" * 64
+            env["remote"]["worker_environment"]["model_inputs"][0]["sha256"] = "c" * 64
+            self.write_envelope(directory, "devonly", -0.1, env=grid)
+
+            report = mtr.reduce_dir(directory)
+            self.assertEqual([c["kind"] for c in report["checks"]], ["fine"])
+            self.assertEqual(len(report["incomparable"]), 3)
+            for row in report["rows"]:
+                self.assertIsNone(row["split_mv"]["sch_to_dev"])
+                self.assertIsNone(row["split_mv"]["dev_to_pex"])
+            self.assertEqual(report["summary"]["split_mv"]["sch_to_pex"]["n"], 44)
+            self.assertEqual(report["summary"]["split_mv"]["dev_to_pex"]["n"], 0)
+            report.update(manifest="test", store_prefix="test")
+            md = mtr.render(report, "test")
+            self.assertIn("`pex.nominal.json` and `pex.pvt.json` (different MOS libraries)", md)
+            self.assertNotIn("| full PEX | nominal |", md)
+            self.assertIn("a" * 64, md)
+
+    def test_missing_or_inconsistent_worker_library_blocks_grid_and_probe(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            for leg in mt.LEGS:
+                self.write_envelope(directory, leg, 0.)
+            self.write_envelope(directory, "pex", 0., "nominal")
+            for digest in (None, "d" * 64):
+                with self.subTest(digest=digest):
+                    grid = self.envelope("pex", -0.5)
+                    env = grid["environment"]
+                    first = env["remote"]
+                    second = deepcopy(first)
+                    second["job_id"] = "second"
+                    second["worker_environment"]["model_inputs"][0]["sha256"] = digest
+                    env["remote"] = {"fleet": [first, second]}
+                    self.write_envelope(directory, "pex", -0.5, env=grid)
+                    report = mtr.reduce_dir(directory)
+                    self.assertEqual(report["checks"], [])
+                    self.assertEqual(report["summary"]["split_mv"]["sch_to_pex"]["n"], 0)
+                    self.assertEqual(report["summary"]["split_mv"]["dev_to_pex"]["n"], 0)
+                    self.assertIn("worker second", report["inputs"][2]["model_issue"])
+                    self.assertIsNone(report["inputs"][2]["models_lib_sha256"])
+                    self.assertEqual(report["summary"]["controls"]["pex"]["positive_unresolved"], 45)
+                    self.assertEqual(report["summary"]["threshold_mv"]["pex"]["n"], 0)
+
+    def test_missing_model_hashes_never_match_each_other(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            for leg in mt.LEGS:
+                grid = self.envelope(leg, 0.)
+                del grid["environment"]["models_lib_sha256"]
+                self.write_envelope(directory, leg, 0., env=grid)
+            probe = self.envelope("pex", 0., "nominal")
+            del probe["environment"]["models_lib_sha256"]
+            self.write_envelope(directory, "pex", 0., "nominal", env=probe)
+            report = mtr.reduce_dir(directory)
+            self.assertEqual(report["checks"], [])
+            self.assertEqual(len(report["incomparable"]), 4)
+            self.assertTrue(all(s["n"] == 0 for s in report["summary"]["split_mv"].values()))
 
     def test_invocation_binds_request_and_raw_envelope(self):
         with tempfile.TemporaryDirectory() as tmp:

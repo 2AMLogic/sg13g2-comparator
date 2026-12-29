@@ -138,22 +138,30 @@ evidence for Row 1** or any other row, and not a sigma.
   `mos_<process>` sections before launching klt. The raw `<leg>.<kind>.json`
   and companion `<leg>.<kind>.invocation.json` bind the section list and the
   SHA-256 hashes of the submitted request and returned envelope. Keep both
-  files together. Use a new directory for each campaign.
+  files together. The collector locks each leg and kind before starting klt.
+  If publication stops between files, repeat the same command in the same
+  directory to verify and finish the staged pair without resubmitting.
+  Use a new directory for each campaign.
 - `make_threshold_report.py [--check] <envelope_dir> <out_stem>` reduces the
   envelopes and writes the per-corner record. It requires the expected bench
   and included DUT content hashes in every envelope, for grids and probes,
   batch closure verification against the staged inputs, and the hashes of
   both files in the dated artifact manifest. It verifies the invocation and
-  the executed `analysis_args` for every returned run. Grid, nominal and
-  history use a 100 ps maximum step. Fine uses 20 ps. The reducer verifies
-  `set measureprec=15` in the local or worker ngspice init record and a
-  15-digit `.meas` check in each passing transient. Bracket widths and control
-  verdicts use the measured voltages before rounding. A bracket wider than
-  0.05 mV is unresolved. Each control uses the measured direct bracket width
-  as its tolerance. The only numerical slack is for floating-point error.
+  the executed `analysis_args` for every returned run. Each shift or probe
+  comparison requires the same `cornerMOSlv.lib` SHA-256 on both inputs.
+  For batch, every worker must confirm the staged library hash before the
+  reducer uses the source hash recorded before klt rewrote include paths.
+  The report names incompatible inputs and withholds affected comparisons.
+  Grid, nominal and history use a 100 ps maximum step. Fine uses 20 ps.
+  The reducer verifies `set measureprec=15` in the local or worker ngspice
+  init record and a 15-digit `.meas` check in each passing transient.
+  Bracket widths and control verdicts use the measured voltages before
+  rounding. A bracket wider than 0.05 mV is unresolved. Each control uses
+  the measured direct bracket width as its tolerance. The only numerical
+  slack is for floating-point error.
 - With klt, ngspice and the pinned SG13G2 models installed, run the
   standalone full-PEX comparison at −0.478125 mV with
-  `SG13G2_THRESHOLD_INTEGRATION=1 OMP_THREAD_LIMIT=1 python3 -m unittest discover -s sim/comparator-pex/tests -p test_threshold.py -k standalone`.
+  `OMP_THREAD_LIMIT=1 python3 sim/comparator-pex/threshold_integration.py`.
 - Status: **no 45-corner record yet** (issue #662). On 2026-12-26 the schematic and
   full-PEX grids ran on the Spot batch fleet (`klt-sim-a322a4c119af`, 27 s, and
   `klt-sim-72aea7737575`, 52 s; 45 simulated corners each). Their

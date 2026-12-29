@@ -5,10 +5,12 @@ import hashlib
 import json
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 sys.dont_write_bytecode = True
 import make_threshold as mt  # noqa: E402
+from kltsim.staged_run import StagedRunError, claim_part  # noqa: E402
 
 
 def collect(leg: str, kind: str, directory: Path) -> int:
@@ -25,8 +27,18 @@ def collect(leg: str, kind: str, directory: Path) -> int:
     directory.mkdir(parents=True, exist_ok=True)
     envelope = directory / f"{leg}.{kind}.json"
     invocation = envelope.with_suffix(".invocation.json")
-    if envelope.exists() or invocation.exists():
-        raise FileExistsError(f"{envelope.name}: use a new directory for a rerun")
+    lock = directory / f".{envelope.name}.lock"
+    lock.touch()
+    with claim_part(lock):
+        pending = directory / f".{envelope.name}.pending"
+        if not pending.exists():
+            if envelope.exists() or invocation.exists():
+                raise FileExistsError(f"{envelope.name}: use a new directory for a rerun")
+            stage(request, raw, process, kind, pending, envelope, invocation)
+        return publish(pending, envelope, invocation, raw, process)
+
+
+def stage(request, raw, process, kind, pending, envelope, invocation):
     backend = "batch" if kind == "pvt" else "local"
     result = subprocess.run(["klt", "sim", str(request), "--backend", backend, "--format", "json"],
                             stdout=subprocess.PIPE, check=False)
@@ -35,13 +47,32 @@ def collect(leg: str, kind: str, directory: Path) -> int:
     if request.read_bytes() != raw:
         raise ValueError(f"{request.name}: request changed during the run")
     record = {"request_sha256": hashlib.sha256(raw).hexdigest(), "process": process,
-              "envelope_sha256": hashlib.sha256(result.stdout).hexdigest()}
-    with envelope.open("xb") as out:
-        out.write(result.stdout)
-    with invocation.open("x") as out:
-        json.dump(record, out, indent=2)
-        out.write("\n")
-    return result.returncode
+              "envelope_sha256": hashlib.sha256(result.stdout).hexdigest(), "exit_code": result.returncode}
+    # Only a complete pair can become a recovery point.
+    with tempfile.TemporaryDirectory(dir=pending.parent) as tmp:
+        staging = Path(tmp)
+        (staging / envelope.name).write_bytes(result.stdout)
+        (staging / invocation.name).write_text(json.dumps(record, indent=2) + "\n")
+        staging.rename(pending)
+
+
+def publish(pending, envelope, invocation, raw, process):
+    """Finish an interrupted publication without rerunning klt or replacing evidence."""
+    source = pending / envelope.name
+    record = json.loads((pending / invocation.name).read_bytes())
+    if (record.get("request_sha256") != hashlib.sha256(raw).hexdigest() or
+            record.get("process") != process or
+            record.get("envelope_sha256") != hashlib.sha256(source.read_bytes()).hexdigest() or
+            record.get("exit_code") not in (0, 3, 4)):
+        raise ValueError(f"{pending.name}: inconsistent staged result")
+    for path in (envelope, invocation):
+        staged = pending / path.name
+        if not path.exists() or not path.samefile(staged):
+            path.hardlink_to(staged)
+    for path in (envelope, invocation):
+        (pending / path.name).unlink()
+    pending.rmdir()
+    return record["exit_code"]
 
 
 if __name__ == "__main__":
@@ -52,5 +83,5 @@ if __name__ == "__main__":
     args = parser.parse_args()
     try:
         sys.exit(collect(args.leg, args.kind, args.directory))
-    except (OSError, ValueError, KeyError) as exc:
+    except (OSError, ValueError, KeyError, StagedRunError) as exc:
         sys.exit(f"refused: {exc}")
