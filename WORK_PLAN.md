@@ -1,7 +1,7 @@
 # Work plan
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-02T08:39:30Z (snapshot; compare against live labels)_
+_Generated: 2026-12-02T17:20:34Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -9,7 +9,7 @@ Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human 
 - **#166**: spec: draft DR-0004 input common-mode range row (evidence-gated, unratified) *(held: champion ratification hold not released: approved at 1ac2b2bf as a document-quality verdict only; ratification keys at this head read EE=approve, market=uncomp…)*
 - **#490**: spec: draft DR-0033 input-pair kickback adoption record (unratified, held for operator) *(held: champion ratification hold)*
 - **#589**: chore(loom): resync installed Loom to v0.20.70 *(held: champion merge-risk hold)*
-- **#592**: chore(loom): resync installed Loom to v0.20.69 *(held: champion merge-risk hold)*
+- **#598**: chore(loom): resync installed Loom to v0.20.69 *(held: champion merge-risk hold)*
 
 ## Very Important
 
@@ -27,7 +27,7 @@ _None._
 
 Human-approved issues (`loom:issue`) ready for implementation — excluding held (`loom:blocked`/`loom:operator`/`loom:frozen`), `loom:building`, and issues with an open linked PR (native admission `OPEN_PR`; listed under Issues with Open PRs).
 
-- **#591**: Share manifest validation so the evidence writer rejects duplicate entries
+_None._
 
 ## Issues with Open PRs (Not Dispatchable)
 
@@ -55,7 +55,7 @@ PRs that passed review (`loom:pr`); unmarked PRs are queued for Champion auto-me
 - **#166**: spec: draft DR-0004 input common-mode range row (evidence-gated, unratified) — closes #160 *(held: champion ratification hold not released: approved at 1ac2b2bf as a document-quality verdict only; ratification keys at this head read EE=approve, market=uncomp…)*
 - **#490**: spec: draft DR-0033 input-pair kickback adoption record (unratified, held for operator) *(held: champion ratification hold)*
 - **#589**: chore(loom): resync installed Loom to v0.20.70 *(held: champion merge-risk hold)*
-- **#592**: chore(loom): resync installed Loom to v0.20.69 *(held: champion merge-risk hold)*
+- **#598**: chore(loom): resync installed Loom to v0.20.69 *(held: champion merge-risk hold)*
 
 ## Proposed
 
@@ -83,7 +83,7 @@ _None._
 | Operator merge-risk holds | 4 |
 | Very important | 1 |
 | Important | 0 |
-| Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 1 |
+| Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
 | In Progress (`loom:building`) | 2 |
 | Held, no other bucket | 5 |
 | PRs awaiting review | 1 |
