@@ -143,22 +143,33 @@ evidence for Row 1** or any other row, and not a sigma.
   changed. Keep both files together. The collector locks each leg and kind before starting klt.
   If publication stops between files, repeat the same command in the same
   directory to verify and finish the staged pair without resubmitting.
-  A batch job still unfinished when klt stops polling is not published. Repeat
-  the same command in the same directory: the hidden `.<leg>.<kind>.json.klt/`
-  directory there holds klt's receipt, and the collector attaches to that job
-  ID. Jobs that finish with measured failures are published. If klt cannot
-  attach because the job was never staged, start again in a new directory.
-  Use a new directory for each campaign.
+  The collector records the request and model inventory before submission in
+  `.<leg>.<kind>.json.klt/models.json` and saves the returned job ID there even
+  if klt's receipt write fails. After a poll timeout, repeat the same command
+  in the same directory to attach to the original job. If the client stopped
+  before either ID was saved, reconcile the launch with the fleet. Use
+  `--attach JOB_ID` with the verified ID, or start a new campaign directory
+  after confirming that no job launched.
+  If all 135 units report `batch_job_interrupted` without measurements, the
+  collector archives the envelope and invocation under
+  `.<leg>.pvt.json.klt/interrupted-<job_id>/`. Repeat the command with
+  `--resume` in the same directory. The collector verifies the archived pair,
+  job ID, request and model inventory before calling klt with `--resume` and
+  the original output directory. Klt can collect the original job if it
+  finished or replace it if it stayed interrupted. The invocation records
+  `resumed_from_job`. Jobs that finish with measured failures are published.
 - `make_threshold_report.py [--check] <envelope_dir> <out_stem>` reduces the
   envelopes and writes the per-corner record. It requires the expected bench
   and included DUT content hashes in every envelope, for grids and probes,
   batch closure verification against the staged inputs, and the hashes of
   both files in the dated artifact manifest. It verifies the invocation and
   the executed `analysis_args` for every returned run. Each shift or probe
-  comparison requires the same model files on both inputs: one digest over the
-  source hashes of the collected inventory, taken before klt rewrote include
-  paths. For batch, the staged list must match that inventory and every worker
-  must confirm each staged file's hash.
+  comparison requires matching model identities. The digest covers the source
+  hashes of the MOS library and its includes before klt rewrote include paths,
+  followed by the OSDI binary names and hashes in ngspice preload order.
+  Local probes use `environment.osdi_preload`. For batch, the staged list must
+  match the collected inventory and every worker must confirm each staged
+  library file's hash and the same complete `runner_osdi_preload` list.
   The report names incompatible inputs and withholds affected comparisons.
   Grid, nominal and history use a 100 ps maximum step. Fine uses 20 ps.
   The reducer verifies `set measureprec=15` in the local or worker ngspice

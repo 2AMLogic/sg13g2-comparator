@@ -214,7 +214,7 @@ class Report(unittest.TestCase):
                 {"name": "sg13g2_moslv_mod.lib", "kind": "dependency", "source_sha256": include or self.INCLUDE,
                  "sha256": include or self.INCLUDE}]
 
-    def klt(self, envelopes, include=None):
+    def klt(self, envelopes, include=None, *, write_receipt=True):
         """Stand in for klt: dry runs list the model files, real runs return the next envelope."""
         calls, queue = [], list(envelopes)
 
@@ -224,9 +224,9 @@ class Report(unittest.TestCase):
                 return SimpleNamespace(returncode=0, stdout=json.dumps({"staged_files": files}).encode())
             calls.append(command)
             code, env = queue.pop(0)
-            if "-o" in command:
+            if "-o" in command and "--attach" not in command and write_receipt:
                 receipt = Path(command[command.index("-o") + 1]) / run_threshold.RECEIPT
-                receipt.write_text(json.dumps({"job_id": "klt-sim-first"}))
+                receipt.write_text(json.dumps({"job_id": env["environment"]["remote"]["job_id"]}))
             return SimpleNamespace(returncode=code, stdout=json.dumps(env).encode())
 
         return calls, run
@@ -239,6 +239,7 @@ class Report(unittest.TestCase):
                        "models_lib_sha256_scope": "client" if kind == "pvt" else "local",
                        "netlist_closure": [{"sha256": hashlib.sha256(p.read_bytes()).hexdigest()} for p in files]}
         lines = ["set measureprec=15"]
+        osdi = [{"name": Path(path).name, "sha256": str(i) * 64} for i, path in enumerate(mt.OSDI)]
         worker = environment
         if kind == "pvt":
             lines.insert(0, "set num_threads=1")
@@ -246,8 +247,11 @@ class Report(unittest.TestCase):
             environment["staged_model_inputs"] = [{**item, "field": "models.lib"} for item in self.inventory()]
             worker = {"threads_per_worker": 1,
                       "model_inputs": [{k: item[k] for k in library} for item in self.inventory()]}
-            environment["remote"] = {"job_id": f"test-{leg}", "worker_environment": worker}
+            environment["remote"] = {"job_id": f"test-{leg}", "worker_environment": worker,
+                                     "runner_osdi_preload": osdi}
             environment["netlist_closure_scope"] = "staged"
+        else:
+            environment["osdi_preload"] = osdi
         worker["ngspice_init"] = {"source": "request", "lines": lines,
                                  "sha256": "sha256:" + hashlib.sha256(("\n".join(lines) + "\n").encode()).hexdigest()}
         corners = []
@@ -319,6 +323,13 @@ class Report(unittest.TestCase):
             self.assertEqual(prov["models_lib_sha256"], self.MODEL)
             self.assertFalse(list(directory.glob("*.pending")))
 
+    def unfinished_grid(self, code):
+        """Match a single klt job returning all 135 unmeasured units."""
+        env = self.envelope("pex", -0.5)
+        env["corners"] = [{"corner_id": cid, "status": "error", "measurements": [{"value": None}],
+                           "diagnostics": [{"code": code}]} for cid in mtr.run_ids("pvt")]
+        return env
+
     def test_poll_timeout_is_not_published_and_retry_attaches_to_the_same_job(self):
         for code in run_threshold.UNFINISHED:
             with self.subTest(code=code), tempfile.TemporaryDirectory() as tmp:
@@ -336,9 +347,132 @@ class Report(unittest.TestCase):
                     self.assertEqual(run_threshold.collect("pex", "pvt", directory), 0)
                 self.assertNotIn("--attach", calls[0])
                 for command in calls[1:]:
-                    self.assertEqual(command[command.index("--attach") + 1], "klt-sim-first")
+                    self.assertEqual(command[command.index("--attach") + 1], "test-pex")
                 _, prov = mtr.read_envelope(directory / "pex.pvt.json", "pex", "pvt")
                 self.assertIsNone(prov["model_issue"])
+
+    def test_missing_receipt_recovers_returned_job_id(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            waiting = self.unfinished_grid("batch_poll_timeout")
+            done = self.envelope("pex", -0.5)
+            calls, klt = self.klt([(4, waiting), (0, done)], write_receipt=False)
+            with patch.object(subprocess, "run", side_effect=klt):
+                with self.assertRaisesRegex(ValueError, "not finished"):
+                    run_threshold.collect("pex", "pvt", directory)
+                with self.assertRaisesRegex(ValueError, "no wholly interrupted"):
+                    run_threshold.collect("pex", "pvt", directory, resume=True)
+                self.assertEqual(run_threshold.collect("pex", "pvt", directory), 0)
+            self.assertEqual(len(calls), 2)
+            self.assertNotIn("--attach", calls[0])
+            self.assertEqual(calls[1][-2:], ["--attach", "test-pex"])
+
+    def test_crash_after_launch_before_receipt_requires_reconciliation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            done = self.envelope("pex", -0.5)
+            calls, klt = self.klt([(0, done), (0, done)], write_receipt=False)
+
+            def crash(command, **kwargs):
+                result = klt(command, **kwargs)
+                if "--dry-run" not in command and "--attach" not in command:
+                    raise InterruptedError("lost client after launch")
+                return result
+
+            with patch.object(subprocess, "run", side_effect=crash):
+                with self.assertRaises(InterruptedError):
+                    run_threshold.collect("pex", "pvt", directory)
+                for resume in (False, True):
+                    with self.assertRaisesRegex(ValueError, "job ID unknown"):
+                        run_threshold.collect("pex", "pvt", directory, resume=resume)
+                self.assertEqual(len(calls), 1)
+                self.assertEqual(run_threshold.collect("pex", "pvt", directory, attach="test-pex"), 0)
+            self.assertEqual(calls[1][-2:], ["--attach", "test-pex"])
+
+    def test_spot_resume_archives_verified_attempt_and_collects_replacement(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            interrupted = self.unfinished_grid("batch_job_interrupted")
+            done = self.envelope("pex", -0.5)
+            done["environment"]["remote"]["job_id"] = "replacement"
+            calls, klt = self.klt([(4, interrupted), (0, done)])
+            with patch.object(subprocess, "run", side_effect=klt):
+                with self.assertRaisesRegex(ValueError, "archived"):
+                    run_threshold.collect("pex", "pvt", directory)
+                self.assertFalse((directory / "pex.pvt.json").exists())
+                self.assertEqual(run_threshold.collect("pex", "pvt", directory, resume=True), 0)
+            self.assertEqual(calls[1], calls[0] + ["--resume"])
+            archive = directory / ".pex.pvt.json.klt" / "interrupted-test-pex"
+            self.assertEqual((archive / "pex.pvt.json").read_bytes(), json.dumps(interrupted).encode())
+            invocation = json.loads((directory / "pex.pvt.invocation.json").read_bytes())
+            self.assertEqual(invocation["resumed_from_job"], "test-pex")
+            self.assertEqual(invocation["job_id"], "replacement")
+            _, prov = mtr.read_envelope(directory / "pex.pvt.json", "pex", "pvt")
+            self.assertEqual(prov["jobs"], ["replacement"])
+
+    def test_spot_resume_without_receipt_checks_for_late_completion(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            interrupted = self.unfinished_grid("batch_job_interrupted")
+            done = self.envelope("pex", -0.5)
+            calls, klt = self.klt([(4, interrupted), (0, done)], write_receipt=False)
+            with patch.object(subprocess, "run", side_effect=klt):
+                with self.assertRaisesRegex(ValueError, "archived"):
+                    run_threshold.collect("pex", "pvt", directory)
+                self.assertEqual(run_threshold.collect("pex", "pvt", directory, resume=True), 0)
+            self.assertEqual(len(calls), 2)
+            self.assertEqual(calls[-1][-2:], ["--attach", "test-pex"])
+
+    def test_resume_rejects_tampered_archive_and_changed_inputs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            interrupted = self.unfinished_grid("batch_job_interrupted")
+            calls, klt = self.klt([(4, interrupted)])
+            with patch.object(subprocess, "run", side_effect=klt):
+                with self.assertRaisesRegex(ValueError, "archived"):
+                    run_threshold.collect("pex", "pvt", directory)
+                _, changed = self.klt([], include="2" * 64)
+                with patch.object(subprocess, "run", side_effect=changed):
+                    with self.assertRaisesRegex(ValueError, "model files changed"):
+                        run_threshold.collect("pex", "pvt", directory, resume=True)
+                archive = directory / ".pex.pvt.json.klt" / "interrupted-test-pex" / "pex.pvt.json"
+                archive.write_bytes(archive.read_bytes() + b"\n")
+                with self.assertRaisesRegex(ValueError, "inconsistent interrupted"):
+                    run_threshold.collect("pex", "pvt", directory, resume=True)
+                self.assertEqual(len(calls), 1)
+
+    def test_resume_crash_does_not_reuse_previous_receipt(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            interrupted = self.unfinished_grid("batch_job_interrupted")
+            calls, klt = self.klt([(4, interrupted)])
+
+            def crash(command, **kwargs):
+                if "--resume" in command:
+                    calls.append(command)
+                    raise InterruptedError("lost replacement receipt")
+                return klt(command, **kwargs)
+
+            with patch.object(subprocess, "run", side_effect=crash):
+                with self.assertRaisesRegex(ValueError, "archived"):
+                    run_threshold.collect("pex", "pvt", directory)
+                with self.assertRaises(InterruptedError):
+                    run_threshold.collect("pex", "pvt", directory, resume=True)
+                with self.assertRaisesRegex(ValueError, "job ID unknown"):
+                    run_threshold.collect("pex", "pvt", directory)
+                self.assertEqual(len(calls), 2)
+
+    def test_only_complete_unmeasured_interruption_permits_resume(self):
+        env = self.unfinished_grid("batch_job_interrupted")
+        self.assertTrue(run_threshold.interrupted_grid(env))
+        corner = env["corners"].pop()
+        self.assertFalse(run_threshold.interrupted_grid(env))
+        env["corners"].append(corner)
+        corner["measurements"][0]["value"] = 0.0
+        self.assertFalse(run_threshold.interrupted_grid(env))
+        corner["measurements"][0]["value"] = None
+        corner["status"] = "pass"
+        self.assertFalse(run_threshold.interrupted_grid(env))
 
     def test_terminal_failures_are_published(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -361,6 +495,64 @@ class Report(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "model files changed since submission"):
                     run_threshold.collect("pex", "pvt", Path(tmp))
             self.assertEqual(len(calls), 1)
+
+    def test_changed_compiled_model_withholds_only_affected_comparisons(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            for leg in mt.LEGS:
+                self.write_envelope(directory, leg, 0.)
+            probe = self.envelope("pex", -0.625, "nominal")
+            probe["environment"]["osdi_preload"][0]["sha256"] = "a" * 64
+            self.write_envelope(directory, "pex", -0.625, "nominal", env=probe)
+            self.write_envelope(directory, "pex", -0.5, "fine")
+            grid = self.envelope("devonly", -0.1)
+            grid["environment"]["remote"]["runner_osdi_preload"][0]["sha256"] = "b" * 64
+            self.write_envelope(directory, "devonly", -0.1, env=grid)
+
+            report = mtr.reduce_dir(directory)
+            self.assertEqual([c["kind"] for c in report["checks"]], ["fine"])
+            self.assertEqual(len(report["incomparable"]), 3)
+            splits = report["summary"]["split_mv"]
+            self.assertEqual(splits["sch_to_dev"]["n"], 0)
+            self.assertEqual(splits["dev_to_pex"]["n"], 0)
+            self.assertEqual(splits["sch_to_pex"]["n"], 44)
+
+    def test_each_worker_must_prove_the_ordered_preload(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            for leg in mt.LEGS:
+                self.write_envelope(directory, leg, 0.)
+            self.write_envelope(directory, "pex", 0., "nominal")
+            grid = self.envelope("pex", -0.5)
+            env = grid["environment"]
+            first = env["remote"]
+            second = deepcopy(first)
+            second["job_id"] = "second"
+            env["remote"] = {"fleet": [first, second]}
+            # A matching client preload cannot supply missing worker evidence.
+            osdi = env["osdi_preload"] = deepcopy(first["runner_osdi_preload"])
+            for bad in (None, osdi[:-1], osdi[::-1], [dict(osdi[0], sha256=None), *osdi[1:]],
+                        [dict(osdi[0], sha256="f" * 64), *osdi[1:]]):
+                with self.subTest(preload=bad):
+                    second["runner_osdi_preload"] = bad
+                    self.write_envelope(directory, "pex", -0.5, env=grid)
+                    report = mtr.reduce_dir(directory)
+                    self.assertEqual(report["checks"], [])
+                    self.assertIn("OSDI preload on worker second", report["inputs"][2]["model_issue"])
+                    self.assertEqual(report["summary"]["split_mv"]["sch_to_pex"]["n"], 0)
+                    self.assertEqual(report["summary"]["controls"]["pex"]["positive_unresolved"], 45)
+
+    def test_missing_local_preload_withholds_probe(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            for leg in mt.LEGS:
+                self.write_envelope(directory, leg, 0.)
+            probe = self.envelope("pex", -0.5, "nominal")
+            del probe["environment"]["osdi_preload"]
+            self.write_envelope(directory, "pex", -0.5, "nominal", env=probe)
+            report = mtr.reduce_dir(directory)
+            self.assertEqual(report["checks"], [])
+            self.assertIn("OSDI preload on local run", report["inputs"][-1]["model_issue"])
 
     def test_changed_included_model_file_withholds_comparisons(self):
         with tempfile.TemporaryDirectory() as tmp:

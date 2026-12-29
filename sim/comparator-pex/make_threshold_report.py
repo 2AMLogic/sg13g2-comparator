@@ -7,9 +7,10 @@
 required for all three legs) and, optionally, the single-corner numerics checks
 `<leg>.nominal.json`, `<leg>.fine.json`, `<leg>.history.json`. Every envelope
 must match its generated bench, included DUT and invocation from run_threshold.py.
-The dated manifest must bind both files. Comparisons require the same model
-files: the MOS library and everything it includes. Each returned corner must record the expected transient arguments
-and each passing run must prove precision.
+The dated manifest must bind both files. Comparisons require the same MOS
+library, its includes and the ordered OSDI binaries loaded by ngspice.
+Each returned corner must record the expected transient arguments and each
+passing run must prove precision.
 Writes (or with --check, verifies) `<out_stem>.json` and `<out_stem>.md`,
 where the stem ends in the manifest's date and optional rerun suffix.
 
@@ -199,12 +200,21 @@ def is_sha256(value) -> bool:
     return isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value) is not None
 
 
+def osdi_identity(entries):
+    """Keep preload order and ignore host-specific paths."""
+    if not isinstance(entries, list) or not all(
+            isinstance(item, dict) and is_sha256(item.get("sha256")) for item in entries):
+        return None
+    if [item.get("name") for item in entries] != [Path(path).name for path in mt.OSDI]:
+        return None
+    return tuple((item["name"], item["sha256"]) for item in entries)
+
+
 def model_identity(envir: dict, fleet: list, bound) -> tuple:
     """One digest over every resolved model file, backed by every worker's executed bytes.
 
-    `bound` is the closure run_threshold.py recorded at collection: the
-    corner library and everything it includes, which is what sets the
-    transistor behavior. The library digest alone does not see an include.
+    `bound` is the SPICE closure run_threshold.py recorded at collection.
+    Klt reports the ordered OSDI binaries separately on the executing host.
     """
     digest = envir.get("models_lib_sha256")
     if not is_sha256(digest):
@@ -218,12 +228,24 @@ def model_identity(envir: dict, fleet: list, bound) -> tuple:
     if (len(set(names)) != len(names) or len(libraries) != 1 or libraries[0]["name"] != "cornerMOSlv.lib" or
             libraries[0]["source_sha256"] != digest):
         return None, "model file inventory does not match the MOS library"
-    identity = hashlib.sha256("".join(f"{item['source_sha256']}  {item['name']}\n" for item in
-                                      sorted(bound, key=lambda item: item["name"])).encode()).hexdigest()
+    identity = hashlib.sha256()
+    for item in sorted(bound, key=lambda item: item["name"]):
+        identity.update(f"{item['source_sha256']}  {item['name']}\n".encode())
+    # The batch client's preload list can describe a different installation.
+    # Only the runner reports the binaries that executed the transient.
+    osdi = None
+    for job in fleet or [envir]:
+        loaded = osdi_identity(job.get("runner_osdi_preload" if fleet else "osdi_preload"))
+        if loaded is None or (osdi is not None and loaded != osdi):
+            where = f"worker {job.get('job_id')}" if fleet else "local run"
+            return None, f"missing or mismatched OSDI preload on {where}"
+        osdi = loaded
+    for name, sha in osdi:
+        identity.update(f"OSDI {sha}  {name}\n".encode())
     if not fleet:
         if envir.get("models_lib_sha256_scope", "local") != "local":
             return None, "missing local MOS library evidence"
-        return identity, None
+        return identity.hexdigest(), None
 
     # klt rewrites include paths, so a staged hash can differ from the source
     # hash. A client inventory alone cannot prove execution.
@@ -246,7 +268,7 @@ def model_identity(envir: dict, fleet: list, bound) -> tuple:
         if ((reported is not None and reported != inputs) or
                 job.get("runner_models_lib_sha256") not in (None, staged["cornerMOSlv.lib"])):
             return None, f"missing or mismatched MOS library on worker {job.get('job_id')}"
-    return identity, None
+    return identity.hexdigest(), None
 
 
 def read_envelope(path: Path, leg: str, kind: str) -> tuple:
@@ -535,8 +557,9 @@ def render(r: dict, name: str) -> str:
             f"Raw envelopes and invocation records are in the artifact store (`{r['manifest']}`). "
             "Each invocation binds the submitted request and envelope by SHA-256. The reducer verified the "
             "plain `mos_<process>` section for each process.", "",
-            "The model files column is one digest over `cornerMOSlv.lib` and every file it includes, before "
-            "include-path rewriting. For batch runs the reducer checks each staged file on every worker.", "",
+            "The model files column combines the source hashes of `cornerMOSlv.lib` and its includes with "
+            "the names and hashes of the OSDI binaries in ngspice preload order. For batch runs the reducer "
+            "checks each staged library file and the executed preload list on every worker.", "",
             "| envelope | SHA-256 | request SHA-256 | model files SHA-256 | where | jobs | klt | status |",
             "|---|---|---|---|---|---|---|---|"]
     for p in r["inputs"]:
