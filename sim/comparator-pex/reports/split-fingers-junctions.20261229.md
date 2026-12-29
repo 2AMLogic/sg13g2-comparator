@@ -6,12 +6,14 @@ Data: `split-fingers-junctions.20261229.json`. Raw envelopes: `reports/20261229-
 
 ## Findings
 
-1. **Fingers cause the slowdown; junction size does not.** On `td_a` over 45 corners, splitting into fingers costs +0.390 to +1.546 ns with schematic junctions. Changing to drawn junctions costs -0.017 to -0.006 ns at 24 fingers, so it is a slight speed-up.
-2. **One transistor carries almost all of it.** At the slowest corner, restoring `MT` (the tail current source) alone recovers 1.463 ns of 1.502 ns. The next largest group is `M1_M2` at 0.136 ns.
-3. **The likely mechanism is tail current.** With the testbench's 10 um mirror reference, eight 5 um cards pass 44.19 uA where one 40 um card passes 137.15 uA (VDS 0.2 V). Splitting the reference into 5 um cards takes device-only `td_a` from 2.319 to 1.635 ns, still above 1.5 ns.
-4. **Diffusion sharing is not a fix.** The upper-bound estimate with every end strip shared gains 0.051 ns on `td_a` at that corner.
+**Read every number here as a comparison between simulations.** The pinned PSP model states a valid width of 0.15 to 10 um. These schematic cards are wider: `XMT` 40 um, `XMSW` 40 um, `XM1` 12 um, `XM2` 12 um. Restoring one compares in-range drawn fingers with an extrapolation of the model (four times its maximum width for `MT`). The deltas below are not an established physical timing penalty for splitting a valid device.
 
-What follows for a later change (not decided here): the target is `MT` and its mirror reference, not diffusion. The schematic result rests on a single 40 um `MT` card that is not what is drawn. Whether the PDK model is meant to describe that card is not checked here.
+1. **Fingers account for the simulated slowdown; junction size does not.** On `td_a` over 45 corners, splitting into fingers costs +0.390 to +1.546 ns with schematic junctions. Changing to drawn junctions costs -0.017 to -0.006 ns at 24 fingers, so it is a slight speed-up.
+2. **One transistor carries almost all of it.** At the slowest corner, restoring `MT` (the tail current source) alone recovers 1.463 ns of 1.502 ns in simulation. The next largest group is `M1_M2` at 0.136 ns.
+3. **The likely mechanism in simulation is tail current.** With the testbench's 10 um mirror reference, eight 5 um cards pass 44.19 uA where one 40 um card passes 137.15 uA (VDS 0.2 V). Splitting the reference into 5 um cards takes device-only `td_a` from 2.319 to 1.635 ns, still above 1.5 ns.
+4. **The all-shared diffusion scenario gains little.** With every end strip shared, `td_a` at that corner improves by 0.051 ns. Single groups move it in both directions, so this is not the largest gain over subsets of groups, which was not determined.
+
+What follows for a later change (not decided here): look at `MT` and its mirror reference before diffusion, and first re-establish the schematic reference with cards inside the model's width range. The existing schematic timing results use the out-of-range cards, which are also not what is drawn.
 
 ## Netlists and scaling rule
 
@@ -120,7 +122,7 @@ Tail current of `MT` alone at 20 uA bias (`ss/novdd/-40C/params:vdd_val=1.32`, D
 
 ## Diffusion-sharing estimate (an estimate, not a layout result)
 
-Assumption, relative to the **currently drawn** values (fingers already share diffusion inside each island): every drain and source terminal of the group's fingers takes the shared-half value, `AS = AD = W_finger * 0.25 um`, `PS = PD = W_finger + 0.5 um`. Shared terminals are unchanged; an unshared end strip goes from `W_finger * 0.5 um` and `2 * W_finger + 1 um` to half its area. This removes every end strip, so it is an upper bound. It does not check that a neighbour on the same net is placeable, keeps finger count and width, and ignores the change in routing RC and in matching (matched islands are deliberately not merged today).
+Assumption, relative to the **currently drawn** values (fingers already share diffusion inside each island): every drain and source terminal of the group's fingers takes the shared-half value, `AS = AD = W_finger * 0.25 um`, `PS = PD = W_finger + 0.5 um`. Shared terminals are unchanged; an unshared end strip goes from `W_finger * 0.5 um` and `2 * W_finger + 1 um` to half its area. This is the scenario that shares the most end diffusion. It is not a bound on the timing gain: the delay response has mixed signs, and other subsets of groups were not all measured. It does not check that a neighbour on the same net is placeable, keeps finger count and width, and ignores the change in routing RC and in matching (matched islands are deliberately not merged today).
 
 | Group (rank order) | `td_a` gain at `ss` 1.32 V | `td_b` gain at `ss` 1.32 V | `td_c` gain at `ss` 1.32 V | `td_a` gain at `ss` 1.08 V | `td_b` gain at `ss` 1.08 V | `td_c` gain at `ss` 1.08 V |
 |---|---|---|---|---|---|---|
@@ -154,6 +156,58 @@ The restore grid runs as hand-composed decks. Its unmodified and fully restored 
 | `ss/novdd/-40C/params:vdd_val=1.08` | `all.both` | `schematic` | 0.00000 |
 | `ss/novdd/-40C/params:vdd_val=1.08` | `all.fingers` | `fingers24_drawnjunc` | 0.00000 |
 | `ss/novdd/-40C/params:vdd_val=1.08` | `all.junctions` | `fingers64_schjunc` | 0.00000 |
+
+## Output-transition checks
+
+A delay is used only if its channel reads <= 0.1 before the input flip and >= 0.9 at the end (`d<x>_first`, `d<x>_end`), for every leg and deck unit. Rejected or unchecked delays show as "no value" and drop out of comparisons and rankings: 45 rejected.
+
+| Leg | Corner | Delay | Reason | first | end |
+|---|---|---|---|---|---|
+| `full_pex` | `tt/novdd/-40C/params:vdd_val=1.08` | `td_c` | no low-to-high transition | 1.0 | 1.0 |
+| `full_pex` | `tt/novdd/-40C/params:vdd_val=1.2` | `td_c` | no low-to-high transition | 1.0 | 1.0 |
+| `full_pex` | `tt/novdd/-40C/params:vdd_val=1.32` | `td_c` | no low-to-high transition | 0.999998 | 1.0 |
+| `full_pex` | `tt/novdd/27C/params:vdd_val=1.08` | `td_c` | no low-to-high transition | 1.0 | 1.0 |
+| `full_pex` | `tt/novdd/27C/params:vdd_val=1.2` | `td_c` | no low-to-high transition | 0.999993 | 1.0 |
+| `full_pex` | `tt/novdd/27C/params:vdd_val=1.32` | `td_c` | no low-to-high transition | 1.0 | 1.0 |
+| `full_pex` | `tt/novdd/125C/params:vdd_val=1.08` | `td_c` | no low-to-high transition | 0.99998 | 0.999997 |
+| `full_pex` | `tt/novdd/125C/params:vdd_val=1.2` | `td_c` | no low-to-high transition | 0.999983 | 0.999997 |
+| `full_pex` | `tt/novdd/125C/params:vdd_val=1.32` | `td_c` | no low-to-high transition | 0.999986 | 0.999997 |
+| `full_pex` | `ff/novdd/-40C/params:vdd_val=1.08` | `td_c` | no low-to-high transition | 1.0 | 1.0 |
+| `full_pex` | `ff/novdd/-40C/params:vdd_val=1.2` | `td_c` | no low-to-high transition | 1.0 | 1.0 |
+| `full_pex` | `ff/novdd/-40C/params:vdd_val=1.32` | `td_c` | no low-to-high transition | 1.0 | 1.0 |
+| `full_pex` | `ff/novdd/27C/params:vdd_val=1.08` | `td_c` | no low-to-high transition | 0.999999 | 1.0 |
+| `full_pex` | `ff/novdd/27C/params:vdd_val=1.2` | `td_c` | no low-to-high transition | 0.999999 | 1.0 |
+| `full_pex` | `ff/novdd/27C/params:vdd_val=1.32` | `td_c` | no low-to-high transition | 0.999999 | 1.0 |
+| `full_pex` | `ff/novdd/125C/params:vdd_val=1.08` | `td_c` | no low-to-high transition | 0.999972 | 0.999983 |
+| `full_pex` | `ff/novdd/125C/params:vdd_val=1.2` | `td_c` | no low-to-high transition | 0.999989 | 0.999985 |
+| `full_pex` | `ff/novdd/125C/params:vdd_val=1.32` | `td_c` | no low-to-high transition | 0.999989 | 0.999986 |
+| `full_pex` | `ss/novdd/-40C/params:vdd_val=1.08` | `td_c` | no low-to-high transition | 1.0 | 1.0 |
+| `full_pex` | `ss/novdd/-40C/params:vdd_val=1.2` | `td_c` | no low-to-high transition | 1.0 | 1.0 |
+| `full_pex` | `ss/novdd/-40C/params:vdd_val=1.32` | `td_c` | no low-to-high transition | 1.0 | 1.0 |
+| `full_pex` | `ss/novdd/27C/params:vdd_val=1.08` | `td_c` | no low-to-high transition | 0.999998 | 1.0 |
+| `full_pex` | `ss/novdd/27C/params:vdd_val=1.2` | `td_c` | no low-to-high transition | 0.999997 | 1.0 |
+| `full_pex` | `ss/novdd/27C/params:vdd_val=1.32` | `td_c` | no low-to-high transition | 0.999997 | 1.0 |
+| `full_pex` | `ss/novdd/125C/params:vdd_val=1.08` | `td_c` | no low-to-high transition | 0.999999 | 1.0 |
+| `full_pex` | `ss/novdd/125C/params:vdd_val=1.2` | `td_c` | no low-to-high transition | 0.999999 | 1.0 |
+| `full_pex` | `ss/novdd/125C/params:vdd_val=1.32` | `td_c` | no low-to-high transition | 0.999999 | 1.0 |
+| `full_pex` | `fs/novdd/-40C/params:vdd_val=1.08` | `td_c` | no low-to-high transition | 1.0 | 1.0 |
+| `full_pex` | `fs/novdd/-40C/params:vdd_val=1.2` | `td_c` | no low-to-high transition | 1.0 | 1.0 |
+| `full_pex` | `fs/novdd/-40C/params:vdd_val=1.32` | `td_c` | no low-to-high transition | 1.0 | 1.0 |
+| `full_pex` | `fs/novdd/27C/params:vdd_val=1.08` | `td_c` | no low-to-high transition | 1.0 | 1.0 |
+| `full_pex` | `fs/novdd/27C/params:vdd_val=1.2` | `td_c` | no low-to-high transition | 0.999995 | 1.0 |
+| `full_pex` | `fs/novdd/27C/params:vdd_val=1.32` | `td_c` | no low-to-high transition | 1.0 | 1.0 |
+| `full_pex` | `fs/novdd/125C/params:vdd_val=1.08` | `td_c` | no low-to-high transition | 0.999988 | 0.99999 |
+| `full_pex` | `fs/novdd/125C/params:vdd_val=1.2` | `td_c` | no low-to-high transition | 0.99999 | 0.999991 |
+| `full_pex` | `fs/novdd/125C/params:vdd_val=1.32` | `td_c` | no low-to-high transition | 0.999991 | 0.999992 |
+| `full_pex` | `sf/novdd/-40C/params:vdd_val=1.08` | `td_c` | no low-to-high transition | 0.999997 | 1.0 |
+| `full_pex` | `sf/novdd/-40C/params:vdd_val=1.2` | `td_c` | no low-to-high transition | 0.999996 | 1.0 |
+| `full_pex` | `sf/novdd/-40C/params:vdd_val=1.32` | `td_c` | no low-to-high transition | 0.999996 | 1.0 |
+| `full_pex` | `sf/novdd/27C/params:vdd_val=1.08` | `td_c` | no low-to-high transition | 1.0 | 1.0 |
+| `full_pex` | `sf/novdd/27C/params:vdd_val=1.2` | `td_c` | no low-to-high transition | 1.0 | 1.0 |
+| `full_pex` | `sf/novdd/27C/params:vdd_val=1.32` | `td_c` | no low-to-high transition | 0.999993 | 1.0 |
+| `full_pex` | `sf/novdd/125C/params:vdd_val=1.08` | `td_c` | no low-to-high transition | 0.999985 | 1.0 |
+| `full_pex` | `sf/novdd/125C/params:vdd_val=1.2` | `td_c` | no low-to-high transition | 1.0 | 1.0 |
+| `full_pex` | `sf/novdd/125C/params:vdd_val=1.32` | `td_c` | no low-to-high transition | 1.0 | 1.0 |
 
 ## Per corner (ns)
 

@@ -1181,9 +1181,14 @@ layout, sizing, manifest or signoff-report change is made.
   totals) and `dut/comparator.fingers24_drawnjunc.sp` (24 schematic cards, drawn junction totals), with their
   testbenches and 45-corner requests. The scaling rule is in its docstring; `tests/test_split.py` asserts the
   per-transistor, per-net totals.
-- The slowdown comes from fingers (per-card width and count), not junction size. At `ss/-40C/1.32 V`,
+- **Model range caveat.** The pinned model is stated valid for W = 0.15 to 10 um. The schematic `MT` and `MSW`
+  cards (40 um) and `M1`/`M2` (12 um) are outside it, so restoring them compares in-range fingers with a model
+  extrapolation. The deltas below describe that simulated comparison, not an established physical penalty of
+  splitting a valid device.
+- In simulation the slowdown follows fingers (per-card width and count), not junction size. At `ss/-40C/1.32 V`,
   restoring `MT` alone recovers 1.463 of the 1.502 ns of `td_a`.
 - `MT` against its mirror reference `XMB` (testbench, 10 um single card) is the likely mechanism: eight 5 um
   cards pass about a third of the current of one 40 um card. Splitting `XMB` into 5 um cards still leaves
   device-only `td_a` at 1.635 ns.
-- Sharing every end diffusion (an upper-bound estimate) gains about 0.05 ns.
+- The all-shared diffusion scenario (every end strip shared) gains about 0.05 ns. It is not a bound: the largest
+  gain over subsets of groups was not determined.

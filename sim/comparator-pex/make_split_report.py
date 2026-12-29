@@ -12,6 +12,8 @@ RAW_DIR holds the stored run (see reports/20261229-issue686-split.md):
   combo.json                  same, for the combined sharing variant
   stdout/<unit id>.log        each deck unit's ngspice stdout
 Schematic and full-PEX values come from reports/pex.grid.pvt.20261206.json.
+A delay counts only if its own channel's output starts low and ends high; anything else is listed in
+`rejected_delays` and carries no value.
 Writes <out_stem>.{json,md}, refusing to overwrite; --check compares instead.
 """
 import argparse
@@ -25,9 +27,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(HERE))
-from make_delta_table import load_hashed  # noqa: E402
+from make_delta_table import HIGH, LOW, load_hashed  # noqa: E402
 from make_devonly_report import _gather_dev_corners, _gather_pex_regen  # noqa: E402
-from make_split import GROUPS, SLOW  # noqa: E402
+from make_split import GROUPS, SLOW, schematic_cards, um  # noqa: E402
 from report_writer import write_pair  # noqa: E402
 
 PEX_GRID = HERE / "reports" / "pex.grid.pvt.20261206.json"
@@ -35,6 +37,8 @@ NOMINAL_REF = HERE / "reports" / "devonly-nominal-sim.20261011.json"
 DELAYS = ("td_a", "td_b", "td_c")
 OVERDRIVE = {"td_a": "50 mV", "td_b": "1 mV", "td_c": "0.1 mV"}
 LIMITS_NS = {"td_a": 1.5, "td_c": 2.0}  # DR-0002 Row 3 references
+# "Valid range for model: W = (0.15 - 10)um", header of sg13g2_moslv_parm.lib (IHP v0.3.0, sha256 cbf10b84...).
+MODEL_W_UM = (0.15, 10.0)
 LEGS = ("schematic", "fingers64_schjunc", "fingers24_drawnjunc", "devonly", "full_pex")
 MEAS = re.compile(r"^(td_[abc]|d[abc]_first|d[abc]_end)\s*=\s*([-+0-9.eE]+)", re.M)
 
@@ -47,15 +51,34 @@ def sub(a, b):
     return None if a is None or b is None else round(a - b, 5)
 
 
-def envelope_delays(env, expected):
+def checked_delays(values, leg, corner, rejected):
+    """{td_x: ns}, keeping a delay only if d<x>_first <= LOW and d<x>_end >= HIGH; the rest are flagged."""
+    out = {}
+    for d in DELAYS:
+        first, end = (values.get(f"d{d[-1]}_{k}") for k in ("first", "end"))
+        if first is None or end is None:
+            reason = "missing output state"
+        elif not (first <= LOW and end >= HIGH):
+            reason = "no low-to-high transition"
+        else:
+            out[d] = ns(values.get(d))
+            continue
+        out[d] = None
+        rejected.append({"leg": leg, "corner": corner, "delay": d, "reason": reason,
+                         "first": first, "end": end, "raw_ns": ns(values.get(d))})
+    return out
+
+
+def envelope_delays(env, expected, leg, rejected):
     """canonical corner -> {td_x: ns}. Refuses anything but `expected` passing corners."""
     rows = _gather_dev_corners(env)
     if len(rows) != expected or any(status != "pass" for _, _, status, _, _ in rows):
         raise ValueError(f"expected {expected} passing corners")
-    return {ck: {d: ns(meas[d][0]) for d in DELAYS} for ck, _, _, meas, _ in rows}
+    return {ck: checked_delays({m: v[0] for m, v in meas.items()}, leg, cid, rejected)
+            for ck, cid, _, meas, _ in rows}
 
 
-def deck_delays(report, stdout_dir):
+def deck_delays(report, stdout_dir, rejected):
     """(variant, canonical corner) -> {td_x: ns}; a unit that did not run is refused."""
     out = {}
     for unit in report["units"]:
@@ -68,8 +91,8 @@ def deck_delays(report, stdout_dir):
         values = dict(MEAS.findall((stdout_dir / f"{unit['id']}.log").read_text()))
         if "td_a" not in values:
             raise ValueError(f"deck unit {unit['id']} has no td_a")
-        out[vid, (process, Decimal(vdd), int(temp))] = {
-            d: ns(float(values[d])) if d in values else None for d in DELAYS}
+        out[vid, (process, Decimal(vdd), int(temp))] = checked_delays(
+            {k: float(v) for k, v in values.items()}, f"deck {vid}", corner, rejected)
     return out
 
 
@@ -102,8 +125,9 @@ def effects(rows):
         out[label] = {}
         for d in DELAYS:
             v = [x for x in (sub(r[a][d], r[b][d]) for r in rows) if x is not None]
-            out[label][d] = {"valid": len(v), "min": min(v), "median": round(statistics.median(v), 5),
-                             "max": max(v)}
+            out[label][d] = {"valid": len(v)}
+            if v:
+                out[label][d].update(min=min(v), median=round(statistics.median(v), 5), max=max(v))
     return out
 
 
@@ -146,23 +170,24 @@ def build(raw: Path):
     if not identical:
         raise ValueError("nominal point does not reproduce the existing device-only record")
 
-    legs = {"devonly": envelope_delays(docs["devonly-pvt"], 45),
-            "fingers64_schjunc": envelope_delays(docs["fingers64_schjunc"], 45),
-            "fingers24_drawnjunc": envelope_delays(docs["fingers24_drawnjunc"], 45)}
+    rejected = []
+    legs = {leg: envelope_delays(docs[name], 45, leg, rejected)
+            for leg, name in (("devonly", "devonly-pvt"), ("fingers64_schjunc", "fingers64_schjunc"),
+                              ("fingers24_drawnjunc", "fingers24_drawnjunc"))}
     if any(set(v) != set(pex) for v in legs.values()):
         raise ValueError("legs do not cover the same corners")
     rows = []
     for ck, cid in pex_ids.items():
         row = {"corner_id": cid, "key": ck}
         for leg in ("schematic", "full_pex"):
-            row[leg] = {d: ns(pex[ck][d][leg]) for d in DELAYS}
+            row[leg] = checked_delays({m: v[leg] for m, v in pex[ck].items()}, leg, cid, rejected)
         for leg, table in legs.items():
             row[leg] = table[ck]
         rows.append(row)
 
     decks = {}
     for name in ("decks", "combo"):
-        decks.update(deck_delays(docs[name], raw / "stdout"))
+        decks.update(deck_delays(docs[name], raw / "stdout", rejected))
     combos = sorted({v for v, _ in decks if "+" in v})
     probes = ("base.mirror2x5", "all.both.mirror2x5")
     # Controls: the deck route must reproduce the corner-request legs at the slow corners.
@@ -172,8 +197,10 @@ def build(raw: Path):
         ck = (process, Decimal(str(vdd)), temp)
         for vid, leg in (("base", "devonly"), ("all.both", "schematic"),
                          ("all.fingers", "fingers24_drawnjunc"), ("all.junctions", "fingers64_schjunc")):
-            diffs = [abs(x) for x in (sub(decks[vid, ck][d], by_key[ck][leg][d]) for d in DELAYS)
-                     if x is not None]
+            pairs = [(decks[vid, ck][d], by_key[ck][leg][d]) for d in DELAYS]
+            if any((a is None) != (b is None) for a, b in pairs):
+                raise ValueError(f"deck control {vid} and leg {leg} disagree on which delays are valid")
+            diffs = [abs(sub(a, b)) for a, b in pairs if a is not None]
             controls.append({"corner": by_key[ck]["corner_id"], "variant": vid, "leg": leg,
                              "max_abs_diff_ns": max(diffs)})
         base, table = gains(decks, ck)
@@ -184,7 +211,10 @@ def build(raw: Path):
     if worst > 0.005:
         raise ValueError(f"deck controls differ from the corner-request legs by {worst} ns")
 
-    ranking = sorted(GROUPS, key=lambda g: -slow[0]["gain_ns"][g]["both"]["td_a"])
+    def rank_key(g):
+        gain = slow[0]["gain_ns"][g]["both"]["td_a"]
+        return (gain is None, -(gain or 0))  # no valid gain ranks last
+    ranking = sorted(GROUPS, key=rank_key)
     remote = {}
     for name in ("devonly-nominal", "fingers64_schjunc", "fingers24_drawnjunc", "decks", "combo"):
         r = (docs[name].get("environment") or {}).get("remote") or {}
@@ -194,7 +224,10 @@ def build(raw: Path):
     for r in rows:
         del r["key"]
     return {"issue": 686, "diagnostic_only": True, "inputs_sha256": hashes, "batch": remote,
-            "nominal_reproduced": identical, "summary": summarise(rows), "effects": effects(rows),
+            "nominal_reproduced": identical, "rejected_delays": rejected,
+            "model_width_range_um": list(MODEL_W_UM),
+            "cards_outside_model_width": {n: um(c["p"]["w"]) for n, c in schematic_cards().items()
+                                          if not MODEL_W_UM[0] <= um(c["p"]["w"]) <= MODEL_W_UM[1]}, "summary": summarise(rows), "effects": effects(rows),
             "slow_corners": slow, "ranking": ranking,
             "tail_current": tail_currents(docs["combo"], raw / "stdout"), "controls": controls, "corners": rows}
 
@@ -207,30 +240,40 @@ def findings(r):
     e, slow = r["effects"], r["slow_corners"][0]
     mt, probe = slow["gain_ns"]["MT"], slow["mirror_probe_ns"]["base.mirror2x5"]
     t = r["tail_current"][0]
-    rest = max((g for g in GROUPS if g != "MT"), key=lambda g: slow["gain_ns"][g]["both"]["td_a"])
+    rest = next(g for g in r["ranking"] if g != "MT")
+    wide = ", ".join(f"`{n}` {w:g} um" for n, w in r["cards_outside_model_width"].items())
 
     def span(label):
         v = e[label]["td_a"]
+        if not v["valid"]:
+            return "no value"
         return f"{v['min']:+.3f} to {v['max']:+.3f} ns"
     return [
         "## Findings",
         "",
-        f"1. **Fingers cause the slowdown; junction size does not.** On `td_a` over 45 corners, splitting into "
+        f"**Read every number here as a comparison between simulations.** The pinned PSP model states a valid "
+        f"width of {r['model_width_range_um'][0]:g} to {r['model_width_range_um'][1]:g} um. These schematic "
+        f"cards are wider: {wide}. Restoring one compares in-range drawn fingers with an extrapolation of the "
+        f"model (four times its maximum width for `MT`). The deltas below are not an established physical "
+        f"timing penalty for splitting a valid device.",
+        "",
+        f"1. **Fingers account for the simulated slowdown; junction size does not.** On `td_a` over 45 corners, splitting into "
         f"fingers costs {span('fingers, schematic junctions')} with schematic junctions. Changing to drawn "
         f"junctions costs {span('junctions, 24 fingers')} at 24 fingers, so it is a slight speed-up.",
         f"2. **One transistor carries almost all of it.** At the slowest corner, restoring `MT` (the tail "
-        f"current source) alone recovers {mt['both']['td_a']:.3f} ns of {slow['gain_ns']['all']['both']['td_a']:.3f} "
-        f"ns. The next largest group is `{rest}` at {slow['gain_ns'][rest]['both']['td_a']:.3f} ns.",
-        f"3. **The likely mechanism is tail current.** With the testbench's 10 um mirror reference, eight 5 um "
+        f"current source) alone recovers {fmt(mt['both']['td_a'])} ns of {fmt(slow['gain_ns']['all']['both']['td_a'])} "
+        f"ns in simulation. The next largest group is `{rest}` at {fmt(slow['gain_ns'][rest]['both']['td_a'])} ns.",
+        f"3. **The likely mechanism in simulation is tail current.** With the testbench's 10 um mirror reference, eight 5 um "
         f"cards pass {t['eight_5um_uA']} uA where one 40 um card passes {t['single_40um_uA']} uA (VDS "
         f"{t['vds_V']} V). Splitting the reference into 5 um cards takes device-only `td_a` from "
-        f"{slow['base_ns']['td_a']:.3f} to {probe['td_a']:.3f} ns, still above 1.5 ns.",
-        f"4. **Diffusion sharing is not a fix.** The upper-bound estimate with every end strip shared gains "
-        f"{slow['gain_ns']['all']['share']['td_a']:.3f} ns on `td_a` at that corner.",
+        f"{fmt(slow['base_ns']['td_a'])} to {fmt(probe['td_a'])} ns, still above 1.5 ns.",
+        f"4. **The all-shared diffusion scenario gains little.** With every end strip shared, `td_a` at that "
+        f"corner improves by {fmt(slow['gain_ns']['all']['share']['td_a'])} ns. Single groups move it in both "
+        f"directions, so this is not the largest gain over subsets of groups, which was not determined.",
         "",
-        "What follows for a later change (not decided here): the target is `MT` and its mirror reference, "
-        "not diffusion. The schematic result rests on a single 40 um `MT` card that is not what is drawn. "
-        "Whether the PDK model is meant to describe that card is not checked here.",
+        "What follows for a later change (not decided here): look at `MT` and its mirror reference before "
+        "diffusion, and first re-establish the schematic reference with cards inside the model's width range. "
+        "The existing schematic timing results use the out-of-range cards, which are also not what is drawn.",
         "",
     ]
 
@@ -285,7 +328,8 @@ def render(r, stem):
             "|---|---|---|---|"]
     for label, row in e.items():
         out.append(f"| {label} | " + " | ".join(
-            f"{row[d]['min']:+.3f} / {row[d]['median']:+.3f} / {row[d]['max']:+.3f}" for d in DELAYS) + " |")
+            (f"{row[d]['min']:+.3f} / {row[d]['median']:+.3f} / {row[d]['max']:+.3f}" if row[d]["valid"]
+             else "no value") for d in DELAYS) + " |")
     out += ["", "## Ranking by restoring one matched pair at a time", "",
             f"Slowest corner by device-only `td_a`: `{slow['corner']}` ({fmt(slow['base_ns']['td_a'])} ns). "
             f"`td_b` and `td_c` peak at `{r['slow_corners'][1]['corner']}`, shown in the second table.",
@@ -306,7 +350,8 @@ def render(r, stem):
         for i, name in enumerate(r["ranking"], 1):
             out.append(f"| {i} | `{name}` | " + " | ".join(fmt(g[name][k][d], True) for k, d in cols) + " |")
         out.append("| | sum of single groups | " + " | ".join(
-            fmt(sum(g[n][k][d] for n in GROUPS), True) for k, d in cols) + " |")
+            fmt(None if any(g[n][k][d] is None for n in GROUPS) else sum(g[n][k][d] for n in GROUPS), True)
+            for k, d in cols) + " |")
         out.append("| | `all` at once | " + " | ".join(fmt(g["all"][k][d], True) for k, d in cols) + " |")
     out += [
         "", "## Mechanism probe: the bias mirror",
@@ -338,7 +383,8 @@ def render(r, stem):
         "island): every drain and source terminal of the group's fingers takes the shared-half value, "
         "`AS = AD = W_finger * 0.25 um`, `PS = PD = W_finger + 0.5 um`. Shared terminals are unchanged; an "
         "unshared end strip goes from `W_finger * 0.5 um` and `2 * W_finger + 1 um` to half its area. This "
-        "removes every end strip, so it is an upper bound. It does not check that a neighbour on the same "
+        "is the scenario that shares the most end diffusion. It is not a bound on the timing gain: the delay "
+        "response has mixed signs, and other subsets of groups were not all measured. It does not check that a neighbour on the same "
         "net is placeable, keeps finger count and width, and ignores the change in routing RC and in "
         "matching (matched islands are deliberately not merged today).",
         "", "| Group (rank order) | " + " | ".join(
@@ -357,6 +403,14 @@ def render(r, stem):
             "three delays):", "", "| Corner | Deck variant | Leg | max difference (ns) |", "|---|---|---|---|"]
     out += [f"| `{c['corner']}` | `{c['variant']}` | `{c['leg']}` | {c['max_abs_diff_ns']:.5f} |"
             for c in r["controls"]]
+    out += ["", "## Output-transition checks", "",
+            f"A delay is used only if its channel reads <= {LOW} before the input flip and >= {HIGH} at the end "
+            "(`d<x>_first`, `d<x>_end`), for every leg and deck unit. Rejected or unchecked delays show as "
+            f"\"no value\" and drop out of comparisons and rankings: {len(r['rejected_delays'])} rejected."]
+    if r["rejected_delays"]:
+        out += ["", "| Leg | Corner | Delay | Reason | first | end |", "|---|---|---|---|---|---|"]
+        out += [f"| `{x['leg']}` | `{x['corner']}` | `{x['delay']}` | {x['reason']} | {x['first']} | {x['end']} |"
+                for x in r["rejected_delays"]]
     out += ["", "## Per corner (ns)", "",
             "| Corner | " + " | ".join(f"`{d}` sch / f64sj / f24dj / dev" for d in DELAYS) + " |",
             "|---|---|---|---|"]

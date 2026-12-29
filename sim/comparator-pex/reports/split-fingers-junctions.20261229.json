@@ -41,6 +41,12 @@
    }
   ]
  },
+ "cards_outside_model_width": {
+  "XM1": 12.0,
+  "XM2": 12.0,
+  "XMSW": 40.0,
+  "XMT": 40.0
+ },
  "controls": [
   {
    "corner": "ss/novdd/-40C/params:vdd_val=1.32",
@@ -1466,6 +1472,10 @@
   "pex.grid.pvt.20261206.json": "6520791acd992b07db694e230f52b1484e522f7108f7c4f053ccd91410ed75b5"
  },
  "issue": 686,
+ "model_width_range_um": [
+  0.15,
+  10.0
+ ],
  "nominal_reproduced": true,
  "ranking": [
   "MT",
@@ -1481,6 +1491,413 @@
   "M9_M10",
   "M7_M8",
   "MSW"
+ ],
+ "rejected_delays": [
+  {
+   "corner": "tt/novdd/-40C/params:vdd_val=1.08",
+   "delay": "td_c",
+   "end": 1.0,
+   "first": 1.0,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "tt/novdd/-40C/params:vdd_val=1.2",
+   "delay": "td_c",
+   "end": 1.0,
+   "first": 1.0,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "tt/novdd/-40C/params:vdd_val=1.32",
+   "delay": "td_c",
+   "end": 1.0,
+   "first": 0.999998,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "tt/novdd/27C/params:vdd_val=1.08",
+   "delay": "td_c",
+   "end": 1.0,
+   "first": 1.0,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "tt/novdd/27C/params:vdd_val=1.2",
+   "delay": "td_c",
+   "end": 1.0,
+   "first": 0.999993,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "tt/novdd/27C/params:vdd_val=1.32",
+   "delay": "td_c",
+   "end": 1.0,
+   "first": 1.0,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "tt/novdd/125C/params:vdd_val=1.08",
+   "delay": "td_c",
+   "end": 0.999997,
+   "first": 0.99998,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "tt/novdd/125C/params:vdd_val=1.2",
+   "delay": "td_c",
+   "end": 0.999997,
+   "first": 0.999983,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "tt/novdd/125C/params:vdd_val=1.32",
+   "delay": "td_c",
+   "end": 0.999997,
+   "first": 0.999986,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "ff/novdd/-40C/params:vdd_val=1.08",
+   "delay": "td_c",
+   "end": 1.0,
+   "first": 1.0,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "ff/novdd/-40C/params:vdd_val=1.2",
+   "delay": "td_c",
+   "end": 1.0,
+   "first": 1.0,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "ff/novdd/-40C/params:vdd_val=1.32",
+   "delay": "td_c",
+   "end": 1.0,
+   "first": 1.0,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "ff/novdd/27C/params:vdd_val=1.08",
+   "delay": "td_c",
+   "end": 1.0,
+   "first": 0.999999,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "ff/novdd/27C/params:vdd_val=1.2",
+   "delay": "td_c",
+   "end": 1.0,
+   "first": 0.999999,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "ff/novdd/27C/params:vdd_val=1.32",
+   "delay": "td_c",
+   "end": 1.0,
+   "first": 0.999999,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "ff/novdd/125C/params:vdd_val=1.08",
+   "delay": "td_c",
+   "end": 0.999983,
+   "first": 0.999972,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "ff/novdd/125C/params:vdd_val=1.2",
+   "delay": "td_c",
+   "end": 0.999985,
+   "first": 0.999989,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "ff/novdd/125C/params:vdd_val=1.32",
+   "delay": "td_c",
+   "end": 0.999986,
+   "first": 0.999989,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "ss/novdd/-40C/params:vdd_val=1.08",
+   "delay": "td_c",
+   "end": 1.0,
+   "first": 1.0,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "ss/novdd/-40C/params:vdd_val=1.2",
+   "delay": "td_c",
+   "end": 1.0,
+   "first": 1.0,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "ss/novdd/-40C/params:vdd_val=1.32",
+   "delay": "td_c",
+   "end": 1.0,
+   "first": 1.0,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "ss/novdd/27C/params:vdd_val=1.08",
+   "delay": "td_c",
+   "end": 1.0,
+   "first": 0.999998,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "ss/novdd/27C/params:vdd_val=1.2",
+   "delay": "td_c",
+   "end": 1.0,
+   "first": 0.999997,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "ss/novdd/27C/params:vdd_val=1.32",
+   "delay": "td_c",
+   "end": 1.0,
+   "first": 0.999997,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "ss/novdd/125C/params:vdd_val=1.08",
+   "delay": "td_c",
+   "end": 1.0,
+   "first": 0.999999,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "ss/novdd/125C/params:vdd_val=1.2",
+   "delay": "td_c",
+   "end": 1.0,
+   "first": 0.999999,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "ss/novdd/125C/params:vdd_val=1.32",
+   "delay": "td_c",
+   "end": 1.0,
+   "first": 0.999999,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "fs/novdd/-40C/params:vdd_val=1.08",
+   "delay": "td_c",
+   "end": 1.0,
+   "first": 1.0,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "fs/novdd/-40C/params:vdd_val=1.2",
+   "delay": "td_c",
+   "end": 1.0,
+   "first": 1.0,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "fs/novdd/-40C/params:vdd_val=1.32",
+   "delay": "td_c",
+   "end": 1.0,
+   "first": 1.0,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "fs/novdd/27C/params:vdd_val=1.08",
+   "delay": "td_c",
+   "end": 1.0,
+   "first": 1.0,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "fs/novdd/27C/params:vdd_val=1.2",
+   "delay": "td_c",
+   "end": 1.0,
+   "first": 0.999995,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "fs/novdd/27C/params:vdd_val=1.32",
+   "delay": "td_c",
+   "end": 1.0,
+   "first": 1.0,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "fs/novdd/125C/params:vdd_val=1.08",
+   "delay": "td_c",
+   "end": 0.99999,
+   "first": 0.999988,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "fs/novdd/125C/params:vdd_val=1.2",
+   "delay": "td_c",
+   "end": 0.999991,
+   "first": 0.99999,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "fs/novdd/125C/params:vdd_val=1.32",
+   "delay": "td_c",
+   "end": 0.999992,
+   "first": 0.999991,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "sf/novdd/-40C/params:vdd_val=1.08",
+   "delay": "td_c",
+   "end": 1.0,
+   "first": 0.999997,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "sf/novdd/-40C/params:vdd_val=1.2",
+   "delay": "td_c",
+   "end": 1.0,
+   "first": 0.999996,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "sf/novdd/-40C/params:vdd_val=1.32",
+   "delay": "td_c",
+   "end": 1.0,
+   "first": 0.999996,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "sf/novdd/27C/params:vdd_val=1.08",
+   "delay": "td_c",
+   "end": 1.0,
+   "first": 1.0,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "sf/novdd/27C/params:vdd_val=1.2",
+   "delay": "td_c",
+   "end": 1.0,
+   "first": 1.0,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "sf/novdd/27C/params:vdd_val=1.32",
+   "delay": "td_c",
+   "end": 1.0,
+   "first": 0.999993,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "sf/novdd/125C/params:vdd_val=1.08",
+   "delay": "td_c",
+   "end": 1.0,
+   "first": 0.999985,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "sf/novdd/125C/params:vdd_val=1.2",
+   "delay": "td_c",
+   "end": 1.0,
+   "first": 1.0,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  },
+  {
+   "corner": "sf/novdd/125C/params:vdd_val=1.32",
+   "delay": "td_c",
+   "end": 1.0,
+   "first": 1.0,
+   "leg": "full_pex",
+   "raw_ns": null,
+   "reason": "no low-to-high transition"
+  }
  ],
  "slow_corners": [
   {

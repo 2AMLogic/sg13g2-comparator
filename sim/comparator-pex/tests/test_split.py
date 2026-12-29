@@ -16,6 +16,7 @@ HERE = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(HERE.parent))
 import make_split as ms  # noqa: E402
+import make_split_report as msr  # noqa: E402
 
 DUT = HERE.parent / "dut"
 
@@ -106,6 +107,43 @@ class Split(unittest.TestCase):
             self.assertEqual((probe.count("w=10u"), probe.count("XMB1 "), probe.count("XMB2 ")), (0, 1, 1))
             self.assertEqual((out / "base.mirror2x5.dut.sp").read_text().splitlines()[2:],
                              ms.netlist("t", {}).splitlines()[2:])
+
+
+class OutputStates(unittest.TestCase):
+    """A numeric delay counts only with a valid low-to-high transition on its own channel."""
+
+    GOOD = {"td_c": 2e-9, "dc_first": 0.0, "dc_end": 1.0}
+    BAD = ({"dc_first": 1.0, "dc_end": 0.0}, {"dc_first": 0.5}, {"dc_end": 0.5},
+           {"dc_first": None}, {"dc_end": None})
+
+    def envelope(self, values):
+        meas = [{"name": k, "value": v, "status": "pass"} for k, v in values.items()]
+        return {"corners": [{"corner_id": "tt/1.2V/27C", "status": "pass", "measurements": meas}]}
+
+    def deck(self, values):
+        with tempfile.TemporaryDirectory() as tmp:
+            text = "td_a = 1e-9\n" + "".join(f"{k} = {v}\n" for k, v in values.items() if v is not None)
+            (Path(tmp) / "base__tt_27_1.2.log").write_text(text)
+            rejected = []
+            report = {"units": [{"id": "base__tt_27_1.2", "status": "pass"}]}
+            (row,) = msr.deck_delays(report, Path(tmp), rejected).values()
+        return row, rejected
+
+    def run_both(self, values):
+        rejected = []
+        (row,) = msr.envelope_delays(self.envelope(values), 1, "leg", rejected).values()
+        return (row, rejected), self.deck(values)
+
+    def test_valid_transition_is_kept(self):
+        for row, rejected in self.run_both(self.GOOD):
+            self.assertEqual(row["td_c"], 2.0)
+            self.assertNotIn("td_c", [x["delay"] for x in rejected])
+
+    def test_inverted_or_missing_states_are_flagged_on_both_input_paths(self):
+        for change in self.BAD:
+            for row, rejected in self.run_both({**self.GOOD, **change}):
+                self.assertIsNone(row["td_c"], change)
+                self.assertIn("td_c", [x["delay"] for x in rejected], change)
 
 
 if __name__ == "__main__":
