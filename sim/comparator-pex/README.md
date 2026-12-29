@@ -115,6 +115,96 @@ no sigma): schematic, extracted-device-only, full PEX.
   45 points errored, `batch_runner_version_mismatch` (runner klt 0.5.0). No
   local grid was launched.
 
+## Static switching threshold bench (issue #662) -- DIAGNOSTIC
+
+A fine-step static-offset bench for the whole latch, mismatch off, on the
+schematic, extracted-device-only and full-PEX netlists. **Not compliance
+evidence for Row 1** or any other row, and not a sigma.
+
+- `make_threshold.py [--check]` generates `dut/tb_threshold.{schematic,devonly,pex}.sp`
+  (the three differ in the `.include` line only) and
+  `requests/threshold.<leg>.{nominal,pvt,fine,history}.json`.
+- Each PVT point uses three independent transients with one `comparator_dut`
+  each. This gives each latch its own extracted `.GLOBAL vsubs` and DC tie.
+  Mode 0 drives the latch directly. Mode 1 adds +0.5 mV in series with
+  `vinp`. Mode 2 swaps the inputs and reverses the search direction.
+  Each transient bisects `vinp - vinn` over eight reset-and-evaluate cycles
+  with a 0.025 mV final step.
+- With `PDK_ROOT` set, run
+  `python3 sim/comparator-pex/run_threshold.py <leg> <kind> <dir>` for each
+  generated request. The collector runs `pvt` on batch (45 PVT points,
+  135 transients, 600 s capacity wait) and the three probes locally at
+  tt / 27 C / 1.20 V. It verifies the generated request and plain
+  `mos_<process>` sections before launching klt. The raw `<leg>.<kind>.json`
+  and companion `<leg>.<kind>.invocation.json` bind the section list and the
+  SHA-256 hashes of the submitted request and returned envelope, and list every
+  model file klt resolves (`cornerMOSlv.lib` and its includes, from
+  `klt sim --dry-run`). The collector refuses a run during which those files
+  changed. Keep both files together. The collector locks each leg and kind before starting klt.
+  If publication stops between files, repeat the same command in the same
+  directory to verify and finish the staged pair without resubmitting.
+  The collector records the request and model inventory before submission in
+  `.<leg>.<kind>.json.klt/models.json` and saves the returned job ID there even
+  if klt's receipt write fails. After a poll timeout, repeat the same command
+  in the same directory to attach to the original job. If the client stopped
+  before either ID was saved, reconcile the launch with the fleet. Use
+  `--attach JOB_ID` with the verified ID, or start a new campaign directory
+  after confirming that no job launched.
+  If all 135 units report `batch_job_interrupted` without measurements, the
+  collector archives the envelope and invocation under
+  `.<leg>.pvt.json.klt/interrupted-<job_id>/`. Repeat the command with
+  `--resume` in the same directory. The collector verifies the archived pair,
+  job ID, request and model inventory before calling klt with `--resume` and
+  the original output directory. Klt can collect the original job if it
+  finished or replace it if it stayed interrupted. The invocation records
+  `resumed_from_job`. Jobs that finish with measured failures are published.
+- `make_threshold_report.py [--check] <envelope_dir> <out_stem>` reduces the
+  envelopes and writes the per-corner record. It requires the expected bench
+  and included DUT content hashes in every envelope, for grids and probes,
+  batch closure verification against the staged inputs, and the hashes of
+  both files in the dated artifact manifest. It verifies the invocation and
+  the executed `analysis_args` for every returned run. Each shift or probe
+  comparison requires matching model identities. The digest covers the source
+  hashes of the MOS library and its includes before klt rewrote include paths,
+  followed by the OSDI binary names and hashes in ngspice preload order.
+  Local probes use `environment.osdi_preload`. For batch, the staged list must
+  match the collected inventory and every worker must confirm each staged
+  library file's hash and the same complete `runner_osdi_preload` list.
+  The report names incompatible inputs and withholds affected comparisons.
+  Grid, nominal and history use a 100 ps maximum step. Fine uses 20 ps.
+  The reducer verifies `set measureprec=15` in the local or worker ngspice
+  init record and a 15-digit `.meas` check in each passing transient.
+  Bracket widths and control verdicts use the measured voltages before
+  rounding. A bracket wider than 0.05 mV is unresolved. Each control uses
+  the measured direct bracket width as its tolerance. The only numerical
+  slack is for floating-point error.
+- With klt, ngspice and the pinned SG13G2 models installed, run the
+  standalone full-PEX comparison at −0.478125 mV with
+  `OMP_THREAD_LIMIT=1 python3 sim/comparator-pex/threshold_integration.py`.
+- Status: **no 45-corner record yet** (issue #662). On 2026-12-26 the schematic and
+  full-PEX grids ran on the Spot batch fleet (`klt-sim-a322a4c119af`, 27 s, and
+  `klt-sim-72aea7737575`, 52 s; 45 simulated corners each). Their
+  envelopes and the nine tt / 27 C / 1.20 V single-corner checks (`nominal`, `fine`,
+  `history`, run locally) are in the artifact store under
+  `manifests/artifacts/comparator-pex-20261226-issue662-threshold.manifest.json`.
+  The device-only grid was refused fleet capacity (`batch_no_capacity`) on every
+  launch attempt from 05:52 to 08:19 UTC that day.
+  On 2026-12-29 the two stored grids were re-graded against the strict endpoint
+  bound, and nine fresh probes (same single corner, klt 0.10.15, one ngspice
+  thread) replaced the originals. The manifest for these two grids and nine probes is
+  `manifests/artifacts/comparator-pex-20261229-issue662-threshold.manifest.json`.
+  Both manifests describe the earlier shared-substrate bench. Run all three
+  grids and nine probes with the independent transients. Store the twelve
+  envelopes and their invocation files under a new dated manifest. Generate
+  the diagnostic with
+  `make_threshold_report.py <dir> sim/comparator-pex/reports/threshold.pvt.<YYYYMMDD>`,
+  then repeat with `--check`. For a second run on the same date, for example,
+  the stem `threshold.pvt.20261229-b` uses the manifest
+  `comparator-pex-20261229-issue662-threshold-b.manifest.json` and the store
+  prefix `sim/comparator-pex/reports/20261229-issue662-threshold-b`.
+  Local probes need `OMP_THREAD_LIMIT=1` on a loaded host, because the
+  installed `spinit` asks for 8 threads.
+
 ## What ran, and what it proved
 
 | Artifact | What it is |

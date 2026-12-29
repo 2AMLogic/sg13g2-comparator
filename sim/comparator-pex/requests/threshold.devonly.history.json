@@ -1,0 +1,190 @@
+{
+ "engine": "ngspice",
+ "netlist": "../dut/tb_threshold.devonly.sp",
+ "netlist_source": "schematic",
+ "models": {
+  "pdk": "ihp-sg13g2",
+  "lib": "libs.tech/ngspice/models/cornerMOSlv.lib"
+ },
+ "corners": {
+  "process": [
+   {
+    "name": "tt",
+    "sections": [
+     "mos_tt"
+    ]
+   }
+  ],
+  "params": {
+   "vdd_val": [
+    1.2,
+    1.2,
+    1.2
+   ],
+   "mode": [
+    0,
+    1,
+    2
+   ],
+   "vstart_mv": [
+    -0.7875,
+    -0.7875,
+    -0.7875
+   ]
+  },
+  "temperature_c": [
+   27
+  ]
+ },
+ "analysis": {
+  "kind": "tran",
+  "args": "100p 240n 0 100p"
+ },
+ "measurements": [
+  {
+   "name": "precision",
+   "unit": "1",
+   "spice": ".meas tran precision param='1.23456789012345'"
+  },
+  {
+   "name": "v0",
+   "unit": "V",
+   "spice": ".meas tran v0 find v(vd) at=24n"
+  },
+  {
+   "name": "c0",
+   "unit": "V/V",
+   "spice": ".meas tran c0 find v(core) at=24n"
+  },
+  {
+   "name": "d0",
+   "unit": "V/V",
+   "spice": ".meas tran d0 find v(out) at=24n"
+  },
+  {
+   "name": "v1",
+   "unit": "V",
+   "spice": ".meas tran v1 find v(vd) at=54n"
+  },
+  {
+   "name": "c1",
+   "unit": "V/V",
+   "spice": ".meas tran c1 find v(core) at=54n"
+  },
+  {
+   "name": "d1",
+   "unit": "V/V",
+   "spice": ".meas tran d1 find v(out) at=54n"
+  },
+  {
+   "name": "v2",
+   "unit": "V",
+   "spice": ".meas tran v2 find v(vd) at=84n"
+  },
+  {
+   "name": "c2",
+   "unit": "V/V",
+   "spice": ".meas tran c2 find v(core) at=84n"
+  },
+  {
+   "name": "d2",
+   "unit": "V/V",
+   "spice": ".meas tran d2 find v(out) at=84n"
+  },
+  {
+   "name": "v3",
+   "unit": "V",
+   "spice": ".meas tran v3 find v(vd) at=114n"
+  },
+  {
+   "name": "c3",
+   "unit": "V/V",
+   "spice": ".meas tran c3 find v(core) at=114n"
+  },
+  {
+   "name": "d3",
+   "unit": "V/V",
+   "spice": ".meas tran d3 find v(out) at=114n"
+  },
+  {
+   "name": "v4",
+   "unit": "V",
+   "spice": ".meas tran v4 find v(vd) at=144n"
+  },
+  {
+   "name": "c4",
+   "unit": "V/V",
+   "spice": ".meas tran c4 find v(core) at=144n"
+  },
+  {
+   "name": "d4",
+   "unit": "V/V",
+   "spice": ".meas tran d4 find v(out) at=144n"
+  },
+  {
+   "name": "v5",
+   "unit": "V",
+   "spice": ".meas tran v5 find v(vd) at=174n"
+  },
+  {
+   "name": "c5",
+   "unit": "V/V",
+   "spice": ".meas tran c5 find v(core) at=174n"
+  },
+  {
+   "name": "d5",
+   "unit": "V/V",
+   "spice": ".meas tran d5 find v(out) at=174n"
+  },
+  {
+   "name": "v6",
+   "unit": "V",
+   "spice": ".meas tran v6 find v(vd) at=204n"
+  },
+  {
+   "name": "c6",
+   "unit": "V/V",
+   "spice": ".meas tran c6 find v(core) at=204n"
+  },
+  {
+   "name": "d6",
+   "unit": "V/V",
+   "spice": ".meas tran d6 find v(out) at=204n"
+  },
+  {
+   "name": "v7",
+   "unit": "V",
+   "spice": ".meas tran v7 find v(vd) at=234n"
+  },
+  {
+   "name": "c7",
+   "unit": "V/V",
+   "spice": ".meas tran c7 find v(core) at=234n"
+  },
+  {
+   "name": "d7",
+   "unit": "V/V",
+   "spice": ".meas tran d7 find v(out) at=234n"
+  }
+ ],
+ "options": {
+  "osdi_preload": [
+   "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/psp103.osdi",
+   "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/psp103_nqs.osdi",
+   "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/r3_cmc.osdi",
+   "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/mosvar.osdi"
+  ],
+  "ngspice_init": [
+   "set measureprec=15"
+  ],
+  "timeout_s": 900,
+  "keep_artifacts": false,
+  "stage_model_inputs": true
+ },
+ "analysis_overrides": [
+  {
+   "match": {},
+   "args": "100p 240n 0 100p"
+  }
+ ]
+}
