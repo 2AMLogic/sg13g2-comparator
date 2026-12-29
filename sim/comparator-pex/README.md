@@ -148,15 +148,24 @@ evidence for Row 1** or any other row, and not a sigma.
   `history`, run locally) are in the artifact store under
   `manifests/artifacts/comparator-pex-20261226-issue662-threshold.manifest.json`.
   The device-only grid was refused fleet capacity (`batch_no_capacity`) on every
-  launch attempt from 05:52 to 08:19 UTC that day. The stored envelopes still
-  need re-grading against the strict measured endpoint bound. The original
-  probes predate the transient argument check. Collect nine fresh probes
-  with the current requests and use their verified envelopes alongside the
-  two stored grids and the device-only grid (`devonly.pvt.json`) in the
-  report's dated manifest. Generate the record with
+  launch attempt from 05:52 to 08:19 UTC that day.
+  On 2026-12-29 the two stored grids were re-graded against the strict endpoint
+  bound, and nine fresh probes (same single corner, klt 0.10.15, one ngspice
+  thread) replaced the originals. The eleven inputs are under
+  `manifests/artifacts/comparator-pex-20261229-issue662-threshold.manifest.json`.
+  Schematic grid: 45 of 45 corners resolved on all instances. Full-PEX grid:
+  direct and swapped instances resolved at 45 of 45; the +0.5 mV instance is
+  unresolved at one corner (bracket [-1.024990, -0.974986] mV, wider than
+  0.05 mV), so its positive control is 44 pass / 0 fail / 1 unresolved. The
+  full-PEX `nominal` probe is unresolved on the same instance with the same
+  bracket. The other eight probes resolve, and their controls pass.
+  Still missing: the device-only grid. Save it as `devonly.pvt.json`, add it to
+  the dated manifest with the other eleven, and generate the record with
   `make_threshold_report.py <dir> sim/comparator-pex/reports/threshold.pvt.<YYYYMMDD>`,
-  where `<YYYYMMDD>` is the collection date and names the matching manifest.
-  The `pvt` requests carry `batch.capacity_wait_s`.
+  where `<YYYYMMDD>` names the matching manifest (20261229 reuses the one above).
+  The `pvt` requests carry `batch.capacity_wait_s`. Submit with
+  `PDK_ROOT` set. Local probes need `OMP_THREAD_LIMIT=1` on a loaded host,
+  because the installed `spinit` asks for 8 threads.
 
 ## What ran, and what it proved
 
