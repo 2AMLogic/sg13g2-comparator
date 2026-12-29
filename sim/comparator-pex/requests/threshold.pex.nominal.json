@@ -17,7 +17,14 @@
   ],
   "params": {
    "vdd_val": [
+    1.2,
+    1.2,
     1.2
+   ],
+   "mode": [
+    0,
+    1,
+    2
    ]
   },
   "temperature_c": [
@@ -26,323 +33,133 @@
  },
  "analysis": {
   "kind": "tran",
-  "args": "100p 210n 0 100p"
+  "args": "100p 240n 0 100p"
  },
  "measurements": [
   {
-   "name": "va0",
+   "name": "precision",
+   "unit": "1",
+   "spice": ".meas tran precision param='1.23456789012345'"
+  },
+  {
+   "name": "v0",
    "unit": "V",
-   "spice": ".meas tran va0 find v(vd_a) at=24n"
+   "spice": ".meas tran v0 find v(vd) at=24n"
   },
   {
-   "name": "ca0",
+   "name": "c0",
    "unit": "V/V",
-   "spice": ".meas tran ca0 find v(core_a) at=24n"
+   "spice": ".meas tran c0 find v(core) at=24n"
   },
   {
-   "name": "da0",
+   "name": "d0",
    "unit": "V/V",
-   "spice": ".meas tran da0 find v(out_a) at=24n"
+   "spice": ".meas tran d0 find v(out) at=24n"
   },
   {
-   "name": "va1",
+   "name": "v1",
    "unit": "V",
-   "spice": ".meas tran va1 find v(vd_a) at=54n"
+   "spice": ".meas tran v1 find v(vd) at=54n"
   },
   {
-   "name": "ca1",
+   "name": "c1",
    "unit": "V/V",
-   "spice": ".meas tran ca1 find v(core_a) at=54n"
+   "spice": ".meas tran c1 find v(core) at=54n"
   },
   {
-   "name": "da1",
+   "name": "d1",
    "unit": "V/V",
-   "spice": ".meas tran da1 find v(out_a) at=54n"
+   "spice": ".meas tran d1 find v(out) at=54n"
   },
   {
-   "name": "va2",
+   "name": "v2",
    "unit": "V",
-   "spice": ".meas tran va2 find v(vd_a) at=84n"
+   "spice": ".meas tran v2 find v(vd) at=84n"
   },
   {
-   "name": "ca2",
+   "name": "c2",
    "unit": "V/V",
-   "spice": ".meas tran ca2 find v(core_a) at=84n"
+   "spice": ".meas tran c2 find v(core) at=84n"
   },
   {
-   "name": "da2",
+   "name": "d2",
    "unit": "V/V",
-   "spice": ".meas tran da2 find v(out_a) at=84n"
+   "spice": ".meas tran d2 find v(out) at=84n"
   },
   {
-   "name": "va3",
+   "name": "v3",
    "unit": "V",
-   "spice": ".meas tran va3 find v(vd_a) at=114n"
+   "spice": ".meas tran v3 find v(vd) at=114n"
   },
   {
-   "name": "ca3",
+   "name": "c3",
    "unit": "V/V",
-   "spice": ".meas tran ca3 find v(core_a) at=114n"
+   "spice": ".meas tran c3 find v(core) at=114n"
   },
   {
-   "name": "da3",
+   "name": "d3",
    "unit": "V/V",
-   "spice": ".meas tran da3 find v(out_a) at=114n"
+   "spice": ".meas tran d3 find v(out) at=114n"
   },
   {
-   "name": "va4",
+   "name": "v4",
    "unit": "V",
-   "spice": ".meas tran va4 find v(vd_a) at=144n"
+   "spice": ".meas tran v4 find v(vd) at=144n"
   },
   {
-   "name": "ca4",
+   "name": "c4",
    "unit": "V/V",
-   "spice": ".meas tran ca4 find v(core_a) at=144n"
+   "spice": ".meas tran c4 find v(core) at=144n"
   },
   {
-   "name": "da4",
+   "name": "d4",
    "unit": "V/V",
-   "spice": ".meas tran da4 find v(out_a) at=144n"
+   "spice": ".meas tran d4 find v(out) at=144n"
   },
   {
-   "name": "va5",
+   "name": "v5",
    "unit": "V",
-   "spice": ".meas tran va5 find v(vd_a) at=174n"
+   "spice": ".meas tran v5 find v(vd) at=174n"
   },
   {
-   "name": "ca5",
+   "name": "c5",
    "unit": "V/V",
-   "spice": ".meas tran ca5 find v(core_a) at=174n"
+   "spice": ".meas tran c5 find v(core) at=174n"
   },
   {
-   "name": "da5",
+   "name": "d5",
    "unit": "V/V",
-   "spice": ".meas tran da5 find v(out_a) at=174n"
+   "spice": ".meas tran d5 find v(out) at=174n"
   },
   {
-   "name": "va6",
+   "name": "v6",
    "unit": "V",
-   "spice": ".meas tran va6 find v(vd_a) at=204n"
+   "spice": ".meas tran v6 find v(vd) at=204n"
   },
   {
-   "name": "ca6",
+   "name": "c6",
    "unit": "V/V",
-   "spice": ".meas tran ca6 find v(core_a) at=204n"
+   "spice": ".meas tran c6 find v(core) at=204n"
   },
   {
-   "name": "da6",
+   "name": "d6",
    "unit": "V/V",
-   "spice": ".meas tran da6 find v(out_a) at=204n"
+   "spice": ".meas tran d6 find v(out) at=204n"
   },
   {
-   "name": "vp0",
+   "name": "v7",
    "unit": "V",
-   "spice": ".meas tran vp0 find v(vd_p) at=24n"
+   "spice": ".meas tran v7 find v(vd) at=234n"
   },
   {
-   "name": "cp0",
+   "name": "c7",
    "unit": "V/V",
-   "spice": ".meas tran cp0 find v(core_p) at=24n"
+   "spice": ".meas tran c7 find v(core) at=234n"
   },
   {
-   "name": "dp0",
+   "name": "d7",
    "unit": "V/V",
-   "spice": ".meas tran dp0 find v(out_p) at=24n"
-  },
-  {
-   "name": "vp1",
-   "unit": "V",
-   "spice": ".meas tran vp1 find v(vd_p) at=54n"
-  },
-  {
-   "name": "cp1",
-   "unit": "V/V",
-   "spice": ".meas tran cp1 find v(core_p) at=54n"
-  },
-  {
-   "name": "dp1",
-   "unit": "V/V",
-   "spice": ".meas tran dp1 find v(out_p) at=54n"
-  },
-  {
-   "name": "vp2",
-   "unit": "V",
-   "spice": ".meas tran vp2 find v(vd_p) at=84n"
-  },
-  {
-   "name": "cp2",
-   "unit": "V/V",
-   "spice": ".meas tran cp2 find v(core_p) at=84n"
-  },
-  {
-   "name": "dp2",
-   "unit": "V/V",
-   "spice": ".meas tran dp2 find v(out_p) at=84n"
-  },
-  {
-   "name": "vp3",
-   "unit": "V",
-   "spice": ".meas tran vp3 find v(vd_p) at=114n"
-  },
-  {
-   "name": "cp3",
-   "unit": "V/V",
-   "spice": ".meas tran cp3 find v(core_p) at=114n"
-  },
-  {
-   "name": "dp3",
-   "unit": "V/V",
-   "spice": ".meas tran dp3 find v(out_p) at=114n"
-  },
-  {
-   "name": "vp4",
-   "unit": "V",
-   "spice": ".meas tran vp4 find v(vd_p) at=144n"
-  },
-  {
-   "name": "cp4",
-   "unit": "V/V",
-   "spice": ".meas tran cp4 find v(core_p) at=144n"
-  },
-  {
-   "name": "dp4",
-   "unit": "V/V",
-   "spice": ".meas tran dp4 find v(out_p) at=144n"
-  },
-  {
-   "name": "vp5",
-   "unit": "V",
-   "spice": ".meas tran vp5 find v(vd_p) at=174n"
-  },
-  {
-   "name": "cp5",
-   "unit": "V/V",
-   "spice": ".meas tran cp5 find v(core_p) at=174n"
-  },
-  {
-   "name": "dp5",
-   "unit": "V/V",
-   "spice": ".meas tran dp5 find v(out_p) at=174n"
-  },
-  {
-   "name": "vp6",
-   "unit": "V",
-   "spice": ".meas tran vp6 find v(vd_p) at=204n"
-  },
-  {
-   "name": "cp6",
-   "unit": "V/V",
-   "spice": ".meas tran cp6 find v(core_p) at=204n"
-  },
-  {
-   "name": "dp6",
-   "unit": "V/V",
-   "spice": ".meas tran dp6 find v(out_p) at=204n"
-  },
-  {
-   "name": "vs0",
-   "unit": "V",
-   "spice": ".meas tran vs0 find v(vd_s) at=24n"
-  },
-  {
-   "name": "cs0",
-   "unit": "V/V",
-   "spice": ".meas tran cs0 find v(core_s) at=24n"
-  },
-  {
-   "name": "ds0",
-   "unit": "V/V",
-   "spice": ".meas tran ds0 find v(out_s) at=24n"
-  },
-  {
-   "name": "vs1",
-   "unit": "V",
-   "spice": ".meas tran vs1 find v(vd_s) at=54n"
-  },
-  {
-   "name": "cs1",
-   "unit": "V/V",
-   "spice": ".meas tran cs1 find v(core_s) at=54n"
-  },
-  {
-   "name": "ds1",
-   "unit": "V/V",
-   "spice": ".meas tran ds1 find v(out_s) at=54n"
-  },
-  {
-   "name": "vs2",
-   "unit": "V",
-   "spice": ".meas tran vs2 find v(vd_s) at=84n"
-  },
-  {
-   "name": "cs2",
-   "unit": "V/V",
-   "spice": ".meas tran cs2 find v(core_s) at=84n"
-  },
-  {
-   "name": "ds2",
-   "unit": "V/V",
-   "spice": ".meas tran ds2 find v(out_s) at=84n"
-  },
-  {
-   "name": "vs3",
-   "unit": "V",
-   "spice": ".meas tran vs3 find v(vd_s) at=114n"
-  },
-  {
-   "name": "cs3",
-   "unit": "V/V",
-   "spice": ".meas tran cs3 find v(core_s) at=114n"
-  },
-  {
-   "name": "ds3",
-   "unit": "V/V",
-   "spice": ".meas tran ds3 find v(out_s) at=114n"
-  },
-  {
-   "name": "vs4",
-   "unit": "V",
-   "spice": ".meas tran vs4 find v(vd_s) at=144n"
-  },
-  {
-   "name": "cs4",
-   "unit": "V/V",
-   "spice": ".meas tran cs4 find v(core_s) at=144n"
-  },
-  {
-   "name": "ds4",
-   "unit": "V/V",
-   "spice": ".meas tran ds4 find v(out_s) at=144n"
-  },
-  {
-   "name": "vs5",
-   "unit": "V",
-   "spice": ".meas tran vs5 find v(vd_s) at=174n"
-  },
-  {
-   "name": "cs5",
-   "unit": "V/V",
-   "spice": ".meas tran cs5 find v(core_s) at=174n"
-  },
-  {
-   "name": "ds5",
-   "unit": "V/V",
-   "spice": ".meas tran ds5 find v(out_s) at=174n"
-  },
-  {
-   "name": "vs6",
-   "unit": "V",
-   "spice": ".meas tran vs6 find v(vd_s) at=204n"
-  },
-  {
-   "name": "cs6",
-   "unit": "V/V",
-   "spice": ".meas tran cs6 find v(core_s) at=204n"
-  },
-  {
-   "name": "ds6",
-   "unit": "V/V",
-   "spice": ".meas tran ds6 find v(out_s) at=204n"
+   "spice": ".meas tran d7 find v(out) at=234n"
   }
  ],
  "options": {
@@ -352,6 +169,9 @@
    "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/r3_cmc.osdi",
    "$PDK_ROOT/ihp-sg13g2/libs.tech/ngspice/osdi/mosvar.osdi"
   ],
+  "ngspice_init": [
+   "set measureprec=15"
+  ],
   "timeout_s": 900,
   "keep_artifacts": false,
   "stage_model_inputs": true
@@ -359,7 +179,7 @@
  "analysis_overrides": [
   {
    "match": {},
-   "args": "100p 210n 0 100p"
+   "args": "100p 240n 0 100p"
   }
  ]
 }

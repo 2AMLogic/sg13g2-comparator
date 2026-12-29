@@ -124,23 +124,36 @@ evidence for Row 1** or any other row, and not a sigma.
 - `make_threshold.py [--check]` generates `dut/tb_threshold.{schematic,devonly,pex}.sp`
   (the three differ in the `.include` line only) and
   `requests/threshold.<leg>.{nominal,pvt,fine,history}.json`.
-- Method: bisection of `vinp - vinn` inside one transient, one reset-and-evaluate
-  clock cycle per decision, final step 0.05 mV. Three `comparator_dut` instances
-  share the clock: direct, +0.5 mV series at `vinp` (positive control), inputs
-  swapped (negative control).
+- Each PVT point uses three independent transients with one `comparator_dut`
+  each. This gives each latch its own extracted `.GLOBAL vsubs` and DC tie.
+  Mode 0 drives the latch directly. Mode 1 adds +0.5 mV in series with
+  `vinp`. Mode 2 swaps the inputs and reverses the search direction.
+  Each transient bisects `vinp - vinn` over eight reset-and-evaluate cycles
+  with a 0.025 mV final step.
+- With `PDK_ROOT` set, run
+  `python3 sim/comparator-pex/run_threshold.py <leg> <kind> <dir>` for each
+  generated request. The collector runs `pvt` on batch (45 PVT points,
+  135 transients, 600 s capacity wait) and the three probes locally at
+  tt / 27 C / 1.20 V. It verifies the generated request and plain
+  `mos_<process>` sections before launching klt. The raw `<leg>.<kind>.json`
+  and companion `<leg>.<kind>.invocation.json` bind the section list and the
+  SHA-256 hashes of the submitted request and returned envelope. Keep both
+  files together. Use a new directory for each campaign.
 - `make_threshold_report.py [--check] <envelope_dir> <out_stem>` reduces the
   envelopes and writes the per-corner record. It requires the expected bench
   and included DUT content hashes in every envelope, for grids and probes,
-  batch closure verification against the staged inputs, and the named
-  envelope hashes in the dated artifact manifest (the report
-  stem ends in the run date and optional rerun suffix). Every returned grid and probe corner must carry
-  klt's `analysis_args` for the transient it ran. The reducer compares each
-  value to the generated request and records the verified arguments for each
-  envelope. The grid, nominal and history runs use a 100 ps maximum step.
-  Fine uses a 20 ps maximum step. Bracket widths and control verdicts use the
-  unrounded measured voltages. A bracket wider than 0.05 mV is unresolved;
-  each control has the measured direct bracket width as its tolerance. The
-  only numerical slack is for floating-point representation error.
+  batch closure verification against the staged inputs, and the hashes of
+  both files in the dated artifact manifest. It verifies the invocation and
+  the executed `analysis_args` for every returned run. Grid, nominal and
+  history use a 100 ps maximum step. Fine uses 20 ps. The reducer verifies
+  `set measureprec=15` in the local or worker ngspice init record and a
+  15-digit `.meas` check in each passing transient. Bracket widths and control
+  verdicts use the measured voltages before rounding. A bracket wider than
+  0.05 mV is unresolved. Each control uses the measured direct bracket width
+  as its tolerance. The only numerical slack is for floating-point error.
+- With klt, ngspice and the pinned SG13G2 models installed, run the
+  standalone full-PEX comparison at −0.478125 mV with
+  `SG13G2_THRESHOLD_INTEGRATION=1 OMP_THREAD_LIMIT=1 python3 -m unittest discover -s sim/comparator-pex/tests -p test_threshold.py -k standalone`.
 - Status: **no 45-corner record yet** (issue #662). On 2026-12-26 the schematic and
   full-PEX grids ran on the Spot batch fleet (`klt-sim-a322a4c119af`, 27 s, and
   `klt-sim-72aea7737575`, 52 s; 45 simulated corners each). Their
@@ -153,13 +166,10 @@ evidence for Row 1** or any other row, and not a sigma.
   bound, and nine fresh probes (same single corner, klt 0.10.15, one ngspice
   thread) replaced the originals. The manifest for these two grids and nine probes is
   `manifests/artifacts/comparator-pex-20261229-issue662-threshold.manifest.json`.
-  The December 26 grid requests predate the explicit transient override.
-  Inspect the stored grids for `corners[].analysis_args`. Rerun any grid
-  lacking those arguments on the Spot fleet, along with the missing
-  device-only grid. Submit the generated `threshold.<leg>.pvt.json` requests
-  with `PDK_ROOT` set and the batch backend. Each has a 600 s capacity wait.
-  Store the three qualifying `<leg>.pvt.json` envelopes and the nine probes
-  under a new dated manifest. Generate the diagnostic with
+  Both manifests describe the earlier shared-substrate bench. Run all three
+  grids and nine probes with the independent transients. Store the twelve
+  envelopes and their invocation files under a new dated manifest. Generate
+  the diagnostic with
   `make_threshold_report.py <dir> sim/comparator-pex/reports/threshold.pvt.<YYYYMMDD>`,
   then repeat with `--check`. For a second run on the same date, for example,
   the stem `threshold.pvt.20261229-b` uses the manifest

@@ -3,11 +3,12 @@
 
     python3 sim/comparator-pex/make_threshold_report.py [--check] <envelope_dir> <out_stem>
 
-<envelope_dir> holds `klt sim` envelopes named `<leg>.pvt.json` (45 corners,
+<envelope_dir> holds `klt sim` envelopes named `<leg>.pvt.json` (45 PVT points,
 required for all three legs) and, optionally, the single-corner numerics checks
 `<leg>.nominal.json`, `<leg>.fine.json`, `<leg>.history.json`. Every envelope
-must match its generated bench, included DUT and entry in the dated artifact
-manifest. Each returned corner must record the expected transient arguments.
+must match its generated bench, included DUT and invocation from run_threshold.py.
+The dated manifest must bind both files. Each returned corner must record
+the expected transient arguments and each passing run must prove precision.
 Writes (or with --check, verifies) `<out_stem>.json` and `<out_stem>.md`,
 where the stem ends in the manifest's date and optional rerun suffix.
 
@@ -46,6 +47,19 @@ def grid_ids() -> list:
             for t in m["temperature_c"] for v in m["params"]["vdd_val"]]
 
 
+def run_ids(kind: str) -> dict:
+    """Map klt's separate mode runs to the PVT point and control they measure."""
+    ids = grid_ids() if kind == "pvt" else [NOMINAL_ID]
+    runs = {}
+    for point in ids:
+        for inst, mode in mt.MODES.items():
+            cid = point.replace("params:", f"params:mode={mode},")
+            if kind == "history":
+                cid += f",vstart_mv={mt.VSTART_HISTORY_MV}"
+            runs[cid] = (point, inst)
+    return runs
+
+
 def finite(value):
     return type(value) in (int, float) and math.isfinite(value)
 
@@ -75,8 +89,8 @@ def bracket(values: dict, inst: str) -> dict:
     """Threshold of one instance from a corner's measurement values."""
     below, above, unresolved = [], [], 0
     for k in range(mt.N_CYCLES):
-        vd = values.get(f"v{inst}{k}")
-        d = decision(values.get(f"c{inst}{k}"), values.get(f"d{inst}{k}"))
+        vd = values.get(f"v{k}")
+        d = decision(values.get(f"c{k}"), values.get(f"d{k}"))
         if not finite(vd) or d is None:
             unresolved += 1
             continue
@@ -139,7 +153,7 @@ def corner_values(corner: dict) -> dict:
 
 
 def reduce_values(values: dict) -> dict:
-    b = {i: bracket(values, i) for i in mt.INSTANCES}
+    b = {i: bracket(values.get(i, {}), i) for i in mt.INSTANCES}
     return {**b, "controls": controls(b)}
 
 
@@ -150,8 +164,34 @@ def stats(values: list) -> dict:
             "mean": round(sum(values) / len(values), 3) + 0.0}
 
 
+def verify_invocation(path: Path, leg: str, kind: str, digest: str) -> dict:
+    """Verify the submitted request, including sections klt omits from corner IDs."""
+    source = path.with_suffix(".invocation.json")
+    record, invocation_digest = load_hashed(source)
+    expected = mt.request(leg, kind)["corners"]["process"]
+    if record.get("process") != expected:
+        raise ValueError(f"{source.name}: expected plain MOS sections {expected}")
+    request_digest = hashlib.sha256(mt.request_text(leg, kind).encode()).hexdigest()
+    if record.get("request_sha256") != request_digest or record.get("envelope_sha256") != digest:
+        raise ValueError(f"{source.name}: request or envelope hash mismatch")
+    return {"invocation": source.name, "invocation_sha256": invocation_digest.removeprefix("sha256:"),
+            "request_sha256": request_digest, "process": expected}
+
+
+def verify_precision(path: Path, environment: dict):
+    """Check the effective init file, including klt's optional thread pin."""
+    init = environment.get("ngspice_init") or {}
+    lines = [f"set measureprec={mt.MEASUREPREC}"]
+    threads = environment.get("threads_per_worker")
+    if threads is not None:
+        lines.insert(0, f"set num_threads={threads}")
+    digest = hashlib.sha256(("\n".join(lines) + "\n").encode()).hexdigest()
+    if init.get("source") != "request" or init.get("lines") != lines or init.get("sha256") != "sha256:" + digest:
+        raise ValueError(f"{path.name}: expected ngspice init with measureprec={mt.MEASUREPREC}")
+
+
 def read_envelope(path: Path, leg: str, kind: str) -> tuple:
-    """Read and hash once, then verify the netlist closure and executed analyses."""
+    """Verify the invocation and group independent runs by PVT point."""
     env, digest = load_hashed(path)
     envir = env.get("environment") or {}
     expected = [hashlib.sha256(mt.bench(leg).encode()).hexdigest(),
@@ -169,6 +209,11 @@ def read_envelope(path: Path, leg: str, kind: str) -> tuple:
     # --attach. The latter can describe a different job's collection request.
     if backend == "batch" and envir.get("netlist_closure_scope") != "staged":
         raise ValueError(f"{path.name}: batch netlist closure is not verified against staged inputs")
+    if backend == "batch":
+        for job in fleet:
+            verify_precision(path, job.get("worker_environment") or {})
+    else:
+        verify_precision(path, envir)
 
     corners = env.get("corners") or []
     if any(c.get("monte_carlo") is not None for c in corners):
@@ -176,28 +221,34 @@ def read_envelope(path: Path, leg: str, kind: str) -> tuple:
     by_id = {c["corner_id"]: c for c in corners}
     if not by_id or len(by_id) != len(corners):
         raise ValueError(f"{path.name}: no corners or duplicate corner IDs")
-    if kind == "pvt":
-        if set(by_id) - set(grid_ids()):
-            raise ValueError(f"{path.name}: corner outside the grid")
-    else:
-        suffix = f",vstart_mv={mt.VSTART_HISTORY_MV}" if kind == "history" else ""
-        if set(by_id) != {NOMINAL_ID + suffix}:
-            raise ValueError(f"{path.name}: expected one {kind} corner")
+    runs = run_ids(kind)
+    if set(by_id) - runs.keys() or (kind != "pvt" and by_id.keys() != runs.keys()):
+        raise ValueError(f"{path.name}: unexpected {kind} corner or missing probe mode")
 
     expected_args = mt.tran_args(kind)
+    grouped = {}
     for cid, corner in by_id.items():
         args = corner.get("analysis_args")
         if args != expected_args:
             raise ValueError(f"{path.name} ({cid}): expected executed transient arguments {expected_args!r}, "
                              f"got {args!r}")
+        point, inst = runs[cid]
+        if corner.get("process") != point.split("/")[0] or (corner.get("params") or {}).get("mode") != mt.MODES[inst]:
+            raise ValueError(f"{path.name} ({cid}): process or mode mismatch")
+        values = corner_values(corner)
+        if corner.get("status") == "pass" and values.get("precision") != mt.PRECISION_CHECK:
+            raise ValueError(f"{path.name} ({cid}): insufficient .meas precision")
+        grouped.setdefault(point, {})[inst] = values
 
-    prov = {"file": path.name, "analysis_args": expected_args, "sha256": digest.removeprefix("sha256:"),
+    digest = digest.removeprefix("sha256:")
+    prov = {"file": path.name, "analysis_args": expected_args, "sha256": digest,
+            **verify_invocation(path, leg, kind, digest),
             "status": env.get("status"), "where": backend,
             "klt_version": (env.get("provenance") or {}).get("klt_version"), "jobs": jobs,
             "netlist_closure_sha256": expected, "netlist_closure_scope": envir.get("netlist_closure_scope"),
             "runner_compatibility": sorted({f["runner_compatibility"] for f in fleet
                                             if f.get("runner_compatibility")})}
-    return by_id, prov
+    return grouped, prov
 
 
 def reduce_dir(envdir: Path) -> dict:
@@ -206,7 +257,7 @@ def reduce_dir(envdir: Path) -> dict:
     for leg in mt.LEGS:
         path = envdir / f"{leg}.pvt.json"
         by_id, source = read_envelope(path, leg, "pvt")
-        grid[leg] = {cid: reduce_values(corner_values(by_id.get(cid, {}))) for cid in ids}
+        grid[leg] = {cid: reduce_values(by_id.get(cid, {})) for cid in ids}
         prov.append(source)
 
     rows, unresolved = [], []
@@ -247,7 +298,7 @@ def reduce_dir(envdir: Path) -> dict:
             if not path.is_file():
                 continue
             by_id, source = read_envelope(path, leg, kind)
-            res = reduce_values(corner_values(next(iter(by_id.values()))))
+            res = reduce_values(by_id[NOMINAL_ID])
             prov.append(source)
             ref = grid[leg][NOMINAL_ID]
             checks.append({"leg": leg, "kind": kind,
@@ -256,7 +307,7 @@ def reduce_dir(envdir: Path) -> dict:
 
     return {"issue": 662, "diagnostic_only": True,
             "settings": {"tmax_ps": mt.TSTEP_PS, "fine_tmax_ps": mt.TSTEP_FINE_PS, "options": mt.OPTIONS,
-                         "bracket_mv": BRACKET_MV, "steps_mv": list(mt.STEPS_MV),
+                         "measureprec": mt.MEASUREPREC, "bracket_mv": BRACKET_MV, "steps_mv": list(mt.STEPS_MV),
                          "inject_mv": mt.INJECT_MV, "corner_count": len(ids)},
             "inputs": prov, "summary": summary, "checks": checks, "rows": rows,
             "unresolved": unresolved}
@@ -274,7 +325,10 @@ def bind_manifest(result: dict, stem: Path):
     entries = doc["entries"]
     recorded = {e["name"]: e["sha256"] for e in entries}
     prefix = f"sim/comparator-pex/reports/{run}"
-    expected = {f"{prefix}/{p['file']}": p["sha256"] for p in result["inputs"]}
+    expected = {}
+    for p in result["inputs"]:
+        expected[f"{prefix}/{p['file']}"] = p["sha256"]
+        expected[f"{prefix}/{p['invocation']}"] = p["invocation_sha256"]
     if len(recorded) != len(entries) or recorded != expected:
         raise ValueError(f"envelopes do not match {manifest}")
     result["manifest"] = manifest
@@ -308,12 +362,14 @@ def render(r: dict, name: str) -> str:
         "## Method",
         "",
         "Bench `dut/tb_threshold.<leg>.sp` (`make_threshold.py`); the three legs differ in the `.include` line only. "
-        f"Bisection of `vd = vinp - vinn` inside one transient, one reset-and-evaluate clock cycle per decision, "
+        "At each PVT point, a (direct), p (injected) and s (swapped) run in separate transients, each with one "
+        "latch and its own substrate. Bisection of `vd = vinp - vinn` uses one reset-and-evaluate clock cycle per decision, "
         f"final step {st['steps_mv'][-1]} mV. Each threshold is the midpoint of the bracket between the highest tested "
         "`vd` that read low and the lowest that read high (latch core and `dout` must agree). Same sign as `vos_mv` "
         f"of the Monte-Carlo offset bench. Measured endpoints must enclose a positive interval no wider than "
         f"{st['bracket_mv']} mV before rounding. Quantisation: each threshold is at most +-0.025 mV, each difference of two "
-        f"thresholds +-0.05 mV. Solver: maximum time step {st['tmax_ps']} ps, `{st['options']}`.",
+        f"thresholds +-0.05 mV. Solver: maximum time step {st['tmax_ps']} ps, `{st['options']}`. "
+        f"Each passing transient returned the full precision check with `set measureprec={st['measureprec']}`.",
         "",
         "## Result",
         "",
@@ -385,13 +441,15 @@ def render(r: dict, name: str) -> str:
         out.append(f"| `{row['corner_id']}` | " + " | ".join(cells) + " | "
                    + " | ".join(num(row["split_mv"][k]) for k, _, _ in SPLITS) + " |")
     out += ["", "## Inputs", "",
-            f"Raw envelopes are in the artifact store (`{r['manifest']}`).", "",
-            "| envelope | sha256 | where | jobs | klt | status |", "|---|---|---|---|---|---|"]
+            f"Raw envelopes and invocation records are in the artifact store (`{r['manifest']}`). "
+            "Each invocation binds the submitted request and envelope by SHA-256. The reducer verified the "
+            "plain `mos_<process>` section for each process.", "",
+            "| envelope | SHA-256 | request SHA-256 | where | jobs | klt | status |", "|---|---|---|---|---|---|---|"]
     for p in r["inputs"]:
-        out.append(f"| `{p['file']}` | `{p['sha256'][:16]}...` | {p['where']} | "
+        out.append(f"| `{p['file']}` | `{p['sha256'][:16]}...` | `{p['request_sha256'][:16]}...` | {p['where']} | "
                    f"{', '.join(f'`{j}`' for j in p['jobs']) or '-'} | {p['klt_version']} | {p['status']} |")
-    gets = " && ".join(f'klt artifact get "{r["manifest"]}#{r["store_prefix"]}/{p["file"]}" -o "sim/.work/t662/{p["file"]}"'
-                       for p in r["inputs"])
+    gets = " && ".join(f'klt artifact get "{r["manifest"]}#{r["store_prefix"]}/{file}" -o "sim/.work/t662/{file}"'
+                       for p in r["inputs"] for file in (p["file"], p["invocation"]))
     out += ["", "Verify freshness (read-only):", "", "```sh",
             f"mkdir -p sim/.work/t662 && {gets} && \\",
             f"python3 sim/comparator-pex/make_threshold_report.py --check sim/.work/t662 sim/comparator-pex/reports/{name}",

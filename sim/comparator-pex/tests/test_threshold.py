@@ -2,6 +2,8 @@
 import hashlib
 import io
 import json
+import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -15,29 +17,31 @@ sys.path.insert(0, str(PEX))
 
 import make_threshold as mt  # noqa: E402
 import make_threshold_report as mtr  # noqa: E402
+import run_threshold  # noqa: E402
 
 
 def simulate(thresholds: dict) -> dict:
     """Ideal bisecting latch: measurement values for the given per-instance vd thresholds (mV)."""
-    values = {}
+    runs = {}
     for i, th in thresholds.items():
+        values = runs[i] = {"precision": mt.PRECISION_CHECK}
         # Ideal stimulus, without cumulative floating-point integration error.
         vd = Decimal(str(mt.VSTART_MV))
         th = Decimal(str(th))
         for k in range(mt.N_CYCLES):
             high = (vd > th) == (mt.POLARITY[i] > 0)
-            values.update({f"v{i}{k}": float(vd / 1000), f"c{i}{k}": 1.0 if high else -1.0,
-                           f"d{i}{k}": 1.0 if high else 0.0})
+            values.update({f"v{k}": float(vd / 1000), f"c{k}": 1.0 if high else -1.0,
+                           f"d{k}": 1.0 if high else 0.0})
             if k < len(mt.STEPS_MV):
                 step = Decimal(str(mt.STEPS_MV[k]))
                 vd += -step if vd > th else step
-    return values
+    return runs
 
 
 def measured_bracket(lo_mv, hi_mv, inst="a"):
     low, high = mt.POLARITY[inst] < 0, mt.POLARITY[inst] > 0
-    return mtr.bracket({f"v{inst}0": lo_mv / 1e3, f"c{inst}0": 1 if low else -1, f"d{inst}0": int(low),
-                        f"v{inst}1": hi_mv / 1e3, f"c{inst}1": 1 if high else -1, f"d{inst}1": int(high)}, inst)
+    return mtr.bracket({"v0": lo_mv / 1e3, "c0": 1 if low else -1, "d0": int(low),
+                        "v1": hi_mv / 1e3, "c1": 1 if high else -1, "d1": int(high)}, inst)
 
 
 def control_brackets(a, p, s, width=0.05):
@@ -69,11 +73,79 @@ class Bench(unittest.TestCase):
                 with self.subTest(leg=leg, kind=kind):
                     request = mt.request(leg, kind)
                     self.assertEqual(request["analysis_overrides"], [{"match": {}, "args": mt.tran_args(kind)}])
+                    self.assertEqual(request["options"]["ngspice_init"], ["set measureprec=15"])
+                    self.assertEqual(request["measurements"][0]["name"], "precision")
+
+    def test_one_dut_per_transient_and_all_modes_per_supply(self):
+        for leg in mt.LEGS:
+            body = mt.bench(leg)
+            self.assertEqual(body.count(".if (mode==1)"), 1)
+            self.assertEqual(body.count(".else"), 1)
+            self.assertEqual(body.count(".endif"), 1)
+            for branch in (body.split(".else")[0], body.split(".else")[1]):
+                self.assertEqual(branch.count(" 0 comparator_dut\n"), 1)
+            self.assertNotIn("vinj", body.split(".else")[1])
+            for kind in mt.KINDS:
+                params = mt.request(leg, kind)["corners"]["params"]
+                self.assertEqual(len({len(col) for col in params.values()}), 1)
+                supplies = mt.corners(kind == "pvt")["params"]["vdd_val"]
+                self.assertEqual(list(zip(params["vdd_val"], params["mode"])),
+                                 [(v, mode) for v in supplies for mode in (0, 1, 2)])
+                self.assertEqual(len(mtr.run_ids(kind)), 135 if kind == "pvt" else 3)
+
+    @unittest.skipUnless(os.environ.get("SG13G2_THRESHOLD_INTEGRATION") == "1", "requires klt and SG13G2")
+    def test_pex_direct_matches_standalone_at_review_input(self):
+        """Run the reviewer’s sensitive input through the mode sweep and a standalone latch."""
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            req = mt.request("pex", "nominal")
+            params = req["corners"]["params"]
+            params["vstart_mv"] = [-0.478125] * len(mt.MODES)
+
+            def run(name):
+                path = tmp / f"{name}.json"
+                path.write_text(json.dumps(req))
+                result = subprocess.run(["klt", "sim", str(path), "--backend", "local", "--format", "json"],
+                                        check=True, stdout=subprocess.PIPE)
+                corners = json.loads(result.stdout)["corners"]
+                return [mtr.corner_values(c) for c in corners]
+
+            req["netlist"] = str(PEX / "dut" / "tb_threshold.pex.sp")
+            direct, injected, swapped = run("modes")
+            # Standalone direct wiring with neither the series source nor the mode selector.
+            body = mt.bench("pex").replace(mt.LEGS["pex"], str((PEX / "dut" / mt.LEGS["pex"]).resolve()))
+            body = body.replace(".param mode=0\n.param polarity={1-2*(mode==2)}", ".param polarity=1")
+            (tmp / "standalone.sp").write_text(body.split(".if")[0] + body.split(".else")[1].replace(".endif\n", ""))
+            req["netlist"] = "standalone.sp"
+            del params["mode"]
+            params["vstart_mv"] = [-0.478125]
+            params["vdd_val"] = [1.2]
+            standalone, = run("standalone")
+            for values in (direct, standalone):
+                self.assertEqual(values["precision"], mt.PRECISION_CHECK)
+                self.assertAlmostEqual(values["v0"] * 1e3, -0.478125)
+                self.assertIs(mtr.decision(values["c0"], values["d0"]), False,
+                              [(v["c0"], v["d0"]) for v in (direct, standalone, injected, swapped)])
+            self.assertEqual(mtr.decision(direct["c0"], direct["d0"]), mtr.decision(standalone["c0"], standalone["d0"]))
+            self.assertIs(mtr.decision(injected["c0"], injected["d0"]), True)
+            self.assertIs(mtr.decision(swapped["c0"], swapped["d0"]), True)
 
     def test_pvt_requests_wait_for_fleet_capacity(self):
         for leg in mt.LEGS:
             with self.subTest(leg=leg):
                 self.assertEqual(mt.request(leg, "pvt")["batch"]["capacity_wait_s"], 600)
+
+    def test_collection_refuses_same_name_section_substitution_before_simulation(self):
+        with tempfile.TemporaryDirectory() as tmp, patch.object(mt, "HERE", Path(tmp)):
+            requests = Path(tmp) / "requests"
+            requests.mkdir()
+            path = requests / "threshold.pex.nominal.json"
+            for section in ("mos_ss", "mos_tt_mismatch"):
+                with self.subTest(section=section), patch.object(subprocess, "run") as run:
+                    path.write_text(mt.request_text("pex", "nominal").replace("mos_tt", section))
+                    with self.assertRaisesRegex(ValueError, "expected plain MOS sections"):
+                        run_threshold.collect("pex", "nominal", Path(tmp))
+                    run.assert_not_called()
 
 
 class Reduce(unittest.TestCase):
@@ -87,6 +159,9 @@ class Reduce(unittest.TestCase):
                     self.assertEqual(b["threshold_mv"] is not None, expected)
         # A nominal PEX probe measured these injected endpoints, in mV.
         self.assertFalse(measured_bracket(-1.02499, -0.974986, "p")["valid"])
+        # Reviewer measured the same vectors at default and increased precision.
+        self.assertTrue(measured_bracket(0.475, 0.525, "s")["valid"])
+        self.assertFalse(measured_bracket(0.4749999998710098, 0.5249999998845842, "s")["valid"])
 
     def test_control_bound_on_unrounded_midpoints(self):
         for p, expected in ((-0.4500001, True), (-0.45, True), (-0.4499999, False)):
@@ -114,13 +189,13 @@ class Reduce(unittest.TestCase):
 
     def test_bracket_is_one_step_and_holds_the_threshold(self):
         for th in (-1.234, -0.51, 0.0, 0.73, 2.9):
-            b = mtr.bracket(simulate({"a": th}), "a")
+            b = mtr.bracket(simulate({"a": th})["a"], "a")
             self.assertTrue(b["valid"], th)
             self.assertAlmostEqual(b["hi_mv"] - b["lo_mv"], mt.STEPS_MV[-1])
             self.assertTrue(b["lo_mv"] < th + 1e-9 and th < b["hi_mv"] + 1e-9, (th, b))
 
     def test_out_of_range_is_unresolved(self):
-        b = mtr.bracket(simulate({"a": 9.0}), "a")
+        b = mtr.bracket(simulate({"a": 9.0})["a"], "a")
         self.assertFalse(b["valid"])
         self.assertIsNone(b["threshold_mv"])
 
@@ -131,15 +206,15 @@ class Reduce(unittest.TestCase):
         self.assertFalse(mtr.bracket({}, "a")["valid"])
 
     def test_failed_or_nonfinite_measurements_cannot_certify_a_bracket(self):
-        values = {"va0": 0, "ca0": -1, "da0": 0, "va1": 0.000025, "ca1": 1, "da1": 1}
+        values = {"v0": 0, "c0": -1, "d0": 0, "v1": 0.000025, "c1": 1, "d1": 1}
         corner = {"status": "pass", "measurements": [
-            {"name": k, "value": v, "status": "error" if k == "da0" else "pass"} for k, v in values.items()]}
+            {"name": k, "value": v, "status": "error" if k == "d0" else "pass"} for k, v in values.items()]}
         self.assertFalse(mtr.bracket(mtr.corner_values(corner), "a")["valid"])
         corner["measurements"][2]["status"] = "pass"
         corner["status"] = "error"
         self.assertFalse(mtr.bracket(mtr.corner_values(corner), "a")["valid"])
         for bad in (float("inf"), float("nan"), True, "1"):
-            self.assertFalse(mtr.bracket({**values, "ca1": bad}, "a")["valid"])
+            self.assertFalse(mtr.bracket({**values, "c1": bad}, "a")["valid"])
         corner["status"] = "pass"
         corner["measurements"].append(corner["measurements"][0])
         with self.assertRaisesRegex(ValueError, "duplicate measurement"):
@@ -164,26 +239,100 @@ class Reduce(unittest.TestCase):
 
 class Report(unittest.TestCase):
     def envelope(self, leg, th, kind="pvt"):
-        meas = [{"name": k, "value": v, "status": "pass"}
-                for k, v in simulate({"a": th, "p": th - 0.5, "s": -th}).items()]
+        values = simulate({"a": th, "p": th - 0.5, "s": -th})
         files = (PEX / "dut" / f"tb_threshold.{leg}.sp", PEX / "dut" / mt.LEGS[leg])
         environment = {"backend": {"resolved": "batch" if kind == "pvt" else "local"},
                        "netlist_closure": [{"sha256": hashlib.sha256(p.read_bytes()).hexdigest()} for p in files]}
+        lines = ["set measureprec=15"]
+        worker = environment
         if kind == "pvt":
-            ids = mtr.grid_ids()[1:]
-            environment["remote"] = {"job_id": f"test-{leg}"}
+            lines.insert(0, "set num_threads=1")
+            worker = {"threads_per_worker": 1}
+            environment["remote"] = {"job_id": f"test-{leg}", "worker_environment": worker}
             environment["netlist_closure_scope"] = "staged"
-        else:
-            suffix = f",vstart_mv={mt.VSTART_HISTORY_MV}" if kind == "history" else ""
-            ids = [mtr.NOMINAL_ID + suffix]
-        corners = [{"corner_id": c, "status": "pass", "measurements": meas,
-                    "analysis_args": mt.tran_args(kind)} for c in ids]
+        worker["ngspice_init"] = {"source": "request", "lines": lines,
+                                 "sha256": "sha256:" + hashlib.sha256(("\n".join(lines) + "\n").encode()).hexdigest()}
+        corners = []
+        for cid, (point, inst) in mtr.run_ids(kind).items():
+            if point == mtr.grid_ids()[0]:
+                continue
+            meas = [{"name": k, "value": v, "status": "pass"} for k, v in values[inst].items()]
+            corners.append({"corner_id": cid, "process": point.split("/")[0], "params": {"mode": mt.MODES[inst]},
+                            "status": "pass", "measurements": meas, "analysis_args": mt.tran_args(kind)})
         return {"status": "pass", "environment": environment, "corners": corners}
 
-    def write_envelope(self, directory, leg, th, kind="pvt"):
+    def write_envelope(self, directory, leg, th, kind="pvt", env=None, request=None):
         path = directory / f"{leg}.{kind}.json"
-        path.write_text(json.dumps(self.envelope(leg, th, kind)))
+        path.write_text(json.dumps(env or self.envelope(leg, th, kind)))
+        raw = request or mt.request_text(leg, kind)
+        record = {"request_sha256": hashlib.sha256(raw.encode()).hexdigest(),
+                  "envelope_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+                  "process": json.loads(raw)["corners"]["process"]}
+        path.with_suffix(".invocation.json").write_text(json.dumps(record))
         return path
+
+    def manifest_entries(self, paths, run="20260101-issue662-threshold"):
+        return [{"name": f"sim/comparator-pex/reports/{run}/{p.name}",
+                 "sha256": hashlib.sha256(p.read_bytes()).hexdigest()}
+                for path in paths for p in (path, path.with_suffix(".invocation.json"))]
+
+    def test_invocation_binds_request_and_raw_envelope(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            raw = mt.request_text("pex", "nominal")
+            for section in ("mos_ss", "mos_tt_mismatch"):
+                with self.subTest(section=section):
+                    path = self.write_envelope(tmp, "pex", -0.45, "nominal", request=raw.replace("mos_tt", section))
+                    with self.assertRaisesRegex(ValueError, "expected plain MOS sections"):
+                        mtr.read_envelope(path, "pex", "nominal")
+            path = self.write_envelope(tmp, "pex", -0.45, "nominal", request=raw.replace("mos_tt", "mos_ss"))
+            invocation = path.with_suffix(".invocation.json")
+            record = json.loads(invocation.read_text())
+            record["process"] = mt.corners(False)["process"]
+            invocation.write_text(json.dumps(record))
+            with self.assertRaisesRegex(ValueError, "request or envelope hash mismatch"):
+                mtr.read_envelope(path, "pex", "nominal")
+            path = self.write_envelope(tmp, "pex", -0.45, "nominal")
+            path.write_text(path.read_text() + "\n")
+            with self.assertRaisesRegex(ValueError, "request or envelope hash mismatch"):
+                mtr.read_envelope(path, "pex", "nominal")
+            invocation.unlink()
+            with self.assertRaises(FileNotFoundError):
+                mtr.read_envelope(path, "pex", "nominal")
+
+    def test_precision_must_be_applied_in_each_transient_and_recorded_by_each_worker(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            env = self.envelope("pex", -0.5, "nominal")
+            env["corners"][-1]["measurements"][0]["value"] = 1.23457
+            path = self.write_envelope(tmp, "pex", -0.5, "nominal", env=env)
+            with self.assertRaisesRegex(ValueError, "insufficient .meas precision"):
+                mtr.read_envelope(path, "pex", "nominal")
+            env = self.envelope("pex", -0.5, "nominal")
+            del env["environment"]["ngspice_init"]
+            path = self.write_envelope(tmp, "pex", -0.5, "nominal", env=env)
+            with self.assertRaisesRegex(ValueError, "measureprec=15"):
+                mtr.read_envelope(path, "pex", "nominal")
+            env = self.envelope("pex", -0.5)
+            member = env["environment"]["remote"]
+            env["environment"]["remote"] = {"fleet": [member, {"job_id": "missing-init"}]}
+            path = self.write_envelope(tmp, "pex", -0.5, env=env)
+            with self.assertRaisesRegex(ValueError, "measureprec=15"):
+                mtr.read_envelope(path, "pex", "pvt")
+
+    def test_missing_control_leaves_only_that_mode_unresolved(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            for leg in mt.LEGS:
+                self.write_envelope(tmp, leg, 0.)
+            env = self.envelope("pex", -0.5)
+            missing = env["corners"].pop(1)
+            self.write_envelope(tmp, "pex", -0.5, env=env)
+            row = mtr.reduce_dir(tmp)["rows"][1]
+            self.assertEqual(mtr.run_ids("pvt")[missing["corner_id"]], (row["corner_id"], "p"))
+            self.assertIsNotNone(row["split_mv"]["sch_to_pex"])
+            self.assertIsNone(row["legs"]["pex"]["controls"]["positive"]["pass"])
+            self.assertTrue(row["legs"]["pex"]["controls"]["negative"]["pass"])
 
     def test_swapped_grid_and_probes_rejected(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -261,14 +410,14 @@ class Report(unittest.TestCase):
                 self.write_envelope(tmp, leg, 0.)
             env = self.envelope("devonly", -0.1)
             corner = env["corners"][0]
-            corner["measurements"] = [m for m in corner["measurements"] if m["name"][1] != "a"]
+            corner["measurements"] = [m for m in corner["measurements"] if m["name"] == "precision"]
             corner["measurements"].extend({"name": k, "value": v, "status": "pass"}
-                                          for k, v in {"va0": -0.000125, "ca0": -1, "da0": 0,
-                                                       "va1": -0.0000749, "ca1": 1, "da1": 1}.items())
-            (tmp / "devonly.pvt.json").write_text(json.dumps(env))
+                                          for k, v in {"v0": -0.000125, "c0": -1, "d0": 0,
+                                                       "v1": -0.0000749, "c1": 1, "d1": 1}.items())
+            self.write_envelope(tmp, "devonly", -0.1, env=env)
             report = mtr.reduce_dir(tmp)
             row = report["rows"][1]
-            self.assertEqual(row["corner_id"], corner["corner_id"])
+            self.assertEqual(row["corner_id"], mtr.run_ids("pvt")[corner["corner_id"]][0])
             self.assertFalse(row["legs"]["devonly"]["a"]["valid"])
             self.assertIsNone(row["split_mv"]["sch_to_dev"])
             self.assertIsNone(row["split_mv"]["dev_to_pex"])
@@ -292,8 +441,7 @@ class Report(unittest.TestCase):
             self.assertEqual(len(r["unresolved"]), 9)
             self.assertAlmostEqual(r["summary"]["split_mv"]["sch_to_pex"]["mean"], -0.5, delta=0.05)
             self.assertEqual(r["rows"][0]["split_mv"], dict.fromkeys(k for k, _, _ in mtr.SPLITS))
-            entries = [{"name": f"sim/comparator-pex/reports/20260101-issue662-threshold/{p.name}",
-                        "sha256": hashlib.sha256(p.read_bytes()).hexdigest()} for p in paths]
+            entries = self.manifest_entries(paths)
             stem = tmp / "threshold.pvt.20260101"
             args = [str(tmp), str(stem)]
             manifest = tmp / "manifests/artifacts/comparator-pex-20260101-issue662-threshold.manifest.json"
@@ -309,9 +457,9 @@ class Report(unittest.TestCase):
                 self.assertIn(manifest.name, report)
                 inputs = json.loads(stem.with_name(stem.name + ".json").read_text())["inputs"]
                 analysis_args = {p["file"]: p["analysis_args"] for p in inputs}
-                self.assertEqual(analysis_args["devonly.pvt.json"], "100p 210n 0 100p")
-                self.assertEqual(analysis_args["schematic.nominal.json"], "100p 210n 0 100p")
-                self.assertEqual(analysis_args["schematic.fine.json"], "20p 210n 0 20p")
+                self.assertEqual(analysis_args["devonly.pvt.json"], "100p 240n 0 100p")
+                self.assertEqual(analysis_args["schematic.nominal.json"], "100p 240n 0 100p")
+                self.assertEqual(analysis_args["schematic.fine.json"], "20p 240n 0 20p")
                 # A modified same-leg probe still has the right netlist, but
                 # its envelope bytes no longer match the named manifest entry.
                 self.write_envelope(tmp, "pex", -0.4, "fine")
@@ -324,9 +472,9 @@ class Report(unittest.TestCase):
             run = "20261229-issue662-threshold-b"
             manifest = root / f"manifests/artifacts/comparator-pex-{run}.manifest.json"
             manifest.parent.mkdir(parents=True)
-            manifest.write_text(json.dumps({"entries": [{
-                "name": f"sim/comparator-pex/reports/{run}/devonly.pvt.json", "sha256": "a" * 64}]}))
-            result = {"inputs": [{"file": "devonly.pvt.json", "sha256": "a" * 64}]}
+            path = self.write_envelope(root, "devonly", 0.)
+            manifest.write_text(json.dumps({"entries": self.manifest_entries([path], run)}))
+            result = {"inputs": [mtr.read_envelope(path, "devonly", "pvt")[1]]}
             with patch.object(mtr, "ROOT", root):
                 mtr.bind_manifest(result, stem)
             self.assertEqual(result["manifest"], manifest.relative_to(root).as_posix())
@@ -342,18 +490,14 @@ class Report(unittest.TestCase):
             fine.write_bytes(nominal_bytes)
             manifest = tmp / "manifests/artifacts/comparator-pex-20260101-issue662-threshold.manifest.json"
             manifest.parent.mkdir(parents=True)
-            manifest.write_text(json.dumps({"entries": [
-                {"name": f"sim/comparator-pex/reports/20260101-issue662-threshold/{p.name}",
-                 "sha256": hashlib.sha256(p.read_bytes()).hexdigest()}
-                for p in [*paths, nominal, fine]
-            ]}))
+            manifest.write_text(json.dumps({"entries": self.manifest_entries([*paths, nominal, fine])}))
             stem = tmp / "threshold.pvt.20260101"
             with patch.object(mtr, "ROOT", tmp):
                 for options in ([], ["--check"]):
                     with self.subTest(options=options), redirect_stderr(io.StringIO()) as err:
                         self.assertEqual(mtr.main([*options, str(tmp), str(stem)]), 2)
-                    self.assertIn("expected executed transient arguments '100p 210n 0 100p', "
-                                  "got '20p 210n 0 20p'", err.getvalue())
+                    self.assertIn("expected executed transient arguments '100p 240n 0 100p', "
+                                  "got '20p 240n 0 20p'", err.getvalue())
 
 
 if __name__ == "__main__":

@@ -11,17 +11,18 @@ phase (clk low), so every decision is taken from a reset latch core. At the
 sample instant the bench reads the applied difference vd = vinp - vinn, the
 core polarity (v(lp) - v(ln)) / vdd (positive for vd above the threshold) and
 dout. After the sample, a charge pulse on an ideal accumulator moves vd by
-1.6, 0.8, ... 0.05 mV against the decision. The bench records every tested
+1.6, 0.8, ... 0.025 mV against the decision. The bench records every tested
 (vd, decision) pair; the report takes the bracket from those pairs alone
 (highest vd that read low, lowest that read high), so the threshold rests on
 measured decisions, not on the accumulator's arithmetic. vd has the same
 `vinp - vinn` sign as `vos_mv` of the Monte-Carlo offset bench. Mismatch is
 off (plain `mos_<corner>` model sections).
 
-Three instances of `comparator_dut`, each with its own accumulator:
-  a  direct;
-  p  a known +0.5 mV source in series with vinp (positive control);
-  s  inputs swapped (negative control; high means vd is BELOW its threshold).
+One `comparator_dut` per transient. The mode axis runs three independent
+transients at each PVT point so the extracted global substrate is private:
+  a  mode 0, direct;
+  p  mode 1, a known +0.5 mV source in series with vinp (positive control);
+  s  mode 2, inputs swapped (negative control; high means vd is BELOW its threshold).
 `.param vstart_mv` moves the first tested point, giving a different decision
 history (single-corner request only).
 
@@ -49,14 +50,17 @@ LEGS = {
     "devonly": "comparator.devonly.sp",
     "pex": "../../../layout/comparator/comparator.pex.spice",
 }
-INSTANCES = ("a", "p", "s")
+MODES = {"a": 0, "p": 1, "s": 2}
+INSTANCES = tuple(MODES)
 # +1: a high decision means vd is above the threshold (bisection steps down)
 POLARITY = {"a": 1, "p": 1, "s": -1}
-VSTART_MV = 0.025  # half a final step off 0, so a symmetric latch brackets 0
-VSTART_HISTORY_MV = -0.775  # same 0.05 mV lattice, different path
-STEPS_MV = (1.6, 0.8, 0.4, 0.2, 0.1, 0.05)
+STEPS_MV = (1.6, 0.8, 0.4, 0.2, 0.1, 0.05, 0.025)
+VSTART_MV = STEPS_MV[-1] / 2  # a symmetric latch brackets 0
+VSTART_HISTORY_MV = -0.7875  # same lattice, different path
 N_CYCLES = len(STEPS_MV) + 1
-INJECT_MV = 0.5  # positive control series offset at vinp of instance p
+INJECT_MV = 0.5  # positive control series offset at vinp
+MEASUREPREC = 15
+PRECISION_CHECK = 1.23456789012345  # .meas must preserve all 15 significant digits
 PERIOD_NS = 30  # clk: low 10 ns (reset), high 20 ns (evaluate)
 SAMPLE_NS = 24  # in the first cycle: 14 ns after the clock rises
 UPDATE_NS = 25  # accumulator pulse start in the first cycle
@@ -100,6 +104,8 @@ def bench(leg: str) -> str:
         f".param dut_ib={dut['dut_ib']}",
         f".param dut_vcm={dut['dut_vcm']}",
         f".param vstart_mv={VSTART_MV}",
+        ".param mode=0",
+        f".param polarity={{1-2*(mode=={MODES['s']})}}",
         OPTIONS,
         "* comparator_dut wrapper (design/comparator.spice): bias mirror + the core cell.",
         wrapper().rstrip("\n"),
@@ -107,48 +113,48 @@ def bench(leg: str) -> str:
         "vcm cm 0 dc {dut_vcm}",
         f"vclk clk 0 pulse(0 {{vdd_val}} 10n 100p 100p {PERIOD_NS - 10.1:g}n {PERIOD_NS}n)",
         f"vstep step 0 pwl(\n{step_current()}\n+ )",
+        "* One latch per transient. Swapping inputs reverses both the drive and the search.",
+        f"Cacc acc 0 {C_ACC:g}",
+        "Racc acc 0 1e12",
+        "Bacc 0 acc i=-{polarity}*sgn(v(core))*v(step)",
+        "Bvd vd 0 v={vstart_mv*1e-3}+v(acc)",
+        "Eap ap cm vd 0 {0.5*polarity}",
+        "Ean an cm vd 0 {-0.5*polarity}",
+        "ib vdd ibn dc {dut_ib}",
+        f".if (mode=={MODES['p']})",
+        f"vinj app ap dc {INJECT_MV * 1e-3:g}",
+        "Xa app an clk ibn dout doutb vdd 0 comparator_dut",
+        ".else",
+        "Xa ap an clk ibn dout doutb vdd 0 comparator_dut",
+        ".endif",
+        "Cd dout 0 10f",
+        "Cb doutb 0 10f",
+        "Bc core 0 v=(v(xa.x1.lp)-v(xa.x1.ln))/v(vdd)",
+        "Bd out 0 v=v(dout)/v(vdd)",
     ]
-    for i in INSTANCES:
-        vinp, vinn = (f"an_{i}", f"ap_{i}") if i == "s" else (f"ap_{i}", f"an_{i}")
-        if i == "p":
-            vinp = "app_p"
-            lines.append(f"vinj app_p ap_p dc {INJECT_MV * 1e-3:g}")
-        lines += [
-            f"* instance {i}",
-            f"Cacc_{i} acc_{i} 0 {C_ACC:g}",
-            f"Racc_{i} acc_{i} 0 1e12",
-            f"Bacc_{i} 0 acc_{i} i={-POLARITY[i]}*sgn(v(core_{i}))*v(step)",
-            f"Bvd_{i} vd_{i} 0 v={{vstart_mv*1e-3}}+v(acc_{i})",
-            f"Eap_{i} ap_{i} cm vd_{i} 0 0.5",
-            f"Ean_{i} an_{i} cm vd_{i} 0 -0.5",
-            f"ib_{i} vdd ibn_{i} dc {{dut_ib}}",
-            f"X{i} {vinp} {vinn} clk ibn_{i} dout_{i} doutb_{i} vdd 0 comparator_dut",
-            f"Cd_{i} dout_{i} 0 10f",
-            f"Cb_{i} doutb_{i} 0 10f",
-            # decision reads as nodes: ngspice caps a deck at 99 par() calls
-            f"Bc_{i} core_{i} 0 v=(v(x{i}.x1.lp)-v(x{i}.x1.ln))/v(vdd)",
-            f"Bd_{i} out_{i} 0 v=v(dout_{i})/v(vdd)",
-        ]
     return "\n".join(lines) + "\n"
 
 
 def measurements() -> list:
-    out = []
-    for i in INSTANCES:
-        for k in range(N_CYCLES):
-            at = SAMPLE_NS + k * PERIOD_NS
-            for name, node, unit in ((f"v{i}{k}", f"vd_{i}", "V"), (f"c{i}{k}", f"core_{i}", "V/V"),
-                                     (f"d{i}{k}", f"out_{i}", "V/V")):
-                out.append({"name": name, "unit": unit,
-                            "spice": f".meas tran {name} find v({node}) at={at}n"})
+    out = [{"name": "precision", "unit": "1", "spice": f".meas tran precision param='{PRECISION_CHECK}'"}]
+    for k in range(N_CYCLES):
+        at = SAMPLE_NS + k * PERIOD_NS
+        for prefix, node, unit in (("v", "vd", "V"), ("c", "core", "V/V"), ("d", "out", "V/V")):
+            name = f"{prefix}{k}"
+            out.append({"name": name, "unit": unit,
+                        "spice": f".meas tran {name} find v({node}) at={at}n"})
     return out
 
 
 def request(leg: str, kind: str) -> dict:
     """kind: nominal | pvt | fine (tighter time step) | history (other first point)."""
     matrix = corners(kind == "pvt")
+    # klt zips parameter columns. Repeat each supply for the three separate runs.
+    supplies = matrix["params"]["vdd_val"]
+    matrix["params"] = {"vdd_val": [v for v in supplies for _ in MODES],
+                        "mode": list(MODES.values()) * len(supplies)}
     if kind == "history":
-        matrix["params"]["vstart_mv"] = [VSTART_HISTORY_MV]
+        matrix["params"]["vstart_mv"] = [VSTART_HISTORY_MV] * len(MODES)
     args = tran_args(kind)
     req = {
         "engine": "ngspice",
@@ -158,7 +164,8 @@ def request(leg: str, kind: str) -> dict:
         "corners": matrix,
         "analysis": {"kind": "tran", "args": args},
         "measurements": measurements(),
-        "options": {"osdi_preload": OSDI, "timeout_s": 1800 if kind == "fine" else 900,
+        "options": {"osdi_preload": OSDI, "ngspice_init": [f"set measureprec={MEASUREPREC}"],
+                    "timeout_s": 1800 if kind == "fine" else 900,
                     "keep_artifacts": False, "stage_model_inputs": True},
     }
     if kind == "pvt":
@@ -172,12 +179,15 @@ def request(leg: str, kind: str) -> dict:
 KINDS = ("nominal", "pvt", "fine", "history")
 
 
+def request_text(leg: str, kind: str) -> str:
+    return json.dumps(request(leg, kind), indent=1) + "\n"
+
+
 def build() -> dict:
     outs = {HERE / "dut" / f"tb_threshold.{leg}.sp": bench(leg) for leg in LEGS}
     for leg in LEGS:
         for kind in KINDS:
-            outs[HERE / "requests" / f"threshold.{leg}.{kind}.json"] = (
-                json.dumps(request(leg, kind), indent=1) + "\n")
+            outs[HERE / "requests" / f"threshold.{leg}.{kind}.json"] = request_text(leg, kind)
     return outs
 
 
