@@ -65,6 +65,7 @@ FLAT_NS = 2.0
 C_ACC = 1e-9
 TSTEP_PS = 100
 TSTEP_FINE_PS = 20
+CAPACITY_WAIT_S = 600
 OPTIONS = ".options reltol=1e-4 vntol=1e-9 abstol=1e-13"
 
 
@@ -160,7 +161,10 @@ def request(leg: str, kind: str) -> dict:
         "options": {"osdi_preload": OSDI, "timeout_s": 1800 if kind == "fine" else 900,
                     "keep_artifacts": False, "stage_model_inputs": True},
     }
-    if kind != "pvt":
+    if kind == "pvt":
+        # the fleet is vCPU-budgeted: wait for capacity, do not refuse the step
+        req["batch"] = {"capacity_wait_s": CAPACITY_WAIT_S}
+    else:
         # klt applies this window to the probe and records it in the corner
         # envelope. It only echoes analysis_args for an explicit override.
         req["analysis_overrides"] = [{"match": {}, "args": args}]

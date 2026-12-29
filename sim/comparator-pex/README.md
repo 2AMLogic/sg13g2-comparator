@@ -154,7 +154,9 @@ evidence for Row 1** or any other row, and not a sigma.
   with the current requests and use their verified envelopes alongside the
   two stored grids and the device-only grid (`devonly.pvt.json`) in the
   report's dated manifest. Generate the record with
-  `make_threshold_report.py <dir> sim/comparator-pex/reports/threshold.pvt.20261226`.
+  `make_threshold_report.py <dir> sim/comparator-pex/reports/threshold.pvt.<YYYYMMDD>`,
+  where `<YYYYMMDD>` is the collection date and names the matching manifest.
+  The `pvt` requests carry `batch.capacity_wait_s`.
 
 ## What ran, and what it proved
 
