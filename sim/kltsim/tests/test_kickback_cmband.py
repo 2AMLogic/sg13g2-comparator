@@ -30,6 +30,7 @@ REF = kb.REFERENCE_DIR
 REF_ENV = json.loads((REF / "kickback.envelope.json").read_text(encoding="utf-8"))
 REF_REQ = json.loads((REF / "kickback.request.json").read_text(encoding="utf-8"))
 REF_BODY = (REF / "kickback.body.spice").read_text(encoding="utf-8")
+MODEL_SHA = REF_ENV["environment"]["models_lib_sha256"]
 NOM = kb.condition("vcm-nom")
 M050 = kb.condition("vcm-m050")
 
@@ -1161,7 +1162,7 @@ class ColdInitCompare(unittest.TestCase):
         env = {"schema_version": 1, "status": status, "corner_count": len(corners),
                "passed": len(corners), "failed": 0, "errored": 0, "inconclusive": 0,
                "environment": {"engine": "ngspice", "engine_version": "47",
-                               "models_lib_sha256": "0" * 64,
+                               "models_lib_sha256": MODEL_SHA,
                                "remote": {"provider": "aws-batch-fleet",
                                           "job_id": "klt-sim-coldinit-test",
                                           "state": "SUCCEEDED"}},
@@ -1194,7 +1195,8 @@ class ColdInitCompare(unittest.TestCase):
             out = base / kb.PROBE_REFERENCE_SERIES / cond.name
             out.mkdir(parents=True, exist_ok=True)
             (out / f"{kb.TAG}.envelope.json").write_text(
-                json.dumps({"status": "pass", "corners": list(picked.values())}),
+                json.dumps({"status": "pass", "corners": list(picked.values()),
+                            "environment": {"models_lib_sha256": MODEL_SHA}}),
                 encoding="utf-8")
 
     def write_series(self, base, mutate=None):
@@ -1546,6 +1548,51 @@ class ColdInitCompare(unittest.TestCase):
                 with self.subTest(field=key):
                     self.write_recorded_json(path, dict(request, **{key: value}))
                     self.assert_provenance_failure(series, M050.name, f"request {key} ")
+
+    def test_any_other_simulation_content_in_the_request_withholds_its_condition(self):
+        # Matching digests throughout, declared body and cards: only extra or
+        # changed content that reaches the executed deck.
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(kb, "SERIES_DIR", Path(d)):
+            series = self.write_series(Path(d))
+            path = series / M050.name / "kickback-init.request.json"
+            original = json.loads(path.read_bytes())
+            extra_source = {"vextra": "bpp bpn pulse(0.1 0.0998 45n 100p 100p 1 2)"}
+            extra_card = {"name": "extra", "unit": "V", "spice": ".ic v(douta)=1.2"}
+            for reason, over in (
+                    ("request stimulus ", {"stimulus": extra_source}),
+                    ("request options ", {"options": dict(original["options"], reltol=0.1)}),
+                    ("request measurements differ",
+                     {"measurements": original["measurements"] + [extra_card]})):
+                with self.subTest(reason=reason):
+                    self.write_recorded_json(path, dict(original, **over))
+                    self.assert_provenance_failure(series, M050.name, reason)
+            notes = dict(original, _comment=["reworded"], batch={"capacity_wait_s": 1},
+                         options=dict(original["options"], timeout_s=1))
+            self.write_recorded_json(path, notes)
+            self.assertEqual(kb.coldinit_compare(series)["problems"], [])
+
+    def assert_environment_failures(self, over_cases, reason):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(kb, "SERIES_DIR", Path(d)):
+            series = self.write_series(Path(d))
+            path = series / M050.name / "kickback-init.envelope.json"
+            env = json.loads(path.read_bytes())
+            for over in over_cases:
+                with self.subTest(over=over):
+                    environment = dict(env["environment"], **over)
+                    self.write_recorded_json(path, dict(env, environment=environment))
+                    self.assert_provenance_failure(series, M050.name, reason)
+
+    def test_model_library_digest_must_match_the_frozen_reference(self):
+        self.assert_environment_failures(
+            [{"models_lib_sha256": "ef" * 32}, {"models_lib_sha256": None}],
+            "model library digest")
+
+    def test_fleet_evidence_requires_an_identified_batch_job(self):
+        remote = {"provider": "aws-batch-fleet", "job_id": "klt-sim-coldinit-test"}
+        self.assert_environment_failures(
+            [{"remote": None}, {"remote": dict(remote, job_id=None)},
+             {"remote": dict(remote, job_id="")}, {"remote": dict(remote, provider="local")}],
+            "batch fleet job")
 
     def test_envelope_requires_the_raw_mos_ss_section_per_point(self):
         with tempfile.TemporaryDirectory() as d, mock.patch.object(kb, "SERIES_DIR", Path(d)):

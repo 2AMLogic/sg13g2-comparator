@@ -1224,6 +1224,47 @@ def _coldinit_observations(corner: dict, units: dict, vcm_v: float) -> tuple[dic
     return values, failures
 
 
+#: request content that never reaches the simulator. Every other field must
+#: equal the declared request: klt expands some (e.g. ``stimulus``) into the deck.
+_REQUEST_NOTES = ("_comment", "_condition", "batch")
+_REQUEST_RUN_OPTIONS = ("timeout_s", "keep_artifacts")
+
+
+def _simulation_request(request: dict) -> dict:
+    """``request`` without its explicitly non-simulation content."""
+    out = {k: v for k, v in request.items() if k not in _REQUEST_NOTES}
+    if isinstance(out.get("options"), dict):
+        out["options"] = {k: v for k, v in out["options"].items()
+                          if k not in _REQUEST_RUN_OPTIONS}
+    return out
+
+
+def _coldinit_execution_problems(cond: Condition, env: dict, label: str) -> list[str]:
+    """The envelope must record the frozen #165 model-library bytes, as resolved
+    by the simulator, and name the batch fleet job that ran it."""
+    failures = []
+    ref_path = SERIES_DIR / PROBE_REFERENCE_SERIES / cond.name / f"{TAG}.envelope.json"
+    try:
+        pinned = json.loads(ref_path.read_bytes())["environment"]["models_lib_sha256"]
+    except (OSError, ValueError, KeyError, TypeError):
+        pinned = None
+    environment = env.get("environment")
+    environment = environment if isinstance(environment, dict) else {}
+    model = environment.get("models_lib_sha256")
+    if not pinned:
+        failures.append(f"{label}: frozen #165 model digest cannot be read from {ref_path}")
+    elif model != pinned:
+        failures.append(f"{label}: envelope model library digest {model!r} differs from the "
+                        f"frozen #165 reference {pinned}")
+    remote = environment.get("remote")
+    remote = remote if isinstance(remote, dict) else {}
+    job = remote.get("job_id")
+    if remote.get("provider") != "aws-batch-fleet" or not isinstance(job, str) or not job.strip():
+        failures.append(f"{label}: envelope does not identify a batch fleet job "
+                        f"(provider {remote.get('provider')!r}, job_id {job!r})")
+    return failures
+
+
 def _coldinit_acquisition(cond: Condition, cdir: Path, env: dict, envelope_sha: str,
                           problems: list[str]) -> tuple[dict, list[str]]:
     """Bind the envelope to its recorded inputs and check those inputs against
@@ -1268,13 +1309,17 @@ def _coldinit_acquisition(cond: Condition, cdir: Path, env: dict, envelope_sha: 
         problems.extend(failures)
         return inputs, failures
 
+    failures += _coldinit_execution_problems(cond, env, label)
     expected_request = probe_request(cond, "init", issue=COLD_ISSUE)
-    for field in ("engine", "netlist", "netlist_source", "models", "corners", "analysis",
-                  "monte_carlo"):
-        expected_value = expected_request.get(field)
-        if request.get(field) != expected_value:
+    declared, stored = _simulation_request(expected_request), _simulation_request(request)
+    for field in sorted(declared.keys() | stored.keys()):
+        if field == "measurements":
+            continue  # compared card by card below
+        if field not in declared:
+            failures.append(f"{label}: request {field} is not part of the declared experiment")
+        elif field not in stored or stored[field] != declared[field]:
             failures.append(f"{label}: request {field} differs from the declared experiment "
-                            f"(expected {expected_value!r})")
+                            f"(expected {declared[field]!r})")
 
     # Cards are read by name, so each name must still mean the declared node,
     # time and expression (v2, for one, used either-direction crossings).
@@ -1288,6 +1333,9 @@ def _coldinit_acquisition(cond: Condition, cdir: Path, env: dict, envelope_sha: 
                     if isinstance(m, dict) and m.get("name") == name] != [expected]:
                 failures.append(f"{label}: stored request card {name} is missing, duplicated or "
                                 "differs from the declared definition")
+        # Undeclared cards are deck text too.
+        if measurements != expected_request["measurements"]:
+            failures.append(f"{label}: request measurements differ from the declared list")
     problems.extend(failures)
     return inputs, failures
 
