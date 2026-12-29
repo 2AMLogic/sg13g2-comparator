@@ -137,10 +137,17 @@ evidence for Row 1** or any other row, and not a sigma.
   tt / 27 C / 1.20 V. It verifies the generated request and plain
   `mos_<process>` sections before launching klt. The raw `<leg>.<kind>.json`
   and companion `<leg>.<kind>.invocation.json` bind the section list and the
-  SHA-256 hashes of the submitted request and returned envelope. Keep both
-  files together. The collector locks each leg and kind before starting klt.
+  SHA-256 hashes of the submitted request and returned envelope, and list every
+  model file klt resolves (`cornerMOSlv.lib` and its includes, from
+  `klt sim --dry-run`). The collector refuses a run during which those files
+  changed. Keep both files together. The collector locks each leg and kind before starting klt.
   If publication stops between files, repeat the same command in the same
   directory to verify and finish the staged pair without resubmitting.
+  A batch job still unfinished when klt stops polling is not published. Repeat
+  the same command in the same directory: the hidden `.<leg>.<kind>.json.klt/`
+  directory there holds klt's receipt, and the collector attaches to that job
+  ID. Jobs that finish with measured failures are published. If klt cannot
+  attach because the job was never staged, start again in a new directory.
   Use a new directory for each campaign.
 - `make_threshold_report.py [--check] <envelope_dir> <out_stem>` reduces the
   envelopes and writes the per-corner record. It requires the expected bench
@@ -148,9 +155,10 @@ evidence for Row 1** or any other row, and not a sigma.
   batch closure verification against the staged inputs, and the hashes of
   both files in the dated artifact manifest. It verifies the invocation and
   the executed `analysis_args` for every returned run. Each shift or probe
-  comparison requires the same `cornerMOSlv.lib` SHA-256 on both inputs.
-  For batch, every worker must confirm the staged library hash before the
-  reducer uses the source hash recorded before klt rewrote include paths.
+  comparison requires the same model files on both inputs: one digest over the
+  source hashes of the collected inventory, taken before klt rewrote include
+  paths. For batch, the staged list must match that inventory and every worker
+  must confirm each staged file's hash.
   The report names incompatible inputs and withholds affected comparisons.
   Grid, nominal and history use a 100 ps maximum step. Fine uses 20 ps.
   The reducer verifies `set measureprec=15` in the local or worker ngspice

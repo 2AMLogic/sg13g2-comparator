@@ -13,6 +13,24 @@ import make_threshold as mt  # noqa: E402
 from kltsim.staged_run import StagedRunError, claim_part  # noqa: E402
 
 
+# klt's job states that are only "not collected yet", never a measurement.
+UNFINISHED = ("batch_poll_timeout", "batch_job_interrupted")
+RECEIPT = "batch-receipt.json"  # klt writes it under -o before the launch
+
+
+def model_inputs(request: Path) -> list:
+    """Every model file the request resolves (source and staged bytes), from klt's offline dry run."""
+    result = subprocess.run(["klt", "sim", str(request), "--backend", "batch", "--dry-run", "--format", "json"],
+                            stdout=subprocess.PIPE, check=False)
+    if result.returncode != 0:
+        raise ValueError(f"{request.name}: klt dry run exit {result.returncode}: cannot resolve model files")
+    files = [{key: item.get(key) for key in ("name", "kind", "source_sha256", "sha256")}
+             for item in json.loads(result.stdout).get("staged_files") or [] if item.get("field") == "models.lib"]
+    if not files:
+        raise ValueError(f"{request.name}: klt dry run listed no model files")
+    return sorted(files, key=lambda item: item["name"])
+
+
 def collect(leg: str, kind: str, directory: Path) -> int:
     # klt echoes the process name, not the library section. Capture the
     # exact request at invocation, before a same-name section can be lost.
@@ -39,14 +57,37 @@ def collect(leg: str, kind: str, directory: Path) -> int:
 
 
 def stage(request, raw, process, kind, pending, envelope, invocation):
-    backend = "batch" if kind == "pvt" else "local"
-    result = subprocess.run(["klt", "sim", str(request), "--backend", backend, "--format", "json"],
-                            stdout=subprocess.PIPE, check=False)
-    if result.returncode not in (0, 3, 4) or not json.loads(result.stdout).get("corners"):
+    command = ["klt", "sim", str(request), "--backend", "batch" if kind == "pvt" else "local", "--format", "json"]
+    # Survives this process, so a retry can collect the job already submitted.
+    work = pending.parent / f".{envelope.name}.klt"
+    bound = work / "models.json"
+    receipt = work / RECEIPT
+    if receipt.exists():
+        saved = json.loads(bound.read_bytes())
+        if saved["request_sha256"] != hashlib.sha256(raw).hexdigest():
+            raise ValueError(f"{request.name}: request changed since the job was submitted")
+        models = saved["model_inputs"]
+        command += ["--attach", json.loads(receipt.read_bytes())["job_id"]]
+        if model_inputs(request) != models:
+            raise ValueError(f"{request.name}: model files changed since submission; restore them to collect the job")
+    else:
+        models = model_inputs(request)
+        work.mkdir(exist_ok=True)
+        bound.write_text(json.dumps({"request_sha256": hashlib.sha256(raw).hexdigest(), "model_inputs": models}))
+    if kind == "pvt":
+        command += ["-o", str(work)]
+    result = subprocess.run(command, stdout=subprocess.PIPE, check=False)
+    corners = json.loads(result.stdout).get("corners") if result.returncode in (0, 3, 4) else None
+    if not corners:
         raise ValueError(f"klt sim exit {result.returncode}: no corner envelope")
+    if any(d.get("code") in UNFINISHED for c in corners for d in c.get("diagnostics") or []):
+        raise ValueError(f"{envelope.name}: batch job not finished; rerun this command with the same directory "
+                         "to attach to it")
     if request.read_bytes() != raw:
         raise ValueError(f"{request.name}: request changed during the run")
-    record = {"request_sha256": hashlib.sha256(raw).hexdigest(), "process": process,
+    if model_inputs(request) != models:
+        raise ValueError(f"{request.name}: model files changed during the run")
+    record = {"request_sha256": hashlib.sha256(raw).hexdigest(), "process": process, "model_inputs": models,
               "envelope_sha256": hashlib.sha256(result.stdout).hexdigest(), "exit_code": result.returncode}
     # Only a complete pair can become a recovery point.
     with tempfile.TemporaryDirectory(dir=pending.parent) as tmp:

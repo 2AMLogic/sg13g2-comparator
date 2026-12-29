@@ -205,6 +205,32 @@ class Report(unittest.TestCase):
     MODEL = "03d505847c880d233b341be115a1e5460edf4d8e9b3e8a7df791a52fa4455d67"
     STAGED = "07f15f24b990ab9eff8e1000457ad180a5199b48fc17217ac3572bdcdfbf5f72"
 
+    INCLUDE = "1" * 64
+
+    def inventory(self, include=None, library=None, staged=None):
+        library = library or self.MODEL
+        return [{"name": "cornerMOSlv.lib", "kind": "library", "source_sha256": library,
+                 "sha256": staged or self.STAGED},
+                {"name": "sg13g2_moslv_mod.lib", "kind": "dependency", "source_sha256": include or self.INCLUDE,
+                 "sha256": include or self.INCLUDE}]
+
+    def klt(self, envelopes, include=None):
+        """Stand in for klt: dry runs list the model files, real runs return the next envelope."""
+        calls, queue = [], list(envelopes)
+
+        def run(command, **kwargs):
+            if "--dry-run" in command:
+                files = [{**item, "field": "models.lib"} for item in self.inventory(include)]
+                return SimpleNamespace(returncode=0, stdout=json.dumps({"staged_files": files}).encode())
+            calls.append(command)
+            code, env = queue.pop(0)
+            if "-o" in command:
+                receipt = Path(command[command.index("-o") + 1]) / run_threshold.RECEIPT
+                receipt.write_text(json.dumps({"job_id": "klt-sim-first"}))
+            return SimpleNamespace(returncode=code, stdout=json.dumps(env).encode())
+
+        return calls, run
+
     def envelope(self, leg, th, kind="pvt"):
         values = simulate({"a": th, "p": th - 0.5, "s": -th})
         files = (PEX / "dut" / f"tb_threshold.{leg}.sp", PEX / "dut" / mt.LEGS[leg])
@@ -217,9 +243,9 @@ class Report(unittest.TestCase):
         if kind == "pvt":
             lines.insert(0, "set num_threads=1")
             library = {"name": "cornerMOSlv.lib", "sha256": self.STAGED}
-            environment["staged_model_inputs"] = [{**library, "field": "models.lib", "kind": "library",
-                                                   "source_sha256": self.MODEL, "rewritten": True}]
-            worker = {"threads_per_worker": 1, "model_inputs": [library]}
+            environment["staged_model_inputs"] = [{**item, "field": "models.lib"} for item in self.inventory()]
+            worker = {"threads_per_worker": 1,
+                      "model_inputs": [{k: item[k] for k in library} for item in self.inventory()]}
             environment["remote"] = {"job_id": f"test-{leg}", "worker_environment": worker}
             environment["netlist_closure_scope"] = "staged"
         worker["ngspice_init"] = {"source": "request", "lines": lines,
@@ -233,13 +259,14 @@ class Report(unittest.TestCase):
                             "status": "pass", "measurements": meas, "analysis_args": mt.tran_args(kind)})
         return {"status": "pass", "environment": environment, "corners": corners}
 
-    def write_envelope(self, directory, leg, th, kind="pvt", env=None, request=None):
+    def write_envelope(self, directory, leg, th, kind="pvt", env=None, request=None, models=None):
         path = directory / f"{leg}.{kind}.json"
         path.write_text(json.dumps(env or self.envelope(leg, th, kind)))
         raw = request or mt.request_text(leg, kind)
         record = {"request_sha256": hashlib.sha256(raw.encode()).hexdigest(),
                   "envelope_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
-                  "process": json.loads(raw)["corners"]["process"]}
+                  "process": json.loads(raw)["corners"]["process"],
+                  "model_inputs": models or self.inventory()}
         path.with_suffix(".invocation.json").write_text(json.dumps(record))
         return path
 
@@ -251,26 +278,29 @@ class Report(unittest.TestCase):
     def test_overlapping_collector_refused_before_klt(self):
         with tempfile.TemporaryDirectory() as tmp:
             directory = Path(tmp)
-            result = SimpleNamespace(returncode=0, stdout=json.dumps(self.envelope("pex", -0.5, "nominal")).encode())
+            env = self.envelope("pex", -0.5, "nominal")
+            calls, klt = self.klt([(0, env)])
 
-            def competing_run(*args, **kwargs):
-                with self.assertRaisesRegex(run_threshold.StagedRunError, "another submission"):
-                    run_threshold.collect("pex", "nominal", directory)
-                return result
+            def competing_run(command, **kwargs):
+                if "--dry-run" not in command:
+                    with self.assertRaisesRegex(run_threshold.StagedRunError, "another submission"):
+                        run_threshold.collect("pex", "nominal", directory)
+                return klt(command, **kwargs)
 
-            with patch.object(subprocess, "run", side_effect=competing_run) as run:
+            with patch.object(subprocess, "run", side_effect=competing_run):
                 self.assertEqual(run_threshold.collect("pex", "nominal", directory), 0)
                 with self.assertRaises(FileExistsError):
                     run_threshold.collect("pex", "nominal", directory)
-                run.assert_called_once()
-            self.assertEqual((directory / "pex.nominal.json").read_bytes(), result.stdout)
+                self.assertEqual(len(calls), 1)
+            self.assertEqual((directory / "pex.nominal.json").read_bytes(), json.dumps(env).encode())
 
     def test_retry_completes_interrupted_pair_without_rerunning(self):
         with tempfile.TemporaryDirectory() as tmp:
             directory = Path(tmp)
             envelope = directory / "pex.nominal.json"
             invocation = envelope.with_suffix(".invocation.json")
-            result = SimpleNamespace(returncode=3, stdout=json.dumps(self.envelope("pex", -0.5, "nominal")).encode())
+            env = self.envelope("pex", -0.5, "nominal")
+            calls, klt = self.klt([(3, env)])
             link = Path.hardlink_to
 
             def interrupt(path, source):
@@ -278,16 +308,90 @@ class Report(unittest.TestCase):
                     raise InterruptedError("between writes")
                 link(path, source)
 
-            with patch.object(subprocess, "run", return_value=result) as run:
+            with patch.object(subprocess, "run", side_effect=klt):
                 with patch.object(Path, "hardlink_to", interrupt), self.assertRaises(InterruptedError):
                     run_threshold.collect("pex", "nominal", directory)
-                self.assertEqual(envelope.read_bytes(), result.stdout)
+                self.assertEqual(envelope.read_bytes(), json.dumps(env).encode())
                 self.assertFalse(invocation.exists())
                 self.assertEqual(run_threshold.collect("pex", "nominal", directory), 3)
-                run.assert_called_once()
+                self.assertEqual(len(calls), 1)
             _, prov = mtr.read_envelope(envelope, "pex", "nominal")
             self.assertEqual(prov["models_lib_sha256"], self.MODEL)
             self.assertFalse(list(directory.glob("*.pending")))
+
+    def test_poll_timeout_is_not_published_and_retry_attaches_to_the_same_job(self):
+        for code in run_threshold.UNFINISHED:
+            with self.subTest(code=code), tempfile.TemporaryDirectory() as tmp:
+                directory = Path(tmp)
+                done = self.envelope("pex", -0.5)
+                waiting = deepcopy(done)
+                for corner in waiting["corners"]:
+                    corner.update(status="error", measurements=[], diagnostics=[{"code": code}])
+                calls, klt = self.klt([(4, waiting), (4, waiting), (0, done)])
+                with patch.object(subprocess, "run", side_effect=klt):
+                    for _ in range(2):
+                        with self.assertRaisesRegex(ValueError, "not finished"):
+                            run_threshold.collect("pex", "pvt", directory)
+                        self.assertFalse((directory / "pex.pvt.json").exists())
+                    self.assertEqual(run_threshold.collect("pex", "pvt", directory), 0)
+                self.assertNotIn("--attach", calls[0])
+                for command in calls[1:]:
+                    self.assertEqual(command[command.index("--attach") + 1], "klt-sim-first")
+                _, prov = mtr.read_envelope(directory / "pex.pvt.json", "pex", "pvt")
+                self.assertIsNone(prov["model_issue"])
+
+    def test_terminal_failures_are_published(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            env = self.envelope("pex", -0.5)
+            env["corners"][0].update(status="error", diagnostics=[{"code": "timeout"}])
+            _, klt = self.klt([(4, env)])
+            with patch.object(subprocess, "run", side_effect=klt):
+                self.assertEqual(run_threshold.collect("pex", "pvt", Path(tmp)), 4)
+            self.assertTrue((Path(tmp) / "pex.pvt.json").exists())
+
+    def test_attach_refuses_changed_model_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            waiting = self.envelope("pex", -0.5)
+            waiting["corners"][0]["diagnostics"] = [{"code": "batch_poll_timeout"}]
+            calls, klt = self.klt([(4, waiting)])
+            with patch.object(subprocess, "run", side_effect=klt), self.assertRaisesRegex(ValueError, "not finished"):
+                run_threshold.collect("pex", "pvt", Path(tmp))
+            _, changed = self.klt([], include="2" * 64)
+            with patch.object(subprocess, "run", side_effect=changed):
+                with self.assertRaisesRegex(ValueError, "model files changed since submission"):
+                    run_threshold.collect("pex", "pvt", Path(tmp))
+            self.assertEqual(len(calls), 1)
+
+    def test_changed_included_model_file_withholds_comparisons(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            for leg in mt.LEGS:
+                self.write_envelope(directory, leg, 0.)
+            # Same cornerMOSlv.lib, different included file.
+            models = self.inventory(include="2" * 64)
+            self.write_envelope(directory, "pex", -0.625, "nominal", models=models)
+            grid = self.envelope("devonly", -0.1)
+            env = grid["environment"]
+            env["staged_model_inputs"] = [{**item, "field": "models.lib"} for item in models]
+            env["remote"]["worker_environment"]["model_inputs"][1]["sha256"] = "2" * 64
+            self.write_envelope(directory, "devonly", -0.1, env=grid, models=models)
+            report = mtr.reduce_dir(directory)
+            self.assertEqual(report["checks"], [])
+            self.assertEqual([i["reason"] for i in report["incomparable"]], ["different model files"] * 3)
+            self.assertEqual(report["summary"]["split_mv"]["sch_to_dev"]["n"], 0)
+            self.assertEqual(report["summary"]["split_mv"]["sch_to_pex"]["n"], 44)
+
+    def test_worker_dependency_must_match_the_collected_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            for leg in mt.LEGS:
+                self.write_envelope(directory, leg, 0.)
+            grid = self.envelope("pex", -0.5)
+            grid["environment"]["remote"]["worker_environment"]["model_inputs"][1]["sha256"] = "2" * 64
+            self.write_envelope(directory, "pex", -0.5, env=grid)
+            report = mtr.reduce_dir(directory)
+            self.assertIn("sg13g2_moslv_mod.lib", report["inputs"][2]["model_issue"])
+            self.assertEqual(report["summary"]["split_mv"]["sch_to_pex"]["n"], 0)
 
     def test_mixed_mos_libraries_withhold_only_affected_comparisons(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -296,15 +400,15 @@ class Report(unittest.TestCase):
                 self.write_envelope(directory, leg, 0.)
             probe = self.envelope("pex", 0.35, "nominal")
             probe["environment"]["models_lib_sha256"] = "a" * 64
-            self.write_envelope(directory, "pex", 0.35, "nominal", env=probe)
+            self.write_envelope(directory, "pex", 0.35, "nominal", env=probe, models=self.inventory(library="a" * 64))
             self.write_envelope(directory, "pex", -0.5, "fine")
             grid = self.envelope("devonly", -0.1)
             env = grid["environment"]
             env["models_lib_sha256"] = "b" * 64
-            env["staged_model_inputs"][0]["source_sha256"] = "b" * 64
-            env["staged_model_inputs"][0]["sha256"] = "c" * 64
+            models = self.inventory(library="b" * 64, staged="c" * 64)
+            env["staged_model_inputs"] = [{**item, "field": "models.lib"} for item in models]
             env["remote"]["worker_environment"]["model_inputs"][0]["sha256"] = "c" * 64
-            self.write_envelope(directory, "devonly", -0.1, env=grid)
+            self.write_envelope(directory, "devonly", -0.1, env=grid, models=models)
 
             report = mtr.reduce_dir(directory)
             self.assertEqual([c["kind"] for c in report["checks"]], ["fine"])
@@ -316,9 +420,9 @@ class Report(unittest.TestCase):
             self.assertEqual(report["summary"]["split_mv"]["dev_to_pex"]["n"], 0)
             report.update(manifest="test", store_prefix="test")
             md = mtr.render(report, "test")
-            self.assertIn("`pex.nominal.json` and `pex.pvt.json` (different MOS libraries)", md)
+            self.assertIn("`pex.nominal.json` and `pex.pvt.json` (different model files)", md)
             self.assertNotIn("| full PEX | nominal |", md)
-            self.assertIn("a" * 64, md)
+            self.assertIn(report["inputs"][-2]["models_sha256"], md)
 
     def test_missing_or_inconsistent_worker_library_blocks_grid_and_probe(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -341,7 +445,7 @@ class Report(unittest.TestCase):
                     self.assertEqual(report["summary"]["split_mv"]["sch_to_pex"]["n"], 0)
                     self.assertEqual(report["summary"]["split_mv"]["dev_to_pex"]["n"], 0)
                     self.assertIn("worker second", report["inputs"][2]["model_issue"])
-                    self.assertIsNone(report["inputs"][2]["models_lib_sha256"])
+                    self.assertIsNone(report["inputs"][2]["models_sha256"])
                     self.assertEqual(report["summary"]["controls"]["pex"]["positive_unresolved"], 45)
                     self.assertEqual(report["summary"]["threshold_mv"]["pex"]["n"], 0)
 

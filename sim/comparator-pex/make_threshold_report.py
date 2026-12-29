@@ -7,8 +7,8 @@
 required for all three legs) and, optionally, the single-corner numerics checks
 `<leg>.nominal.json`, `<leg>.fine.json`, `<leg>.history.json`. Every envelope
 must match its generated bench, included DUT and invocation from run_threshold.py.
-The dated manifest must bind both files. Comparisons require the same MOS
-library. Each returned corner must record the expected transient arguments
+The dated manifest must bind both files. Comparisons require the same model
+files: the MOS library and everything it includes. Each returned corner must record the expected transient arguments
 and each passing run must prove precision.
 Writes (or with --check, verifies) `<out_stem>.json` and `<out_stem>.md`,
 where the stem ends in the manifest's date and optional rerun suffix.
@@ -180,7 +180,7 @@ def verify_invocation(path: Path, leg: str, kind: str, digest: str) -> dict:
     if record.get("request_sha256") != request_digest or record.get("envelope_sha256") != digest:
         raise ValueError(f"{source.name}: request or envelope hash mismatch")
     return {"invocation": source.name, "invocation_sha256": invocation_digest.removeprefix("sha256:"),
-            "request_sha256": request_digest, "process": expected}
+            "request_sha256": request_digest, "process": expected, "model_inputs": record.get("model_inputs")}
 
 
 def verify_precision(path: Path, environment: dict):
@@ -195,40 +195,58 @@ def verify_precision(path: Path, environment: dict):
         raise ValueError(f"{path.name}: expected ngspice init with measureprec={mt.MEASUREPREC}")
 
 
-def model_identity(envir: dict, fleet: list) -> tuple:
-    """Identify cornerMOSlv.lib before staging, backed by every worker's executed bytes."""
+def is_sha256(value) -> bool:
+    return isinstance(value, str) and re.fullmatch(r"[0-9a-f]{64}", value) is not None
+
+
+def model_identity(envir: dict, fleet: list, bound) -> tuple:
+    """One digest over every resolved model file, backed by every worker's executed bytes.
+
+    `bound` is the closure run_threshold.py recorded at collection: the
+    corner library and everything it includes, which is what sets the
+    transistor behavior. The library digest alone does not see an include.
+    """
     digest = envir.get("models_lib_sha256")
-    if not isinstance(digest, str) or not re.fullmatch(r"[0-9a-f]{64}", digest):
+    if not is_sha256(digest):
         return None, "missing or invalid models_lib_sha256"
+    if not isinstance(bound, list) or not all(
+            isinstance(item, dict) and isinstance(item.get("name"), str) and item.get("kind") in ("library", "dependency")
+            and is_sha256(item.get("source_sha256")) and is_sha256(item.get("sha256")) for item in bound):
+        return None, "missing or invalid model file inventory"
+    names = [item["name"] for item in bound]
+    libraries = [item for item in bound if item["kind"] == "library"]
+    if (len(set(names)) != len(names) or len(libraries) != 1 or libraries[0]["name"] != "cornerMOSlv.lib" or
+            libraries[0]["source_sha256"] != digest):
+        return None, "model file inventory does not match the MOS library"
+    identity = hashlib.sha256("".join(f"{item['source_sha256']}  {item['name']}\n" for item in
+                                      sorted(bound, key=lambda item: item["name"])).encode()).hexdigest()
     if not fleet:
         if envir.get("models_lib_sha256_scope", "local") != "local":
             return None, "missing local MOS library evidence"
-        return digest, None
+        return identity, None
 
-    # klt rewrites include paths, so the staged hash differs from the source
-    # hash used by local probes. A client hash alone cannot prove execution.
-    libraries = [item for item in envir.get("staged_model_inputs") or []
-                 if item.get("field") == "models.lib" and item.get("kind") == "library"]
-    if (len(libraries) != 1 or libraries[0].get("name") != "cornerMOSlv.lib" or
-            libraries[0].get("source_sha256") != digest):
-        return None, "missing or inconsistent staged MOS library source"
-    library = libraries[0]
-    staged = library.get("sha256")
-    if not isinstance(staged, str) or not re.fullmatch(r"[0-9a-f]{64}", staged):
-        return None, "missing or invalid staged MOS library hash"
-    if staged != digest and not library.get("rewritten"):
-        return None, "unexplained change to staged MOS library"
+    # klt rewrites include paths, so a staged hash can differ from the source
+    # hash. A client inventory alone cannot prove execution.
+    def files(items):
+        return sorted((str(item.get("name")), str(item.get("source_sha256")), str(item.get("sha256")))
+                      for item in items if item.get("field", "models.lib") == "models.lib")
+
+    if files(envir.get("staged_model_inputs") or []) != files(bound):
+        return None, "staged model files differ from the collected inventory"
+    staged = {item["name"]: item["sha256"] for item in bound}
     for job in fleet:
         worker = job.get("worker_environment") or {}
         inputs = worker.get("model_inputs")
         reported = job.get("runner_model_inputs")
         if inputs is None:
             inputs = reported
-        hashes = [item.get("sha256") for item in inputs or [] if item.get("name") == library["name"]]
-        if (hashes != [staged] or (reported is not None and reported != inputs) or
-                job.get("runner_models_lib_sha256") not in (None, staged)):
+        for name in names:
+            if [item.get("sha256") for item in inputs or [] if item.get("name") == name] != [staged[name]]:
+                return None, f"missing or mismatched model file {name} on worker {job.get('job_id')}"
+        if ((reported is not None and reported != inputs) or
+                job.get("runner_models_lib_sha256") not in (None, staged["cornerMOSlv.lib"])):
             return None, f"missing or mismatched MOS library on worker {job.get('job_id')}"
-    return digest, None
+    return identity, None
 
 
 def read_envelope(path: Path, leg: str, kind: str) -> tuple:
@@ -261,7 +279,6 @@ def read_envelope(path: Path, leg: str, kind: str) -> tuple:
         verify_precision(path, envir)
     else:
         raise ValueError(f"{path.name}: expected local or batch backend")
-    model, issue = model_identity(envir, fleet if backend == "batch" else [])
 
     corners = env.get("corners") or []
     if any(c.get("monte_carlo") is not None for c in corners):
@@ -289,9 +306,10 @@ def read_envelope(path: Path, leg: str, kind: str) -> tuple:
         grouped.setdefault(point, {})[inst] = values
 
     digest = digest.removeprefix("sha256:")
-    prov = {"file": path.name, "analysis_args": expected_args, "sha256": digest,
-            **verify_invocation(path, leg, kind, digest),
-            "models_lib_sha256": model, "model_issue": issue,
+    invocation = verify_invocation(path, leg, kind, digest)
+    models, issue = model_identity(envir, fleet if backend == "batch" else [], invocation.pop("model_inputs"))
+    prov = {"file": path.name, "analysis_args": expected_args, "sha256": digest, **invocation,
+            "models_lib_sha256": envir.get("models_lib_sha256"), "models_sha256": models, "model_issue": issue,
             "status": env.get("status"), "where": backend,
             "klt_version": (env.get("provenance") or {}).get("klt_version"), "jobs": jobs,
             "netlist_closure_sha256": expected, "netlist_closure_scope": envir.get("netlist_closure_scope"),
@@ -302,9 +320,9 @@ def read_envelope(path: Path, leg: str, kind: str) -> tuple:
 
 def comparable(left, right, incomparable):
     """Record a withheld comparison once, even for a full grid."""
-    if left["models_lib_sha256"] and left["models_lib_sha256"] == right["models_lib_sha256"]:
+    if left["models_sha256"] and left["models_sha256"] == right["models_sha256"]:
         return True
-    reason = "unverified MOS library" if left["model_issue"] or right["model_issue"] else "different MOS libraries"
+    reason = "unverified model files" if left["model_issue"] or right["model_issue"] else "different model files"
     incomparable.append({"inputs": [left["file"], right["file"]], "reason": reason})
     return False
 
@@ -449,7 +467,7 @@ def render(r: dict, name: str) -> str:
     ]
     if r["incomparable"]:
         out += ["## Incomparable inputs", "",
-                "The following shifts and probe comparisons were withheld because the MOS libraries "
+                "The following shifts and probe comparisons were withheld because the model files "
                 "could not be matched.", ""]
         for item in r["incomparable"]:
             left, right = item["inputs"]
@@ -517,12 +535,12 @@ def render(r: dict, name: str) -> str:
             f"Raw envelopes and invocation records are in the artifact store (`{r['manifest']}`). "
             "Each invocation binds the submitted request and envelope by SHA-256. The reducer verified the "
             "plain `mos_<process>` section for each process.", "",
-            "The MOS library column identifies `cornerMOSlv.lib` before include-path rewriting. "
-            "For batch runs the reducer checks the staged hash on every worker.", "",
-            "| envelope | SHA-256 | request SHA-256 | MOS library SHA-256 | where | jobs | klt | status |",
+            "The model files column is one digest over `cornerMOSlv.lib` and every file it includes, before "
+            "include-path rewriting. For batch runs the reducer checks each staged file on every worker.", "",
+            "| envelope | SHA-256 | request SHA-256 | model files SHA-256 | where | jobs | klt | status |",
             "|---|---|---|---|---|---|---|---|"]
     for p in r["inputs"]:
-        model = p["models_lib_sha256"]
+        model = p["models_sha256"]
         library = f"`{model}`" if model else p["model_issue"]
         out.append(f"| `{p['file']}` | `{p['sha256'][:16]}...` | `{p['request_sha256'][:16]}...` | {library} | {p['where']} | "
                    f"{', '.join(f'`{j}`' for j in p['jobs']) or '-'} | {p['klt_version']} | {p['status']} |")
