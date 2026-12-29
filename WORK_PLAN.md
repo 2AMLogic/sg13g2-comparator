@@ -1,27 +1,25 @@
 # Work plan
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-02T17:20:34Z (snapshot; compare against live labels)_
+_Generated: 2026-12-29T14:41:07Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
 
-- **#166**: spec: draft DR-0004 input common-mode range row (evidence-gated, unratified) *(held: champion ratification hold not released: approved at 1ac2b2bf as a document-quality verdict only; ratification keys at this head read EE=approve, market=uncomp…)*
-- **#490**: spec: draft DR-0033 input-pair kickback adoption record (unratified, held for operator) *(held: champion ratification hold)*
-- **#589**: chore(loom): resync installed Loom to v0.20.70 *(held: champion merge-risk hold)*
-- **#598**: chore(loom): resync installed Loom to v0.20.69 *(held: champion merge-risk hold)*
+_None._
 
 ## Very Important
 
 `loom:very-important` (one counts per workspace); every stage takes these first.
 
-- **#61**: Post-layout: klt pex extraction and spec re-run on the extracted netlist (T1 item 7)
+- **#61**: Post-layout: klt pex extraction and spec re-run on the extracted netlist (T1 item 7) *(held)*
 
 ## Important
 
 `loom:important`; taken before unlabelled work.
 
-_None._
+- **#556**: Collect and publish the four corrected cold-edge fleet results for PR #554 *(held)*
+- **#662**: Add a fine-step static-offset bench for the whole latch on schematic, device-only and PEX netlists
 
 ## Ready
 
@@ -33,44 +31,37 @@ _None._
 
 `loom:issue` issues an open linked PR already holds — native admission would refuse them (`OPEN_PR`); listed with the PR and its stage, not counted above.
 
-- **#160**: Draft decision record: input common-mode range row for the ratified spec — open PR #166 (held)
+_None._
 
 ## In Progress
 
 Issues currently being built (`loom:building`).
 
-- **#476**: Draft the decision record on adopting the 8 µm input pair for Row 4a kickback
-- **#552**: Measure strobe-qualified kickback residue at the two DR-0004 cold edge corners
+- **#662**: Add a fine-step static-offset bench for the whole latch on schematic, device-only and PEX netlists
 
 ## PRs Awaiting Review
 
 PRs waiting on Judge (`loom:review-requested`).
 
-- **#554**: sim: measure strobe-qualified kickback residue at the DR-0004 cold edges *(held)*
+- **#674**: sim(comparator-pex): add bisection static-threshold bench for schematic, device-only and PEX (#662)
 
 ## Approved (Awaiting Merge)
 
-PRs that passed review (`loom:pr`); unmarked PRs are queued for Champion auto-merge, PRs marked `*(held …)*` are not (the hold decides).
+PRs that passed review (`loom:pr`); unmarked PRs are queued for Champion auto-merge, PRs marked `*(held …)*` are not (the hold decides), and PRs marked `*(draft: not queued)*` are drafts the Champion queue skips.
 
-- **#166**: spec: draft DR-0004 input common-mode range row (evidence-gated, unratified) — closes #160 *(held: champion ratification hold not released: approved at 1ac2b2bf as a document-quality verdict only; ratification keys at this head read EE=approve, market=uncomp…)*
-- **#490**: spec: draft DR-0033 input-pair kickback adoption record (unratified, held for operator) *(held: champion ratification hold)*
-- **#589**: chore(loom): resync installed Loom to v0.20.70 *(held: champion merge-risk hold)*
-- **#598**: chore(loom): resync installed Loom to v0.20.69 *(held: champion merge-risk hold)*
+_None._
 
 ## Proposed
 
 Issues carrying `loom:curated`.
 
-- **#61**: Post-layout: klt pex extraction and spec re-run on the extracted netlist (T1 item 7) *(curated)*
-- **#160**: Draft decision record: input common-mode range row for the ratified spec *(curated)*
-- **#470**: Merge queue: add the merge_group trigger and adapt the PR-metadata gates *(curated)* *(held)*
-- **#476**: Draft the decision record on adopting the 8 µm input pair for Row 4a kickback *(curated)*
-- **#552**: Measure strobe-qualified kickback residue at the two DR-0004 cold edge corners *(curated)*
+- **#61**: Post-layout: klt pex extraction and spec re-run on the extracted netlist (T1 item 7) *(curated)* *(held)*
 - **#556**: Collect and publish the four corrected cold-edge fleet results for PR #554 *(curated)* *(held)*
+- **#662**: Add a fine-step static-offset bench for the whole latch on schematic, device-only and PEX netlists *(curated)*
 
 ## Proposed (Architect / Hermit)
 
-_None._
+- **#683**: Remove the Git helper’s unchecked mode for append-only evidence lookups *(hermit)*
 
 ## Epics
 
@@ -80,15 +71,15 @@ _None._
 
 | Bucket | Count |
 |------|-------|
-| Operator merge-risk holds | 4 |
+| Operator merge-risk holds | 0 |
 | Very important | 1 |
-| Important | 0 |
+| Important | 2 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
-| In Progress (`loom:building`) | 2 |
-| Held, no other bucket | 5 |
+| In Progress (`loom:building`) | 1 |
+| Held, no other bucket | 2 |
 | PRs awaiting review | 1 |
-| Approved PRs awaiting merge | 4 |
-| Curated | 6 |
-| Architect / Hermit proposals | 0 |
+| Approved PRs awaiting merge | 0 |
+| Curated | 3 |
+| Architect / Hermit proposals | 1 |
 | Active epics | 1 |
 <!-- guide:plan-body:end -->
