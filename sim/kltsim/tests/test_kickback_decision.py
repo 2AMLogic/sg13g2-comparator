@@ -367,6 +367,14 @@ class Qualification(unittest.TestCase):
                                      )["rows"]["row4a"]["verdict"], "NOT MET")
         self.assertEqual(self.reunit({kd.RESIDUE: (0.150, "mV")})["rows"]["row4b"]["verdict"], "NOT MET")
 
+    def test_worst_pin_controls_the_bound_even_with_aggregate_rounding(self):
+        rec = self.reunit({"qkick_p_fc": (0.019, "pC"), "qkick_n_fc": (0.0250001, "pC"),
+                           "qkick_fc": (25.0, "fC")})
+        row = rec["rows"]["row4a"]
+        self.assertTrue(row["qualified"], row["failed"])
+        self.assertAlmostEqual(row["value"], 25.0001)
+        self.assertEqual(row["verdict"], "NOT MET")
+
     def test_supply_in_millivolts_does_not_flip_the_half_supply_check(self):
         # 1.08 V as 1080 mV with outputs at 0.8 V must still be judged against 0.54 V
         loud = {n: 0.8 for n in ("a_dp_30n", "b_dp_30n", "c_dp_30n")}
