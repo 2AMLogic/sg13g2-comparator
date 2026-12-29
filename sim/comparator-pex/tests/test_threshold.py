@@ -63,6 +63,13 @@ class Bench(unittest.TestCase):
         for path, text in mt.build().items():
             self.assertEqual(path.read_text(), text, path.name)
 
+    def test_requests_record_executed_transient_for_every_corner(self):
+        for leg in mt.LEGS:
+            for kind in mt.KINDS:
+                with self.subTest(leg=leg, kind=kind):
+                    request = mt.request(leg, kind)
+                    self.assertEqual(request["analysis_overrides"], [{"match": {}, "args": mt.tran_args(kind)}])
+
     def test_pvt_requests_wait_for_fleet_capacity(self):
         for leg in mt.LEGS:
             with self.subTest(leg=leg):
@@ -169,9 +176,8 @@ class Report(unittest.TestCase):
         else:
             suffix = f",vstart_mv={mt.VSTART_HISTORY_MV}" if kind == "history" else ""
             ids = [mtr.NOMINAL_ID + suffix]
-        corners = [{"corner_id": c, "status": "pass", "measurements": meas} for c in ids]
-        if kind in mtr.PROBES:
-            corners[0]["analysis_args"] = mt.tran_args(kind)
+        corners = [{"corner_id": c, "status": "pass", "measurements": meas,
+                    "analysis_args": mt.tran_args(kind)} for c in ids]
         return {"status": "pass", "environment": environment, "corners": corners}
 
     def write_envelope(self, directory, leg, th, kind="pvt"):
@@ -207,6 +213,22 @@ class Report(unittest.TestCase):
                     path.write_text(json.dumps(env))
                     with self.assertRaisesRegex(ValueError, "expected executed transient arguments"):
                         mtr.read_envelope(path, "schematic", kind)
+
+    def test_grid_requires_executed_transient_at_every_returned_corner(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "devonly.pvt.json"
+            for bad_args in (None, mt.tran_args("fine")):
+                with self.subTest(bad_args=bad_args):
+                    env = self.envelope("devonly", 0.)
+                    corner = env["corners"][-1]
+                    if bad_args is None:
+                        del corner["analysis_args"]
+                    else:
+                        corner["analysis_args"] = bad_args
+                    path.write_text(json.dumps(env))
+                    with self.assertRaisesRegex(ValueError, "expected executed transient arguments") as err:
+                        mtr.read_envelope(path, "devonly", "pvt")
+                    self.assertIn(corner["corner_id"], str(err.exception))
 
     def test_grid_rejects_ambiguous_or_non_batch_input(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -286,13 +308,28 @@ class Report(unittest.TestCase):
                 self.assertIn("not compliance evidence for Row 1", report)
                 self.assertIn(manifest.name, report)
                 inputs = json.loads(stem.with_name(stem.name + ".json").read_text())["inputs"]
-                probe_args = {p["file"]: p["analysis_args"] for p in inputs if "analysis_args" in p}
-                self.assertEqual(probe_args["schematic.nominal.json"], "100p 210n 0 100p")
-                self.assertEqual(probe_args["schematic.fine.json"], "20p 210n 0 20p")
+                analysis_args = {p["file"]: p["analysis_args"] for p in inputs}
+                self.assertEqual(analysis_args["devonly.pvt.json"], "100p 210n 0 100p")
+                self.assertEqual(analysis_args["schematic.nominal.json"], "100p 210n 0 100p")
+                self.assertEqual(analysis_args["schematic.fine.json"], "20p 210n 0 20p")
                 # A modified same-leg probe still has the right netlist, but
                 # its envelope bytes no longer match the named manifest entry.
                 self.write_envelope(tmp, "pex", -0.4, "fine")
                 self.assertEqual(mtr.main(["--check", *args]), 2)
+
+    def test_same_day_rerun_binds_its_own_manifest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            stem = root / "threshold.pvt.20261229-b"
+            run = "20261229-issue662-threshold-b"
+            manifest = root / f"manifests/artifacts/comparator-pex-{run}.manifest.json"
+            manifest.parent.mkdir(parents=True)
+            manifest.write_text(json.dumps({"entries": [{
+                "name": f"sim/comparator-pex/reports/{run}/devonly.pvt.json", "sha256": "a" * 64}]}))
+            result = {"inputs": [{"file": "devonly.pvt.json", "sha256": "a" * 64}]}
+            with patch.object(mtr, "ROOT", root):
+                mtr.bind_manifest(result, stem)
+            self.assertEqual(result["manifest"], manifest.relative_to(root).as_posix())
 
     def test_same_leg_timestep_swap_rejected_with_matching_manifest(self):
         with tempfile.TemporaryDirectory() as tmp:

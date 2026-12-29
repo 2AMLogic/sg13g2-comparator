@@ -164,10 +164,8 @@ def request(leg: str, kind: str) -> dict:
     if kind == "pvt":
         # the fleet is vCPU-budgeted: wait for capacity, do not refuse the step
         req["batch"] = {"capacity_wait_s": CAPACITY_WAIT_S}
-    else:
-        # klt applies this window to the probe and records it in the corner
-        # envelope. It only echoes analysis_args for an explicit override.
-        req["analysis_overrides"] = [{"match": {}, "args": args}]
+    # klt records the executed analysis_args for an explicit override.
+    req["analysis_overrides"] = [{"match": {}, "args": args}]
     return req
 
 

@@ -7,9 +7,9 @@
 required for all three legs) and, optionally, the single-corner numerics checks
 `<leg>.nominal.json`, `<leg>.fine.json`, `<leg>.history.json`. Every envelope
 must match its generated bench, included DUT and entry in the dated artifact
-manifest. A probe must also record the transient arguments used for its
-corner. Writes (or with --check, verifies) `<out_stem>.json` and
-`<out_stem>.md`, where the stem ends in the manifest's YYYYMMDD.
+manifest. Each returned corner must record the expected transient arguments.
+Writes (or with --check, verifies) `<out_stem>.json` and `<out_stem>.md`,
+where the stem ends in the manifest's date and optional rerun suffix.
 
 A threshold comes only from recorded (vd, decision) pairs: the highest vd that
 read below the threshold and the lowest that read above it. It is valid only if
@@ -18,6 +18,7 @@ anything else is reported as unresolved, never filled in.
 """
 import hashlib
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -150,7 +151,7 @@ def stats(values: list) -> dict:
 
 
 def read_envelope(path: Path, leg: str, kind: str) -> tuple:
-    """Read and hash once, then verify the netlist closure and probe analysis."""
+    """Read and hash once, then verify the netlist closure and executed analyses."""
     env, digest = load_hashed(path)
     envir = env.get("environment") or {}
     expected = [hashlib.sha256(mt.bench(leg).encode()).hexdigest(),
@@ -183,18 +184,19 @@ def read_envelope(path: Path, leg: str, kind: str) -> tuple:
         if set(by_id) != {NOMINAL_ID + suffix}:
             raise ValueError(f"{path.name}: expected one {kind} corner")
 
-    prov = {"file": path.name, "sha256": digest.removeprefix("sha256:"),
+    expected_args = mt.tran_args(kind)
+    for cid, corner in by_id.items():
+        args = corner.get("analysis_args")
+        if args != expected_args:
+            raise ValueError(f"{path.name} ({cid}): expected executed transient arguments {expected_args!r}, "
+                             f"got {args!r}")
+
+    prov = {"file": path.name, "analysis_args": expected_args, "sha256": digest.removeprefix("sha256:"),
             "status": env.get("status"), "where": backend,
             "klt_version": (env.get("provenance") or {}).get("klt_version"), "jobs": jobs,
             "netlist_closure_sha256": expected, "netlist_closure_scope": envir.get("netlist_closure_scope"),
             "runner_compatibility": sorted({f["runner_compatibility"] for f in fleet
                                             if f.get("runner_compatibility")})}
-    if kind in PROBES:
-        args = next(iter(by_id.values())).get("analysis_args")
-        expected_args = mt.tran_args(kind)
-        if args != expected_args:
-            raise ValueError(f"{path.name}: expected executed transient arguments {expected_args!r}, got {args!r}")
-        prov["analysis_args"] = args
     return by_id, prov
 
 
@@ -262,10 +264,11 @@ def reduce_dir(envdir: Path) -> dict:
 
 def bind_manifest(result: dict, stem: Path):
     """Require the exact set of named, hash-verified inputs for the report date."""
-    day = stem.name.split(".")[-1]
-    if len(day) != 8 or not day.isdigit():
-        raise ValueError("report stem must end in .YYYYMMDD")
-    run = f"{day}-issue662-threshold"
+    date = re.fullmatch(r"([0-9]{8})(-[a-z])?", stem.suffix[1:])
+    if not date:
+        raise ValueError("report stem must end in .YYYYMMDD, optionally followed by a rerun suffix such as -b")
+    day, revision = date.groups(default="")
+    run = f"{day}-issue662-threshold{revision}"
     manifest = f"manifests/artifacts/comparator-pex-{run}.manifest.json"
     doc, _ = load_hashed(ROOT / manifest)
     entries = doc["entries"]
