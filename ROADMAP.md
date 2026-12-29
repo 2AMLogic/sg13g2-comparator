@@ -79,7 +79,12 @@ device-only step is the larger conditional increment of the 50 mV decision-time
 excess at all 45 corners, and that with zero routing RC the time already
 exceeds 1.5 ns at 24 of 45. It does not attribute the paired -0.91 mV
 input-referred shift: no deterministic fine-step whole-latch offset bench
-exists. It is diagnostic, not compliance evidence.
+exists. It is diagnostic, not compliance evidence. The
+follow-up split (#686, `reports/split-fingers-junctions.20261229.md`) puts that
+step on finger splitting rather than junction size: restoring the tail device
+`MT` alone recovers 1.46 of 1.50 ns at the slowest corner, with its current
+against the single-card mirror reference as the likely mechanism. Also
+diagnostic.
 
 **Common-mode range: no row is ratified, and none is proposed.** The
 three-point DR-0004 draft (PR #166) closed unmerged. The continuous-window

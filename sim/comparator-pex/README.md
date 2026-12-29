@@ -1170,3 +1170,20 @@ layout, sizing, manifest or signoff-report change is made.
   ```
 - Follow-on rulings/issues remain separate and unchanged: option (b) (spec DR for Row 3 / small-overdrive) vs option (c)
   (layout/sizing redesign), `monte_carlo.seed_scope`, DR-0002 Row 4 on #476, and whether Row 5 gets a Target.
+
+## Update 2026-12-29: finger count against junction size (issue #686)
+
+**Diagnostic only**: no layout, sizing or spec change, and no compliance claim. Report:
+`reports/split-fingers-junctions.20261229.{md,json}`; raw envelopes, decks and logs:
+`reports/20261229-issue686-split.md` (artifact store).
+
+- `make_split.py [--check]` writes `dut/comparator.fingers64_schjunc.sp` (64 drawn fingers, schematic junction
+  totals) and `dut/comparator.fingers24_drawnjunc.sp` (24 schematic cards, drawn junction totals), with their
+  testbenches and 45-corner requests. The scaling rule is in its docstring; `tests/test_split.py` asserts the
+  per-transistor, per-net totals.
+- The slowdown comes from fingers (per-card width and count), not junction size. At `ss/-40C/1.32 V`,
+  restoring `MT` alone recovers 1.463 of the 1.502 ns of `td_a`.
+- `MT` against its mirror reference `XMB` (testbench, 10 um single card) is the likely mechanism: eight 5 um
+  cards pass about a third of the current of one 40 um card. Splitting `XMB` into 5 um cards still leaves
+  device-only `td_a` at 1.635 ns.
+- Sharing every end diffusion (an upper-bound estimate) gains about 0.05 ns.
