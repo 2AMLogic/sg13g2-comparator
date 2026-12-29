@@ -63,6 +63,11 @@ class Bench(unittest.TestCase):
         for path, text in mt.build().items():
             self.assertEqual(path.read_text(), text, path.name)
 
+    def test_pvt_requests_wait_for_fleet_capacity(self):
+        for leg in mt.LEGS:
+            with self.subTest(leg=leg):
+                self.assertEqual(mt.request(leg, "pvt")["batch"]["capacity_wait_s"], 600)
+
 
 class Reduce(unittest.TestCase):
     def test_measured_width_bound_before_rounding(self):

@@ -151,15 +151,11 @@ evidence for Row 1** or any other row, and not a sigma.
   launch attempt from 05:52 to 08:19 UTC that day.
   On 2026-12-29 the two stored grids were re-graded against the strict endpoint
   bound, and nine fresh probes (same single corner, klt 0.10.15, one ngspice
-  thread) replaced the originals. The eleven inputs are under
+  thread) replaced the originals. The manifest for these two grids and nine probes is
   `manifests/artifacts/comparator-pex-20261229-issue662-threshold.manifest.json`.
-  Schematic grid: 45 of 45 corners resolved on all instances. Full-PEX grid:
-  direct and swapped instances resolved at 45 of 45; the +0.5 mV instance is
-  unresolved at one corner (bracket [-1.024990, -0.974986] mV, wider than
-  0.05 mV), so its positive control is 44 pass / 0 fail / 1 unresolved. The
-  full-PEX `nominal` probe is unresolved on the same instance with the same
-  bracket. The other eight probes resolve, and their controls pass.
-  Still missing: the device-only grid. Save it as `devonly.pvt.json`, add it to
+  The reducer needs all three grids to report bracket endpoints, control
+  grades and unresolved points. Save the missing device-only grid as
+  `devonly.pvt.json`, add it to
   the dated manifest with the other eleven, and generate the record with
   `make_threshold_report.py <dir> sim/comparator-pex/reports/threshold.pvt.<YYYYMMDD>`,
   where `<YYYYMMDD>` names the matching manifest (20261229 reuses the one above).
