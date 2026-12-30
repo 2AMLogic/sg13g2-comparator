@@ -37,11 +37,12 @@ import math
 import statistics
 import sys
 from pathlib import Path
-from statistics import NormalDist
 
 HERE = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True  # --check must leave the tree untouched
+sys.path.insert(0, str(HERE.parent))
 sys.path.insert(0, str(HERE))  # also under `python3 -I`
+from kltsim.grade import probit_slope_sigma, three_sigma_dr_basis as three_sigma  # noqa: E402
 from make_mc_rollup import _vos_pairs  # noqa: E402
 from report_writer import write_pair  # noqa: E402
 
@@ -53,11 +54,6 @@ BOUNDS = {"row1_target_3sigma_mv": 15.0, "row1_stretch_3sigma_mv": 8.0,
           "row2_target_mv_rms": 1.0, "row2_stretch_mv_rms": 0.6, "source": "spec/decision-records/0002"}
 LEGS = ("schematic", "extracted")
 MET = "met at every PVT grid point"
-
-
-def three_sigma(n, s, step):
-    """DR-0002 Row 1's per-point statistic: 3 x population sigma net of the staircase quantization."""
-    return 3.0 * math.sqrt(max(s * s * (n - 1) / n - step * step / 12.0, 0.0))
 
 
 def bound_verdict(values, limit, unit="mV"):
@@ -123,7 +119,7 @@ def two_rung(counts):
             return None, (tag, f"saturated {name}: {counts[name]['high']} of {counts[name]['n']} HIGH")
     if p_plus <= p_minus:
         return None, ("O", f"rungs not ordered (p+ {p_plus:.4f} <= p- {p_minus:.4f}): no positive slope")
-    return 2.0 * NOISE["od_x_mv"] / (NormalDist().inv_cdf(p_plus) - NormalDist().inv_cdf(p_minus)), None
+    return probit_slope_sigma(p_plus, p_minus, NOISE["od_x_mv"]), None
 
 
 def noise_point(point, path):
