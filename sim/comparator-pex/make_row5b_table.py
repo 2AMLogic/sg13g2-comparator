@@ -49,7 +49,7 @@ sys.dont_write_bytecode = True  # --check must leave the tree untouched
 sys.path.insert(0, str(HERE))  # also under `python3 -I`
 from make_delta_table import canonical, load_hashed  # noqa: E402
 from make_mc_grid import bound_verdict  # noqa: E402
-from make_row4a_table import envelope, gather, jobs, points  # noqa: E402
+from make_row4a_table import envelope, gather, points, provenance  # noqa: E402
 from make_row45_table import split  # noqa: E402
 from report_writer import write_pair  # noqa: E402
 
@@ -392,29 +392,12 @@ def build(source):
         raise ValueError("delta[] rows are not named as the request's measurements")
     pts = corners(rows, tb.get("sides") or {})
     r5 = row5b(pts)
-    prov, ext, bb = env.get("provenance") or {}, env.get("extraction") or {}, env.get("body_bias") or {}
     return {
         "issue": 61,
         "purpose": "DR-0002 Row 5b, the average power, on the extracted netlist by the p_avg instrument of the klt sim "
                    "port bench `regeneration`, read from a klt pex envelope; nothing simulated",
         "basis": "deterministic corner matrix, mismatch off: no Monte Carlo, no seed, no sigma",
-        "source_envelope": source.name,
-        "source_envelope_sha256": sha,
-        "request": {k: tb.get(k) for k in ("request", "request_sha256", "netlist", "netlist_sha256",
-                                             "schematic_netlist", "schematic_netlist_sha256")},
-        "spec_row_prefix": prefix,
-        "envelope_status": env.get("status"),
-        "envelope_counts": {k: env.get(k) for k in ("corner_count", "passed", "failed", "errored", "schematic_failed")},
-        "klt_version": prov.get("klt_version"),
-        "klt_git_commit": prov.get("klt_git_commit"),
-        "layout_content_hash": (prov.get("input") or {}).get("content_hash"),
-        "extracted_netlist_sha256": ext.get("netlist_sha256"),
-        "extraction_model": {k: (ext.get("model") or {}).get(k)
-                             for k in ("capacitance", "coupling", "resistance", "frequency")},
-        "body_bias": {k: bb.get(k) for k in ("status", "unbiased_device_count")},
-        "model_mismatch": mm.get("kind"),
-        "model_mismatch_counts": mm.get("counts") or None,
-        "legs": jobs(env),
+        **provenance(source, env, mm, sha, prefix),
         "bounds_quoted": BOUNDS,
         "row5b_power": r5,
         "schematic_leg_vs_decision_records": versus_decision_records(r5),

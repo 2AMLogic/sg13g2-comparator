@@ -377,20 +377,11 @@ def jobs(env):
     return out
 
 
-def build(source):
-    env, mm, sha = envelope(source)
+def provenance(source, env, mm, sha, prefix):
+    """The report fields that identify the run behind an envelope, shared with Row 5b."""
     tb = env["testbenches"][0]
-    rows, prefix = gather(env)
-    names = tb["measurement_names"]
-    if set(rows) - set(names) or any("." in n for n in names):
-        raise ValueError("delta[] rows are not named as the request's measurements")
-    pts = corners(rows, tb.get("sides") or {})
-    r4a = row4a(pts)
     prov, ext, bb = env.get("provenance") or {}, env.get("extraction") or {}, env.get("body_bias") or {}
     return {
-        "issue": 61,
-        "purpose": "DR-0002 Row 4a, the injected charge, on the extracted netlist by the direct Q_kick instrument of "
-                   "the klt sim port bench `kickback`, read from a klt pex envelope; nothing simulated",
         "source_envelope": source.name,
         "source_envelope_sha256": sha,
         "request": {k: tb.get(k) for k in ("request", "request_sha256", "netlist", "netlist_sha256",
@@ -408,6 +399,23 @@ def build(source):
         "model_mismatch": mm.get("kind"),
         "model_mismatch_counts": mm.get("counts") or None,
         "legs": jobs(env),
+    }
+
+
+def build(source):
+    env, mm, sha = envelope(source)
+    tb = env["testbenches"][0]
+    rows, prefix = gather(env)
+    names = tb["measurement_names"]
+    if set(rows) - set(names) or any("." in n for n in names):
+        raise ValueError("delta[] rows are not named as the request's measurements")
+    pts = corners(rows, tb.get("sides") or {})
+    r4a = row4a(pts)
+    return {
+        "issue": 61,
+        "purpose": "DR-0002 Row 4a, the injected charge, on the extracted netlist by the direct Q_kick instrument of "
+                   "the klt sim port bench `kickback`, read from a klt pex envelope; nothing simulated",
+        **provenance(source, env, mm, sha, prefix),
         "bounds_quoted": BOUNDS,
         "row4a_charge": r4a,
         "schematic_leg_vs_dr0003": versus_dr0003(r4a, pts),
