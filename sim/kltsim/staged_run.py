@@ -37,6 +37,7 @@ import json
 import os
 import re
 import time
+from collections.abc import Callable
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -61,17 +62,19 @@ def pair(out_dir: Path, tag: str, suffix: str = "") -> tuple[Path, Path]:
 
 
 def read_pair(out_dir: Path, tag: str, envelope: Path, invocation: Path,
-              expected: dict, *, label: str, identity_error: str) -> dict:
+              expected_fields: Callable[[], dict], *, label: str, identity_error: str) -> dict:
     """Bind a saved pair to the staged ``<tag>.request.json`` and its body,
     and return the parsed envelope.
 
     ``envelope`` and ``invocation`` may be live or archived paths. The
     envelope's input hash (and ``environment.netlist_sha256``, when present)
-    must match the staged body, every ``expected`` field must equal the
-    invocation's, and the invocation's digests must match the request and
-    envelope bytes. ``label`` names the part in an unparsable-pair refusal;
-    ``identity_error`` follows the invocation's file name when an expected
-    field differs.
+    must match the staged body, every field returned by ``expected_fields()``
+    must equal the invocation's, and the invocation's digests must match the
+    request and envelope bytes. The callback is evaluated after the body
+    provenance check so that earlier evidence errors take precedence over
+    errors loading invocation metadata. ``label`` names the part in an
+    unparsable-pair refusal. ``identity_error`` follows the invocation's file
+    name when an expected field differs.
     """
     for path in (envelope, invocation):
         if path.is_symlink() or not path.is_file():
@@ -93,6 +96,7 @@ def read_pair(out_dir: Path, tag: str, envelope: Path, invocation: Path,
     if (recorded_body != "sha256:" + body_sha or not isinstance(environment, dict)
             or environment.get("netlist_sha256", body_sha) != body_sha):
         raise StagedRunError(f"{envelope.name}: simulated netlist differs from {body.name}")
+    expected = expected_fields()
     if any(inv.get(k) != value for k, value in expected.items()):
         raise StagedRunError(f"{invocation.name}: {identity_error}")
     problems = []

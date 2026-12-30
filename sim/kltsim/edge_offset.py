@@ -231,7 +231,7 @@ def _read_pair(out_dir: Path, tag: str, cond: cmband.Condition,
     """Bind the simulated body and the invocation to the verified edge inputs."""
     with _edge_errors():
         return staged_run.read_pair(
-            out_dir, tag, envelope, invocation, {"tag": tag, **edge_extra(cond)},
+            out_dir, tag, envelope, invocation, lambda: {"tag": tag, **edge_extra(cond)},
             label=tag, identity_error=f"invocation does not identify {tag} at {cond.name}")
 
 

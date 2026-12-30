@@ -498,6 +498,22 @@ class Runner(unittest.TestCase):
         base.update(kw)
         return argparse.Namespace(**base)
 
+    def test_read_pair_accepts_minimal_invocation_and_rejects_wrong_identity(self):
+        with tempfile.TemporaryDirectory() as td:
+            campaign = materialize(Path(td), {"w12": envelope("w12", [])})
+            out = campaign / "w12"
+            env_path, inv_path = staged_run.pair(out, kd.TAG)
+            invocation = json.loads(inv_path.read_bytes())
+            required = {key: invocation[key] for key in (
+                "tag", "width", "issue", "request_sha256", "envelope_sha256")}
+            inv_path.write_text(json.dumps(required), encoding="utf-8")
+            self.assertEqual(kd.read_pair(out, "w12"), (env_path, inv_path))
+            for field, wrong in (("tag", "other"), ("width", "w8"), ("issue", kd.ISSUE + 1)):
+                with self.subTest(field=field):
+                    inv_path.write_text(json.dumps({**required, field: wrong}), encoding="utf-8")
+                    with self.assertRaisesRegex(kd.KickbackDecisionError, "invocation does not identify"):
+                        kd.read_pair(out, "w12")
+
     def test_run_submits_through_staged_run_and_skips_an_existing_pair(self):
         with tempfile.TemporaryDirectory() as td:
             campaign = materialize(Path(td), {"w12": None})

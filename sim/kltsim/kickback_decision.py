@@ -261,7 +261,7 @@ def _read_pair(out_dir: Path, name: str, envelope: Path, invocation: Path) -> di
     """Bind the simulated body and the invocation to the verified inputs."""
     try:
         return staged_run.read_pair(
-            out_dir, TAG, envelope, invocation, {"tag": TAG, "width": name, "issue": ISSUE},
+            out_dir, TAG, envelope, invocation, lambda: {"tag": TAG, "width": name, "issue": ISSUE},
             label=name,
             identity_error=f"invocation does not identify the issue #{ISSUE} `{name}` grid")
     except staged_run.StagedRunError as exc:

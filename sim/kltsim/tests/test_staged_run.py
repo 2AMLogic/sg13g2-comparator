@@ -131,7 +131,7 @@ class ReadPair(unittest.TestCase):
         return env_path, inv_path
 
     def read(self, paths):
-        return sr.read_pair(self.out, "p", *paths, {"tag": "p", "issue": 1},
+        return sr.read_pair(self.out, "p", *paths, lambda: {"tag": "p", "issue": 1},
                             label="arm", identity_error="not this part")
 
     def test_accepts_live_and_archived_pairs(self):

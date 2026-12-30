@@ -184,7 +184,7 @@ def _read_pair(out_dir: Path, tag: str, envelope: Path, invocation: Path) -> dic
     """Bind the simulated body and the invocation to the verified inputs."""
     try:
         return staged_run.read_pair(
-            out_dir, tag, envelope, invocation, {"tag": tag, **extra()},
+            out_dir, tag, envelope, invocation, lambda: {"tag": tag, **extra()},
             label=tag, identity_error=f"invocation does not identify {tag}")
     except staged_run.StagedRunError as exc:
         raise PopulationError(str(exc)) from exc

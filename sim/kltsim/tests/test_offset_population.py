@@ -305,6 +305,31 @@ class Runner(unittest.TestCase):
             with self.assertRaises(op.PopulationError):
                 op.staged_campaign(None, "c")
 
+    def test_grade_checks_evidence_before_loading_invocation_metadata(self):
+        with tempfile.TemporaryDirectory() as td:
+            out = materialize(Path(td))
+            tag = TAGS[0]
+            write_pair(out, tag, env(tag))
+            envelope, _ = staged_run.pair(out, tag)
+            wrong_body = {"provenance": {"input": {"content_hash": "sha256:" + "0" * 64}}}
+            args = ["grade", "--campaign", out.name, "--root", td]
+            for raw, message in (
+                    (None, f"missing or unsafe evidence file: {envelope}"),
+                    ("{", f"{tag}: invalid evidence pair:"),
+                    (json.dumps(wrong_body), f"{envelope.name}: simulated netlist differs")):
+                with self.subTest(message=message):
+                    if raw is None:
+                        envelope.unlink()
+                    else:
+                        envelope.write_text(raw, encoding="utf-8")
+                    err = io.StringIO()
+                    with mock.patch.object(op, "extra",
+                                           side_effect=build_mod.BuildError("DUT binding changed")) as extra, \
+                            contextlib.redirect_stderr(err):
+                        self.assertEqual(rop.main(args), 2)
+                        self.assertIn(message, err.getvalue())
+                        extra.assert_not_called()
+
     def test_cli_build_is_append_only(self):
         with tempfile.TemporaryDirectory() as td:
             out = io.StringIO()
