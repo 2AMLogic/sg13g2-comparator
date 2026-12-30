@@ -607,6 +607,29 @@ class Runner(unittest.TestCase):
         self.assertEqual(rc, 2)
         self.assertIn("edge-grade", err)
 
+    def test_edge_grade_checks_evidence_before_loading_invocation_metadata(self):
+        campaign = self.root / "c"
+        build_mod.commit_inputs(eo.plan_edge_inputs(LOW, campaign))
+        tag = TAGS[0]
+        envelope, _ = _write_pair(campaign, tag, LOW, {})
+        wrong_body = {"provenance": {"input": {"content_hash": "sha256:" + "0" * 64}}}
+        args = ["--edge", LOW.name, "--campaign", campaign.name, "--root", str(self.root)]
+        for raw, message in (
+                (None, f"missing or unsafe evidence file: {envelope}"),
+                ("{", f"{tag}: invalid evidence pair:"),
+                (json.dumps(wrong_body), f"{envelope.name}: simulated netlist differs")):
+            with self.subTest(message=message):
+                if raw is None:
+                    envelope.unlink()
+                else:
+                    envelope.write_text(raw, encoding="utf-8")
+                with mock.patch.object(eo, "edge_extra",
+                                       side_effect=build_mod.BuildError("DUT binding changed")) as extra:
+                    rc, _, err = self._run("edge-grade", *args)
+                    self.assertEqual(rc, 2)
+                    self.assertIn(message, err)
+                    extra.assert_not_called()
+
     def test_nominal_and_opposite_edge_evidence_cannot_be_graded_or_published(self):
         nominal = build_mod.EXPERIMENT_DIR / "campaigns" / "20261010-n200"
         low = self.root / "low"

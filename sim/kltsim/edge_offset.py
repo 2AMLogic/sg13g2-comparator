@@ -61,7 +61,6 @@ from . import artifacts
 from . import build as build_mod
 from . import cmband
 from . import declared_n
-from . import grade
 from . import staged_run
 from . import yield_reports
 
@@ -230,35 +229,10 @@ def _check_inputs(out_dir: Path, cond: cmband.Condition, tags: list[str]) -> Non
 def _read_pair(out_dir: Path, tag: str, cond: cmband.Condition,
                envelope: Path, invocation: Path) -> dict:
     """Bind the simulated body and the invocation to the verified edge inputs."""
-    for path in (envelope, invocation):
-        if path.is_symlink() or not path.is_file():
-            raise EdgeError(f"missing or unsafe evidence file: {path}")
-    request = out_dir / f"{tag}.request.json"
-    raw = envelope.read_bytes()
-    try:
-        env = json.loads(raw)
-        inv = json.loads(invocation.read_bytes())
-        if not isinstance(env, dict) or not isinstance(inv, dict):
-            raise ValueError("expected JSON objects")
-        recorded_body = env["provenance"]["input"]["content_hash"]
-    except (ValueError, KeyError, TypeError) as exc:
-        raise EdgeError(f"{tag}: invalid evidence pair: {exc}") from exc
-    request_bytes = request.read_bytes()
-    body = out_dir / json.loads(request_bytes)["netlist"]
-    body_sha = build_mod.sha256_file(body)
-    environment = env.get("environment", {})
-    if (recorded_body != "sha256:" + body_sha or not isinstance(environment, dict)
-            or environment.get("netlist_sha256", body_sha) != body_sha):
-        raise EdgeError(f"{envelope.name}: simulated netlist differs from {body.name}")
-    expected = {"tag": tag, **edge_extra(cond)}
-    if any(inv.get(k) != value for k, value in expected.items()):
-        raise EdgeError(f"{invocation.name}: invocation does not identify {tag} at {cond.name}")
-    problems = []
-    grade.check_invocation_digests(tag, inv, {"request_sha256": build_mod.sha256_bytes(request_bytes)},
-                                   build_mod.sha256_bytes(raw), problems)
-    if problems:
-        raise EdgeError(problems[0])
-    return env
+    with _edge_errors():
+        return staged_run.read_pair(
+            out_dir, tag, envelope, invocation, lambda: {"tag": tag, **edge_extra(cond)},
+            label=tag, identity_error=f"invocation does not identify {tag} at {cond.name}")
 
 
 def _check_campaign(out_dir: Path, cond: cmband.Condition, tags: list[str]) -> None:

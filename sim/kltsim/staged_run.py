@@ -23,6 +23,10 @@ invocation metadata:
 * one part is submitted or resumed under an advisory lock, so two sessions
   cannot race the same request.
 
+:func:`read_pair` is the shared check that binds a saved envelope and
+invocation to the staged request and body; each caller states which
+invocation fields identify its own part.
+
 Nothing here runs a grid locally and nothing here decides what a result
 means.
 """
@@ -33,8 +37,12 @@ import json
 import os
 import re
 import time
+from collections.abc import Callable
 from contextlib import contextmanager
 from pathlib import Path
+
+from . import build as build_mod
+from . import grade as grade_mod
 
 CAPACITY_RETRY_WAIT_S = 300
 CAPACITY_RETRIES = 6
@@ -51,6 +59,53 @@ def pair(out_dir: Path, tag: str, suffix: str = "") -> tuple[Path, Path]:
     """The ``(envelope, invocation)`` paths of one part."""
     return (out_dir / f"{tag}.envelope{suffix}.json",
             out_dir / f"{tag}.invocation{suffix}.json")
+
+
+def read_pair(out_dir: Path, tag: str, envelope: Path, invocation: Path,
+              expected_fields: Callable[[], dict], *, label: str, identity_error: str) -> dict:
+    """Bind a saved pair to the staged ``<tag>.request.json`` and its body,
+    and return the parsed envelope.
+
+    ``envelope`` and ``invocation`` may be live or archived paths. The
+    envelope's input hash (and ``environment.netlist_sha256``, when present)
+    must match the staged body, every field returned by ``expected_fields()``
+    must equal the invocation's, and the invocation's digests must match the
+    request and envelope bytes. The callback is evaluated after the body
+    provenance check so that earlier evidence errors take precedence over
+    errors loading invocation metadata. ``label`` names the part in an
+    unparsable-pair refusal. ``identity_error`` follows the invocation's file
+    name when an expected field differs.
+    """
+    for path in (envelope, invocation):
+        if path.is_symlink() or not path.is_file():
+            raise StagedRunError(f"missing or unsafe evidence file: {path}")
+    request = out_dir / f"{tag}.request.json"
+    raw = envelope.read_bytes()
+    try:
+        env = json.loads(raw)
+        inv = json.loads(invocation.read_bytes())
+        if not isinstance(env, dict) or not isinstance(inv, dict):
+            raise ValueError("expected JSON objects")
+        recorded_body = env["provenance"]["input"]["content_hash"]
+    except (ValueError, KeyError, TypeError) as exc:
+        raise StagedRunError(f"{label}: invalid evidence pair: {exc}") from exc
+    request_bytes = request.read_bytes()
+    body = out_dir / json.loads(request_bytes)["netlist"]
+    body_sha = build_mod.sha256_file(body)
+    environment = env.get("environment", {})
+    if (recorded_body != "sha256:" + body_sha or not isinstance(environment, dict)
+            or environment.get("netlist_sha256", body_sha) != body_sha):
+        raise StagedRunError(f"{envelope.name}: simulated netlist differs from {body.name}")
+    expected = expected_fields()
+    if any(inv.get(k) != value for k, value in expected.items()):
+        raise StagedRunError(f"{invocation.name}: {identity_error}")
+    problems = []
+    grade_mod.check_invocation_digests(
+        tag, inv, {"request_sha256": build_mod.sha256_bytes(request_bytes)},
+        build_mod.sha256_bytes(raw), problems)
+    if problems:
+        raise StagedRunError(problems[0])
+    return env
 
 
 @contextmanager

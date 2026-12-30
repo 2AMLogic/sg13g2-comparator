@@ -50,7 +50,6 @@ from . import artifacts
 from . import build as build_mod
 from . import declared_n
 from . import edge_offset
-from . import grade
 from . import staged_run
 from . import yield_reports
 from .benches import offset_mc_with_n
@@ -183,35 +182,12 @@ def check_inputs(out_dir: Path, tags: list[str]) -> None:
 
 def _read_pair(out_dir: Path, tag: str, envelope: Path, invocation: Path) -> dict:
     """Bind the simulated body and the invocation to the verified inputs."""
-    for path in (envelope, invocation):
-        if path.is_symlink() or not path.is_file():
-            raise PopulationError(f"missing or unsafe evidence file: {path}")
-    request = out_dir / f"{tag}.request.json"
-    raw = envelope.read_bytes()
     try:
-        env = json.loads(raw)
-        inv = json.loads(invocation.read_bytes())
-        if not isinstance(env, dict) or not isinstance(inv, dict):
-            raise ValueError("expected JSON objects")
-        recorded_body = env["provenance"]["input"]["content_hash"]
-    except (ValueError, KeyError, TypeError) as exc:
-        raise PopulationError(f"{tag}: invalid evidence pair: {exc}") from exc
-    request_bytes = request.read_bytes()
-    body = out_dir / json.loads(request_bytes)["netlist"]
-    body_sha = build_mod.sha256_file(body)
-    environment = env.get("environment", {})
-    if (recorded_body != "sha256:" + body_sha or not isinstance(environment, dict)
-            or environment.get("netlist_sha256", body_sha) != body_sha):
-        raise PopulationError(f"{envelope.name}: simulated netlist differs from {body.name}")
-    expected = {"tag": tag, **extra()}
-    if any(inv.get(k) != value for k, value in expected.items()):
-        raise PopulationError(f"{invocation.name}: invocation does not identify {tag}")
-    problems = []
-    grade.check_invocation_digests(tag, inv, {"request_sha256": build_mod.sha256_bytes(request_bytes)},
-                                   build_mod.sha256_bytes(raw), problems)
-    if problems:
-        raise PopulationError(problems[0])
-    return env
+        return staged_run.read_pair(
+            out_dir, tag, envelope, invocation, lambda: {"tag": tag, **extra()},
+            label=tag, identity_error=f"invocation does not identify {tag}")
+    except staged_run.StagedRunError as exc:
+        raise PopulationError(str(exc)) from exc
 
 
 def _pair(out_dir: Path, tag: str, suffix: str = "") -> tuple[Path, Path]:
