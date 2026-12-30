@@ -1,7 +1,7 @@
 # Work plan
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-29T14:41:07Z (snapshot; compare against live labels)_
+_Generated: 2026-12-30T05:00:09Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -19,7 +19,6 @@ _None._
 `loom:important`; taken before unlabelled work.
 
 - **#556**: Collect and publish the four corrected cold-edge fleet results for PR #554 *(held)*
-- **#662**: Add a fine-step static-offset bench for the whole latch on schematic, device-only and PEX netlists
 
 ## Ready
 
@@ -37,13 +36,13 @@ _None._
 
 Issues currently being built (`loom:building`).
 
-- **#662**: Add a fine-step static-offset bench for the whole latch on schematic, device-only and PEX netlists
+_None._
 
 ## PRs Awaiting Review
 
 PRs waiting on Judge (`loom:review-requested`).
 
-- **#674**: sim(comparator-pex): add bisection static-threshold bench for schematic, device-only and PEX (#662)
+_None._
 
 ## Approved (Awaiting Merge)
 
@@ -57,11 +56,13 @@ Issues carrying `loom:curated`.
 
 - **#61**: Post-layout: klt pex extraction and spec re-run on the extracted netlist (T1 item 7) *(curated)* *(held)*
 - **#556**: Collect and publish the four corrected cold-edge fleet results for PR #554 *(curated)* *(held)*
-- **#662**: Add a fine-step static-offset bench for the whole latch on schematic, device-only and PEX netlists *(curated)*
 
 ## Proposed (Architect / Hermit)
 
 - **#683**: Remove the Git helper’s unchecked mode for append-only evidence lookups *(hermit)*
+- **#688**: Share staged evidence validation across the offset and kickback drivers *(hermit)*
+- **#691**: Reuse the DR-0002 grader formulas in the PEX Monte Carlo grid *(hermit)*
+- **#693**: Share envelope provenance fields across the PEX charge and power reports *(hermit)*
 
 ## Epics
 
@@ -73,13 +74,13 @@ Issues carrying `loom:curated`.
 |------|-------|
 | Operator merge-risk holds | 0 |
 | Very important | 1 |
-| Important | 2 |
+| Important | 1 |
 | Ready (`loom:issue`, net of holds/building/open-linked-PRs) | 0 |
-| In Progress (`loom:building`) | 1 |
+| In Progress (`loom:building`) | 0 |
 | Held, no other bucket | 2 |
-| PRs awaiting review | 1 |
+| PRs awaiting review | 0 |
 | Approved PRs awaiting merge | 0 |
-| Curated | 3 |
-| Architect / Hermit proposals | 1 |
+| Curated | 2 |
+| Architect / Hermit proposals | 4 |
 | Active epics | 1 |
 <!-- guide:plan-body:end -->
