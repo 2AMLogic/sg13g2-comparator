@@ -27,12 +27,10 @@ def git_env() -> dict:
     return {**os.environ, "GIT_NO_LAZY_FETCH": "1"}
 
 
-def git(repo: str, *args: str, error: type[Exception] = RuntimeError,
-        check: bool = True) -> bytes:
+def git(repo: str, *args: str, error: type[Exception] = RuntimeError) -> bytes:
     """Run ``git -C repo args`` and return stdout.
 
-    A non-zero exit raises ``error`` when ``check`` is true; otherwise it
-    returns ``b""``. A failure to execute git always raises ``error``.
+    A non-zero exit, or a failure to execute git, raises ``error``.
     """
     try:
         proc = subprocess.run(["git", "-C", repo, *args], stdout=subprocess.PIPE,
@@ -40,10 +38,8 @@ def git(repo: str, *args: str, error: type[Exception] = RuntimeError,
     except OSError as exc:
         raise error(f"cannot run git: {exc}") from exc
     if proc.returncode != 0:
-        if check:
-            msg = proc.stderr.decode("utf-8", "replace").strip()
-            raise error(f"git {' '.join(args)} failed: {msg}")
-        return b""
+        msg = proc.stderr.decode("utf-8", "replace").strip()
+        raise error(f"git {' '.join(args)} failed: {msg}")
     return proc.stdout
 
 

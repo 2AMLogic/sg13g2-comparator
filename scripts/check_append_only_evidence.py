@@ -105,7 +105,7 @@ def raw_diff(repo: str, base: str, head: str):
 
 def head_blob(repo: str, head: str, path: str) -> bytes | None:
     """Return the blob at head:path, or None if absent / not a blob."""
-    out = git(repo, "ls-tree", "-z", head, "--", path, check=False)
+    out = git(repo, "ls-tree", "-z", head, "--", path)
     if not out:
         return None
     meta, _, name = out.rstrip(b"\0").partition(b"\t")

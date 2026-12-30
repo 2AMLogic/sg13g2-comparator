@@ -10,6 +10,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 SCRIPT = Path(__file__).resolve().parents[1] / "check_append_only_evidence.py"
 spec = importlib.util.spec_from_file_location("check_append_only_evidence", SCRIPT)
@@ -291,6 +292,21 @@ class Revisions(Base):
         self.assertEqual(self.main("HEAD", "nonexistent"), 2)
         self.assertEqual(chk.main(["--repo", "/nonexistent-dir-xyz",
                                    "--base", "a", "--head", "b"]), 2)
+
+
+    def test_ls_tree_failure_exit_2(self):
+        """A failed registry lookup must not read as an absent registry (#683)."""
+        self.r.write("sim/a/records/a.json")
+        head = self.r.commit()
+        real_run = subprocess.run
+
+        def run(cmd, *a, **kw):
+            if "ls-tree" in cmd:
+                return subprocess.CompletedProcess(cmd, 128, b"", b"boom")
+            return real_run(cmd, *a, **kw)
+
+        with mock.patch.object(subprocess, "run", side_effect=run):
+            self.assertEqual(self.main(head), 2)
 
 
 class Exceptions(Base):
