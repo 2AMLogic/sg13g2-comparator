@@ -181,22 +181,19 @@ evidence for Row 1** or any other row, and not a sigma.
 - With klt, ngspice and the pinned SG13G2 models installed, run the
   standalone full-PEX comparison at −0.478125 mV with
   `OMP_THREAD_LIMIT=1 python3 sim/comparator-pex/threshold_integration.py`.
-- Status: **no 45-corner record yet** (issue #662). On 2026-12-26 the schematic and
-  full-PEX grids ran on the Spot batch fleet (`klt-sim-a322a4c119af`, 27 s, and
-  `klt-sim-72aea7737575`, 52 s; 45 simulated corners each). Their
-  envelopes and the nine tt / 27 C / 1.20 V single-corner checks (`nominal`, `fine`,
-  `history`, run locally) are in the artifact store under
-  `manifests/artifacts/comparator-pex-20261226-issue662-threshold.manifest.json`.
-  The device-only grid was refused fleet capacity (`batch_no_capacity`) on every
-  launch attempt from 05:52 to 08:19 UTC that day.
-  On 2026-12-29 the two stored grids were re-graded against the strict endpoint
-  bound, and nine fresh probes (same single corner, klt 0.10.15, one ngspice
-  thread) replaced the originals. The manifest for these two grids and nine probes is
-  `manifests/artifacts/comparator-pex-20261229-issue662-threshold.manifest.json`.
-  Both manifests describe the earlier shared-substrate bench. Run all three
-  grids and nine probes with the independent transients. Store the twelve
-  envelopes and their invocation files under a new dated manifest. Generate
-  the diagnostic with
+- Status: **recorded, DIAGNOSTIC** (issue #662, 2026-12-30):
+  [`reports/threshold.pvt.20261230.md`](reports/threshold.pvt.20261230.md) (JSON twin beside it). All three
+  45-corner grids and nine probes ran on the independent-transient bench; every bracket is resolved, every
+  injection and swap control passes, and no input is withheld from comparison. The schematic and device-only
+  thresholds are 0.000 mV at all 45 corners, and full PEX is -0.725 to -0.375 mV (mean -0.515 mV), so the whole
+  deterministic shift appears at the device-only -> full-PEX step (paired Monte-Carlo mean: -0.91 mV, a different
+  quantity). This is not Row 1 compliance evidence and changes no DR-0002 bound or design. The grids ran on the
+  Spot batch fleet (`klt-sim-b91ffb23bbc9`, `klt-sim-844b4fe394bf`, `klt-sim-f2fa83a133b4`) and the probes
+  locally; the host's klt was updated during the campaign, and the report's input table gives the version of each
+  envelope. The raw files are under
+  `manifests/artifacts/comparator-pex-20261230-issue662-threshold.manifest.json`; the report ends with the commands
+  that fetch them and run `--check`. The 2026-12-26 and 2026-12-29 manifests (`...-issue662-threshold`) describe
+  the earlier shared-substrate bench and are superseded by this record. For a later campaign, generate with
   `make_threshold_report.py <dir> sim/comparator-pex/reports/threshold.pvt.<YYYYMMDD>`,
   then repeat with `--check`. For a second run on the same date, for example,
   the stem `threshold.pvt.20261229-b` uses the manifest
@@ -1126,6 +1123,9 @@ layout, sizing, manifest or signoff-report change is made.
     schematic-only pre-history hysteresis bench. **Missing capability**: a deterministic fine-step static-offset /
     switching-threshold bench for whole-latch `comparator_dut` (`<= 0.05 mV` differential step or bisection/bracket
     around 0 mV, mismatch off, wired for schematic, device-only and full PEX).
+    (Added 2026-12-30: that bench now exists and has been run, see
+    [`reports/threshold.pvt.20261230.md`](reports/threshold.pvt.20261230.md) (issue #662, diagnostic). The text of
+    this study is left as it was written.)
   - **What the regeneration bench measured at 45 corners (sampled polarity, not a threshold)**: `dc_first` (`-0.1 mV`
     input) and `db_first` (`-1.0 mV`) are each one output sample at 18 ns, 8 ns after the first clock edge at 10 ns
     (`requests/regeneration.devonly.pvt.json`). `dc_first` reads LOW at 45/45 on schematic and 45/45 on device-only and
