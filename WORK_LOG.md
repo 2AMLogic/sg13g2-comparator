@@ -9,8 +9,16 @@ Merged pull requests and closed issues from the preceding 30 days, recorded by G
 
 ## Entries
 
+### 2026-12-30
+
+- **Issue #662** (closed): Run and publish the 45-corner static-offset diagnostic for schematic, device-only and PEX
+- **PR #692**: sim(comparator-pex): record the three-leg static switching-threshold diagnostic (#662)
+
 ### 2026-12-29
 
+- **Issue #686** (closed): Separate finger count from junction size in the comparator's post-layout slowdown
+- **PR #690**: diag(sim): separate finger count from junction size in the post-layout slowdown (#686)
+- **PR #689**: chore(loom): resync installed Loom to v0.20.203
 - **Issue #552** (closed): Measure strobe-qualified kickback residue at the two DR-0004 cold edge corners
 - **PR #685**: chore(loom): resync installed Loom to v0.20.200
 - **PR #684**: chore(loom): resync installed Loom to v0.20.199
