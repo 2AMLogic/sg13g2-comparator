@@ -105,6 +105,63 @@ class Submit(unittest.TestCase):
                 fleet.assert_not_called()
 
 
+class ReadPair(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.out = Path(self.tmp.name)
+        body = self.out / "p.body.spice"
+        body.write_text("* body\n", encoding="utf-8")
+        self.body_sha = sr.build_mod.sha256_file(body)
+        self.request = self.out / "p.request.json"
+        self.request.write_text(json.dumps({"netlist": body.name}), encoding="utf-8")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def write(self, *, suffix="", environment=None, **inv):
+        env_path, inv_path = sr.pair(self.out, "p", suffix)
+        env = {"provenance": {"input": {"content_hash": "sha256:" + self.body_sha}}}
+        if environment is not None:
+            env["environment"] = environment
+        env_path.write_text(json.dumps(env), encoding="utf-8")
+        record = {"tag": "p", "issue": 1,
+                  "request_sha256": sr.build_mod.sha256_file(self.request),
+                  "envelope_sha256": sr.build_mod.sha256_file(env_path), **inv}
+        inv_path.write_text(json.dumps(record), encoding="utf-8")
+        return env_path, inv_path
+
+    def read(self, paths):
+        return sr.read_pair(self.out, "p", *paths, {"tag": "p", "issue": 1},
+                            label="arm", identity_error="not this part")
+
+    def test_accepts_live_and_archived_pairs(self):
+        self.read(self.write())  # environment.netlist_sha256 is optional
+        self.read(self.write(environment={"netlist_sha256": self.body_sha}))
+        self.read(self.write(suffix=".interrupted-j1"))
+
+    def test_rejects_an_unbound_pair(self):
+        for kwargs, message in (
+                ({"environment": {"netlist_sha256": "0" * 64}}, "simulated netlist differs"),
+                ({"environment": []}, "simulated netlist differs"),
+                ({"issue": 2}, "p.invocation.json: not this part"),
+                ({"request_sha256": "0" * 64}, "request_sha256 mismatch"),
+                ({"envelope_sha256": None}, "envelope_sha256 is missing")):
+            with self.subTest(message), self.assertRaisesRegex(sr.StagedRunError, message):
+                self.read(self.write(**kwargs))
+
+    def test_rejects_unreadable_files(self):
+        env_path, inv_path = self.write()
+        inv_path.write_text("[]", encoding="utf-8")
+        with self.assertRaisesRegex(sr.StagedRunError, "^arm: invalid evidence pair"):
+            self.read((env_path, inv_path))
+        inv_path.unlink()
+        with self.assertRaisesRegex(sr.StagedRunError, "missing or unsafe"):
+            self.read((env_path, inv_path))
+        inv_path.symlink_to(self.request)
+        with self.assertRaisesRegex(sr.StagedRunError, "missing or unsafe"):
+            self.read((env_path, inv_path))
+
+
 class Resume(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
