@@ -11,6 +11,15 @@ Merged pull requests and closed issues from the preceding 30 days, recorded by G
 
 ### 2026-12-30
 
+- **Issue #688** (closed): Share staged evidence validation across the offset and kickback drivers
+- **PR #697**: Share staged evidence validation across the offset and kickback drivers
+- **Issue #683** (closed): Remove the Git helper’s unchecked mode for append-only evidence lookups
+- **PR #698**: Remove the Git helper's unchecked mode for append-only evidence lookups
+- **Issue #693** (closed): Share envelope provenance fields across the PEX charge and power reports
+- **PR #696**: sim(comparator-pex): share envelope provenance fields across the PEX charge and power reports
+- **Issue #691** (closed): Reuse the DR-0002 grader formulas in the PEX Monte Carlo grid
+- **PR #695**: Reuse DR-0002 grader formulas in the PEX Monte Carlo grid
+
 - **Issue #662** (closed): Run and publish the 45-corner static-offset diagnostic for schematic, device-only and PEX
 - **PR #692**: sim(comparator-pex): record the three-leg static switching-threshold diagnostic (#662)
 
