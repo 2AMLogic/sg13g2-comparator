@@ -1,7 +1,7 @@
 # Work plan
 
 <!-- guide:plan-body:start -->
-_Generated: 2026-12-30T05:00:09Z (snapshot; compare against live labels)_
+_Generated: 2026-12-31T07:14:41Z (snapshot; compare against live labels)_
 ## Operator Attention: Merge-Risk-Hold Pileup
 
 Judge-approved PRs under a hold (`loom:blocked` or `loom:operator`) — a human merge decision, or the prerequisite shown, is missing.
@@ -59,10 +59,7 @@ Issues carrying `loom:curated`.
 
 ## Proposed (Architect / Hermit)
 
-- **#683**: Remove the Git helper’s unchecked mode for append-only evidence lookups *(hermit)*
-- **#688**: Share staged evidence validation across the offset and kickback drivers *(hermit)*
-- **#691**: Reuse the DR-0002 grader formulas in the PEX Monte Carlo grid *(hermit)*
-- **#693**: Share envelope provenance fields across the PEX charge and power reports *(hermit)*
+_None._
 
 ## Epics
 
@@ -81,6 +78,6 @@ Issues carrying `loom:curated`.
 | PRs awaiting review | 0 |
 | Approved PRs awaiting merge | 0 |
 | Curated | 2 |
-| Architect / Hermit proposals | 4 |
+| Architect / Hermit proposals | 0 |
 | Active epics | 1 |
 <!-- guide:plan-body:end -->
