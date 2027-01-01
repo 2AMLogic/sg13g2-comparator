@@ -46,7 +46,7 @@ HERE = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True  # --check must leave the tree untouched
 sys.path.insert(0, str(HERE))  # also under `python3 -I`
 from make_mc_rollup import CORNER, _offset_point, offset_entry, offset_rank, point_key  # noqa: E402
-from make_noise_record import point_counts  # noqa: E402
+from make_noise_record import point_counts, repo_pin_match  # noqa: E402
 
 SIDES = ("schematic", "extracted")
 ROW_KEYS = ("spec_row", "corner_id", "status", "schematic_value", "extracted_value", "delta_pct")
@@ -91,17 +91,6 @@ def released_client(prov):
     version (`klayout-tools==0.9.2`); a development build fails both."""
     version = prov.get("klt_version") or ""
     return bool(version) and "+" not in version and prov.get("klt_reinstall_spec") == f"klayout-tools=={version}"
-
-
-def repo_pin_match(prov, pin_path=None):
-    """The client against `manifests/klt-pin.json`, or None when the pin is not at hand."""
-    path = pin_path or HERE.parents[1] / "manifests" / "klt-pin.json"
-    if not path.exists():
-        return None
-    pin = json.loads(path.read_text())
-    return {"klt_version": prov.get("klt_version") == pin["klt_version"],
-            "klt_commit": prov.get("klt_git_commit") == pin["klt_commit"],
-            "pin": f"manifests/klt-pin.json {pin['klt_version']} @ {pin['klt_commit'][:12]}"}
 
 
 def fleet(env, side):

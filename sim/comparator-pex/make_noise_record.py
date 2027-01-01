@@ -310,12 +310,12 @@ def job_block(env, side, index):
     }
 
 
-def repo_pin_match(prov):
-    """The record's client against `manifests/klt-pin.json`, or None when the pin is not at hand."""
-    pin_path = HERE.parents[1] / "manifests" / "klt-pin.json"
-    if not pin_path.exists():
+def repo_pin_match(prov, pin_path=None):
+    """The client against `manifests/klt-pin.json`, or None when the pin is not at hand."""
+    path = pin_path or HERE.parents[1] / "manifests" / "klt-pin.json"
+    if not path.exists():
         return None
-    pin = json.loads(pin_path.read_text())
+    pin = json.loads(path.read_text())
     return {"klt_version": prov.get("klt_version") == pin["klt_version"],
             "klt_commit": prov.get("klt_git_commit") == pin["klt_commit"],
             "pin": f"manifests/klt-pin.json {pin['klt_version']} @ {pin['klt_commit'][:12]}"}
