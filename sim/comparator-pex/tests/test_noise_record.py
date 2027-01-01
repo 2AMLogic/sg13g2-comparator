@@ -208,6 +208,15 @@ class DistinctTrials(unittest.TestCase):
 
 
 class PointEnvelope(unittest.TestCase):
+    def test_repo_pin_match_compares_the_full_commit(self):
+        prov = {"klt_version": "0.9.2", "klt_git_commit": "a" * 39 + "b"}
+        with tempfile.TemporaryDirectory() as t:
+            pin = Path(t) / "klt-pin.json"
+            pin.write_text(json.dumps({"klt_version": "0.9.2", "klt_commit": "a" * 40}))
+            self.assertEqual(mnr.repo_pin_match(prov, pin),
+                             {"klt_version": True, "klt_commit": False,
+                              "pin": "manifests/klt-pin.json 0.9.2 @ aaaaaaaaaaaa"})
+
     def test_point_counts_failed_and_errored_measurements(self):
         rows = [{"status": "pass"} for _ in range(239)] + [{"status": "fail"}]
         self.assertEqual(mnr.point_status(rows), "fail")
