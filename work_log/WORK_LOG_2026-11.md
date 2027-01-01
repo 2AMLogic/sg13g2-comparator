@@ -19,4 +19,3 @@ Sections moved byte-for-byte from [WORK_LOG.md](../WORK_LOG.md) by `loom-daemon 
 - **PR #375**: sim(pex): record extracted whole-latch noise MC, 78 of 80 trials at tt/27C/1.08V
 - **PR #374**: sim(pex): record extracted whole-latch offset MC at tt/27C/1.08V, 57 of 60 samples via batch
 - **PR #372**: sim(pex): record extracted whole-latch noise MC at tt/27C/1.32V, 77 of 80 trials (Part of #61)
-
